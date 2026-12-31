@@ -1,3 +1,4 @@
+import {applyScene} from './map-scene.mjs';
 import {sameConfig} from '../src/spatial-assets.mjs';
 import {bindObservations} from './observation-source.mjs';
 import {joinSource} from './map-join.mjs';
@@ -55,6 +56,7 @@ export async function combinedData(api,spec,title,signal,question,replay=false){
      }
    }
  }
+ applyScene(plan,data,spec.layers);
  plan.layers.sort((a,b)=>['Polygon','Line','Point'].indexOf(a.type)-['Polygon','Line','Point'].indexOf(b.type));
  checkPlan(plan);
  return {plan,data,counts};
@@ -66,7 +68,7 @@ async function build(ctx,spec,title,draft,request,job){
    const components=['ChoraMap',choice.view?.component??'Chora'+l.type+'Layer',...choice.widgets.flatMap(w=>[w.component,...w.panel?[w.panel]:[]])];
    const records=data[l.source];
    const summary={inputRows:counts[l.source],...choice.join?{matches:records.reduce((sum,r)=>sum+r.matchCount,0),matched:records.filter(r=>r.matchCount).length}:{}};
-   if(!['Point','Line','Polygon'].includes(l.type)){
+   if(l.voyage||!['Point','Line','Polygon'].includes(l.type)){
      if(job||request.time||request.explicit)throw Error('专题图层需要保留原始渲染，不能替换为瓦片');
      items.push({input:{draft,id:l.id},mode:null,pairs:new Map(),report:{type:l.type,features:records.length,components,...summary,pairs:0}});
      continue;

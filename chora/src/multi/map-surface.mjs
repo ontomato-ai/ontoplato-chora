@@ -22,7 +22,8 @@ export function directoryMap(component){
           const current=state.runtime.get(id);
           // Having permission to edit does not imply an edit is in progress.
           if(state.edit?.value||current?.drawingState?.value?.mode)return;
-          if(current)resumeView={camera:current.camera(),autoFit:current.autoFit(),
+          const restore=state.voyages?.restore(id);
+          if(current)resumeView={camera:restore?undefined:current.camera(),autoFit:restore?!props.spec?.center:current.autoFit(),
             viewport:current.viewport.value,selection:current.selection()};
         }
         hidden.value=paused;

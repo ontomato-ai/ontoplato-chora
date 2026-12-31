@@ -52,3 +52,24 @@ test('正式地图投影须属于本应用且不能复用工作区成员',()=>{
    assert.throws(()=>installedIds(app,panel,m));
  }
 });
+test('重定位的会话地图只随分析授权，拒绝重复或跨应用目标',()=>{
+ const m=manifest(),slot=app+'-projection-12';
+ m.members.conversationMap={target:{projectionId:slot}};
+ const ids=installedIds(app,panel,m);
+ const grant=analysis=>grantsFor(app,'a'.repeat(36),'b'.repeat(32),analysis,ids);
+ assert.equal(grant(true).projectionGrants[slot],'use');
+ assert.equal(grant(false).projectionGrants[slot],undefined);
+ for(const id of [ids.historyReader,ids.chat,'app-unrelated-projection-1',undefined]){
+   m.members.conversationMap.target.projectionId=id;
+   assert.throws(()=>installedIds(app,panel,m),/会话地图/);
+ }
+});
+test('源码安装沿用固定会话投影，不能将无关对象作为会话地图授权',()=>{
+ const m=manifest();
+ for(const [name,slot] of Object.entries({map:'map',history:'history',chat:'chat',conversationMap:'conversation-map'}))
+   m.members[name]={target:{projectionId:'chora-workspace-'+slot}};
+ m.members.historyReader={target:{projectionId:'chora-history-reader'}};
+ assert.equal(installedIds(app,'chora-spatial-workbench',m).conversationMap,'chora-workspace-conversation-map');
+ m.members.conversationMap=m.members.chat;
+ assert.throws(()=>installedIds(app,'chora-spatial-workbench',m),/会话地图/);
+});

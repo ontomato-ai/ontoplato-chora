@@ -1,3 +1,5 @@
+import {shipChoices} from './globe/ship-types.mjs';
+import {rates} from './globe/voyage.mjs';
 import {neighbor,reorder} from './layer-order.mjs';
 import {categoryValue,fieldLabel,sourceLabel,itemLabel} from '../business-labels.mjs';
 import {panels,controls,editorOnly,inputs,tools,defaultControls,corners,fieldsFor} from './contract.mjs';
@@ -162,6 +164,29 @@ export const ChoraLayerManager=defineComponent({props:['spec','simple','layerLab
     h('ul',layers.map(l=>entry(l,p.layers.indexOf(l))).reverse()),!layers.length?h('p','在编辑器中绑定数据并添加图层'):null
   ])};
 }});
+function voyageControls(s,l,columns){
+  const src=sourceOf(s.p,l);
+  if(!src?.key||!src.x||!src.y)return [h('small','请先绑定主键与经纬度字段')];
+  const fields=Object.fromEntries(Object.entries(columns));
+  const v=l.voyage;
+  const enable=label('船舶图层',h('input',{type:'checkbox',checked:!!v,'aria-label':'船舶图层',onChange:e=>{
+    if(!e.target.checked){delete l.voyage;return}
+    const field=fields.samples?'samples':'';
+    l.voyage={model:'auto',typeField:fields.shiptype?'shiptype':fields.shipType?'shipType':'',
+      samples:field,trail:!!field,timeline:!!field,rate:20};
+  }}));
+  if(!v)return [enable];
+  return [enable,select('三维船模',v,'model',shipChoices),
+    v.model==='auto'?select('船型码字段',v,'typeField',fields):null,
+    v.model!=='off'?input('模型倍率',v,'scale',1,'number',{min:0.1,max:8,step:0.1,required:true}):null,
+    select('轨迹采样字段',v,'samples',fields,'',field=>{
+      delete v.cursor;
+      if(!field){v.trail=false;v.timeline=false}
+    }),
+    v.samples?[check('动态轨迹',v,'trail',false),v.trail?input('轨迹线宽',v,'width',3,'number',{min:1,max:12,required:true}):null,
+      check('显示时间轴',v,'timeline',false),v.timeline?check('三维查看时自动运镜',v,'director',false):null,v.timeline?select('初始倍速',v,'rate',Object.fromEntries(rates.map(n=>[n,n+'×'])),20,value=>v.rate=Number(value)):null]:null,
+    h('small','采样格式为 [时间毫秒, 经度, 纬度, 航向, 航速] 的有序数组。船模仅作示意。')];
+}
 export const ChoraLayerStyleEditor=component((s,l,spec)=>{
   if(!l)return h('p','请选择图层');
   const ui=s.adapters?.studio;
@@ -209,6 +234,7 @@ export const ChoraLayerStyleEditor=component((s,l,spec)=>{
   ];
   const data=[
     select('替换图层类型',l,'type',Object.fromEntries(Object.entries(kinds).filter(([key])=>tiles(key)===tiles(type))),'',next=>{
+      if(next!=='Point')delete l.voyage;
       delete l.resolution;
       if(type==='Heatmap'&&next!=='Heatmap'){delete l.click;delete l.hover}
       if(l.measure&&['Cluster','Quadbin','H3'].includes(next))l.operation??='sum';
@@ -219,7 +245,7 @@ export const ChoraLayerStyleEditor=component((s,l,spec)=>{
       s.reset();
     }),
     input('图层名称',l,'name'),input('分组',l,'group'),select('所属地图',l,'map',Object.fromEntries(s.p.maps.map((m,i)=>[m.id,m.name||'地图 '+(i+1)]))),
-    dataSource(s,'数据源',l,'source',named(s.p.sources.filter(a=>(a.kind==='tile')===tiles(type))),'',()=>{for(const key of ['infoFields','infoTitle','x','y','key','geometry','summary','distanceBand','where','equals','category','label','measure'])delete l[key];s.reset()}),
+    dataSource(s,'数据源',l,'source',named(s.p.sources.filter(a=>(a.kind==='tile')===tiles(type))),'',()=>{for(const key of ['voyage','infoFields','infoTitle','x','y','key','geometry','summary','distanceBand','where','equals','category','label','measure'])delete l[key];s.reset()}),
     check('参与全局筛选',l,'global'),
     !tiles(type)?[h('details',[h('summary','单独设置位置与编号'),select('对象编号',l,'key',columns),
       select('本层经度',l,'x',columns),select('本层纬度',l,'y',columns),select('位置或边界',l,'geometry',columns)]),
@@ -250,8 +276,9 @@ export const ChoraLayerStyleEditor=component((s,l,spec)=>{
     type==='Quadbin'?numeric('分辨率','resolution',14,8,18,2):null,
   ];
   const labels=!tiles(type)?[type==='Cluster'?h('small','聚合点显示数量，单个点可选择标签字段。'):null,select('标签字段',l,'label',{...columns,'':'不显示字段'}),numeric('标签最小缩放','labelZoom',0,0,22),numeric('字号','fontSize',12,8,40),color('文字颜色','labelColor','#142f47')]:[];
-  const parts={数据:data,样式:style,标签:labels};
-  return h('div',{key:l.id},parts[spec.section]??[...data,title('外观'),...style,...(labels.length?[title('标签'),...labels]:[])]);
+  const voyage=type==='Point'?voyageControls(s,l,columns):[];
+  const parts={数据:data,样式:style,标签:labels,船舶与回放:voyage};
+  return h('div',{key:l.id},parts[spec.section]??[...data,...voyage,title('外观'),...style,...(labels.length?[title('标签'),...labels]:[])]);
 });
 export const ChoraInteractionEditor=component((s,l)=>{
   if(!l)return h('p','请选择图层');

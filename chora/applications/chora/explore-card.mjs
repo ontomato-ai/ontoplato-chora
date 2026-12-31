@@ -1,3 +1,4 @@
+import {autoDisplay} from './conversation-opening.mjs';
 import {openingVersion} from './session-draft.mjs';
 import {existingImage,currentCover,openingCover} from './opening-cover.mjs';
 import {liveInputs} from './live-inputs.mjs';
@@ -26,11 +27,11 @@ import {receipt,previousReceipt,presentationChange,groupingChange} from './desig
 async function openReceipt(api,{sessionId,runId},signal,storage,continued=false,artifact,watch,verified){
  const [result,prior]=await Promise.all([verified?.receipt??receipt(api,{sessionId,runId},false,artifact),
    continued?previousReceipt(api,sessionId,runId,continued):undefined]);
- const build=reader=>renderReceipt(reader,{sessionId,runId},signal,storage,result,prior,verified?.readVersion);
+ const build=reader=>renderReceipt(reader,{sessionId,runId},signal,storage,result,prior,verified?.readVersion,verified?.early);
  if(!watch||result.version!==3||!result.facts?.live||result.continuationOf&&!prior)return build(api);
  return liveInputs(api,signal,watch,[result,prior],build);
 }
-async function renderReceipt(api,{sessionId,runId},signal,storage,result,prior,readVersion){
+async function renderReceipt(api,{sessionId,runId},signal,storage,result,prior,readVersion,early){
  const {version,config,facts,question,f,continuationOf,grouping}=result;
  const batch=version===3&&continuationOf?receiptPages(api,signal):null;
  try{
@@ -44,7 +45,7 @@ async function renderReceipt(api,{sessionId,runId},signal,storage,result,prior,r
  if(continuationOf&&(!inherited||inherited.continuationOf!==continuationOf||!patch&&version!==3))throw Error('无法核对前一轮来源');
  if(version===2||version===3){
    const ref=[sessionId,runId,f.path.slice('outputs/chora-explore-'.length).slice(0,12),f.sha256].join('.');
-   return {...await replayDesign(api,config,inherited?.question??question,facts,signal,version,{files:storage,ref,parent,readVersion}),ref};
+   return {...await replayDesign(api,config,inherited?.question??question,facts,signal,version,{files:storage,ref,parent,readVersion,early}),ref};
  }
  const plan=planFor(question,config);
  const data=await analysis(api,plan);
@@ -53,12 +54,13 @@ async function renderReceipt(api,{sessionId,runId},signal,storage,result,prior,r
  }finally{batch?.clear()}
 }
 export function exploreCard(transport,lifecycle,style,files,appId,images){
- const router=historyRouter(),slot=warmSlot();
+ const router=historyRouter(),slot=warmSlot(),opened=new Set(),mountedAt=Date.now();
  // A virtualized message can be remounted when the chat column narrows.
  // Carry only a short-lived click intent, never an image, plan or grant.
  let pendingOpen;
 
- return defineComponent({name:'ExploreCard',props:['message'],setup(props){
+ return defineComponent({name:'ExploreCard',props:['message','startExpanded','early','placeholder','historyOnly'],setup(props){
+   const initialShot=shallowRef(props.placeholder);
    const turn=()=>JSON.stringify([props.message.sessionId,props.message.runId]);
    let activeTrace,deadline,leaveTimer,resumed=false;
    const visible=ref(false),host=shallowRef(),loading=ref(false),data=shallowRef(),issue=ref('');
@@ -67,7 +69,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
    const cover=shallowRef(),opening=shallowRef(),transition=shallowRef();
    const image=ref(''),mounted=ref(false),prepared=shallowRef(),note=ref(''),warning=ref('');
    const cardWidth=ref(0),boardWidth=ref(0),boardHeight=ref(0);
-   let resize,key,attempt=0,expire,retry,painted=false;
+   let liveFrame=false,resize,key,attempt=0,expire,retry,painted=false;
    const release=()=>{
      slot.drop(release);
      if(!visible.value){
@@ -80,7 +82,14 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      clearTimeout(expire);
      expire=setTimeout(release,30000);
    }
-   function capture(url){
+   function capture(url,interactive=false){
+     // A live globe frame belongs to this authorized view, never to another user's saved cover.
+     if(interactive){
+       if(visible.value&&prepared.value&&!prepared.value.local&&url&&!document.hidden){
+         image.value=url;note.value='本次查看的三维画面';liveFrame=true;
+       }
+       return;
+     }
      if(!prepared.value||painted||prepared.value.local)return;
      if(!url){note.value='预览未就绪，点击打开应用';return}
      painted=true;image.value=url;note.value='';
@@ -90,7 +99,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
    }
    function retryNow(){clear();void load(true)}
    const services={transport,files,close:()=>{clear();preview()},requestClose,guard:null,appId,reload:()=>{guard.local=null;retryNow()},capture,
-     hasImage:()=>painted,
+     hasImage:()=>!!image.value,
      saved(){image.value='';painted=true;note.value='已保存，收起后显示新预览'}};
    let warmed;
    function warmCamera(){
@@ -109,13 +118,21 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      image.value=hit.image;painted=true;note.value='';
      performance.mark('chora:saved-preview');
    }
-   async function prepare(item,signal,fromCover){
+   async function prepare(item,signal,fromCover,verifyMissing){
      const result=await prepareDesign(item,services,signal);
      signal.throwIfAborted();
      const hit=await savedPreview(result,fromCover?existingImage(transition.value):images);
      signal.throwIfAborted();
      prepared.value=result;key=hit.key;
      // Do not recapture or fetch a different image when preview access is unavailable.
+     // A missing file can be filled on an explicit open only after a new
+     // authorization for the exact revision produced by the live reader.
+     if(verifyMissing&&!hit.image){
+       const checked=await verifyMissing(hit.key.digest).catch(()=>null);
+       signal.throwIfAborted();
+       if(checked?.image&&checked.key.digest===hit.key.digest)hit.image=checked.image;
+       if(checked?.pending)fromCover=false;
+     }
      if(fromCover&&!hit.image){
        painted=true;
        note.value='';
@@ -131,7 +148,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      return authorizedPreview(api,props.message,files,appId,images);
    });
    function preview(){
-     if(inView&&!document.hidden&&!cover.value&&!loading.value&&!data.value&&!issue.value)load(false);
+     if(inView&&!visible.value&&!document.hidden&&!cover.value&&!loading.value&&!data.value&&!issue.value)load(false);
    }
    const guard={};services.guard=guard;
    let unregister,topics=[];
@@ -163,6 +180,19 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
        cardWidth.value=card.value.clientWidth;
      });
      resize.observe(host.value);resize.observe(card.value);
+     if(!props.startExpanded&&!opened.has(turn())&&!document.hidden){
+       let fresh=false;
+       try{
+         const signal=AbortSignal.any([lifecycle,AbortSignal.timeout(5000)]);
+         fresh=await autoDisplay(transport(signal),props.message,props.historyOnly,mountedAt);
+       }
+       catch{if(!lifecycle.aborted)note.value='请展开地图核验本轮结果'}
+       if(lifecycle.aborted||!card.value)return;
+       if(fresh&&!document.hidden&&!opened.has(turn())){
+         opened.add(turn());
+         if(!visible.value&&!loading.value)void load(true);
+       }
+     }
      if(files&&images){
        nearby=new IntersectionObserver(entries=>{
          const entry=entries.at(-1);
@@ -192,6 +222,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      unregister=router.register(card.value,{session:props.message.sessionId,close:requestClose,edit,topics:()=>topics,
        open:request=>void load(true,request)});
      observer.observe(card.value);
+     if(props.startExpanded&&!document.hidden){initialShot.value=null;void load(true,undefined,props.early);return}
      if(pendingOpen?.host===host.value&&pendingOpen.turn===turn()&&pendingOpen.until>performance.now()&&!document.hidden){
        pendingOpen=undefined;resumed=true;void load(true);
      }
@@ -201,7 +232,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      clearTimeout(deadline);clearTimeout(leaveTimer);
      if(!keepPending)adjacent.cancel();
      slot.drop(release);clearTimeout(expire);clearTimeout(retry);
-     image.value='';painted=false;note.value='';warning.value='';mounted.value=false;prepared.value=null;key=null;cover.value=null;opening.value=null;transition.value=null;warmed=null;
+     liveFrame=false;image.value='';painted=false;note.value='';warning.value='';mounted.value=false;prepared.value=null;key=null;cover.value=null;opening.value=null;transition.value=null;warmed=null;
      delete guard.follow;visible.value=false;controller?.abort();clearInterval(tick);clearInterval(timer);data.value=null;
      loading.value=false;state.running=false;
    }
@@ -209,7 +240,10 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      if(loading.value){clear();preview();return}
      visible.value=false;clearInterval(tick);state.running=false;
      if(document.hidden)clear();
-     else if(prepared.value){clear();preview()}
+     else if(liveFrame&&image.value){
+       // Release WebGL immediately. Retain the frame only while the normal permission check is active.
+       mounted.value=false;prepared.value=null;
+     }else if(prepared.value){clear();preview()}
      else if(observer&&card.value){
        // Recheck intersection after restoring the chat width.
        observer.unobserve(card.value);
@@ -219,7 +253,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
    let resume=false;
    function visibility(){
      if(document.hidden){
-       resume=visible.value;
+       initialShot.value=null;resume=visible.value;
        guard.local=guard.stash?.();
        close();
      }else if(resume){resume=false;void load()}
@@ -236,10 +270,10 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
        state.frame++;
      },850);
    }
-   async function load(expand=true,request){
+   async function load(expand=true,request,early){
      if(expand&&!host.value){issue.value='地图区域未就绪，请重新打开会话。';return}
      if(expand&&!host.value.dispatchEvent(new Event('chora-open-explore',{cancelable:true})))return;
-     if(expand)pendingOpen=undefined;
+     if(expand){opened.add(turn());initialShot.value=null;pendingOpen=undefined}
      const cached=expand&&!guard.local&&!request?cover.value:null;
      const layout=openingPlan(cached);
      const readyCamera=layout&&warmed?.digest===cached.key.digest?warmed.open:null;
@@ -263,13 +297,13 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      const read=async (storage,scope,watch,verified)=>{
        const start=performance.now();
        const connection=transport(AbortSignal.any([signal,AbortSignal.timeout(30000)]));
-       const result=await readPreview(scope?.request??foreground??connection,api=>openReceipt(api,props.message,signal,storage,(scope||watch)&&cached?.continued,(scope||watch)&&cached?.artifact,watch,verified));
+       const result=await readPreview(scope?.request??foreground??connection,api=>openReceipt(api,props.message,signal,storage,(scope||watch)&&cached?.continued,(scope||watch)&&cached?.artifact,watch,verified??(early?{early}:undefined)));
        performance.measure('chora:receipt',{start});
        return result;
      };
-     async function readCover(){
+     async function readCover(expected){
        const api=transport(AbortSignal.any([signal,AbortSignal.timeout(12000)]));
-       return authorizedPreview(api,props.message,files,appId,images);
+       return authorizedPreview(api,props.message,files,appId,images,{pendingDigest:expected??(prepared.value&&!cover.value?key?.digest:undefined)});
      }
      function watchCover(){
        timer=setInterval(async()=>{
@@ -278,6 +312,10 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
          try{
            const hit=await readCover();
            if(signal.aborted)return;
+           if(hit?.pending){
+             if(!mounted.value&&!image.value)note.value='预览未就绪，点击打开应用';
+             return;
+           }
            if(!hit){clear();issue.value='预览版本已变更，点击重新加载。';return}
            if(prepared.value){
              if(hit.deferred||hit.key.digest!==key?.digest){clear();preview();return}
@@ -293,12 +331,14 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      try{
        if(firstCover){
          const hit=await adjacent.consume(signal);
+         initialShot.value=null;
          if(signal.aborted)return;
          if(hit){
            cover.value=hit;topics=hit.topics??[];
            display(hit,signal);loading.value=false;
            watchCover();return;
          }
+         if(props.historyOnly||props.placeholder){cover.value={deferred:true,missing:true};loading.value=false;return}
          if(!inView){loading.value=false;return}
        }
        const requestEditor=(path,options)=>transport(AbortSignal.any([signal,AbortSignal.timeout(30000)]))(path,options);
@@ -353,7 +393,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
            const start=performance.now();
            trace?.mark('组装');
            if(trace&&item.context)item.context.foreground=foreground;
-           await prepare(item,signal,!!cached);
+           await prepare(item,signal,!!cached,cached?.missing?readCover:null);
            delete item.context;
            if(signal.aborted)return;
            performance.measure('chora:draft',{start});
@@ -399,6 +439,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
              }
            }
            if(!signal.aborted){
+             if(liveFrame&&!visible.value&&!inView){clear();return}
              await guard.verify?.();
              failures=0;warning.value='';
            }
@@ -439,7 +480,8 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      const width=boardWidth.value,height=boardHeight.value;
      const scale=width&&height?Math.min(1,Math.max(0,cardWidth.value-2)/width,window.innerHeight*.54/height):0;
      const inline=!!(custom&&mounted.value&&!visible.value&&!image.value&&scale&&card.value&&!note.value.startsWith('预览未就绪'));
-     const caption=cover.value?.deferred?'展开核验并查看应用':image.value?'展开地图':loading.value?'正在加载地图预览 · 展开地图':issue.value?'重新加载地图预览':'加载地图预览';
+     const placeholder=!visible.value&&!issue.value&&!cover.value&&!data.value&&props.placeholder&&initialShot.value;
+     const caption=placeholder?'展开地图':cover.value?.deferred?'展开地图 · 重新核验数据':image.value?'展开地图':loading.value?'正在加载地图预览 · 展开地图':issue.value?'重新加载地图预览':'加载地图预览';
      const preview=h('div',{ref:card,class:'xp-card'},[
        h('button',{class:['xp-open','chora-map-card'],type:'button','aria-expanded':visible.value,
          'aria-label':visible.value?'收起地图':ready?'展开地图：'+data.value.plan.title:caption,
@@ -449,15 +491,15 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
            if(!host.value.dispatchEvent(new Event('chora-open-explore',{cancelable:true})))return;
            visible.value=true;
          }},[
-         (image.value||ready||loading.value||(!issue.value&&!cover.value?.deferred))&&h('span',{class:'xp-thumb',inert:true,'aria-hidden':'true'},[
-           (image.value||custom||loading.value||!ready)?(image.value?h('img',{src:image.value,alt:'',class:'xp-shot',onLoad:warmCamera}):
+         (image.value||(!visible.value&&(ready||loading.value||(!issue.value&&!cover.value?.deferred))))&&h('span',{class:'xp-thumb',inert:true,'aria-hidden':'true'},[
+           placeholder?h('img',{src:placeholder.image,alt:'',class:'xp-shot'}):(image.value||custom||loading.value||!ready)?(image.value?h('img',{src:image.value,alt:'',class:'xp-shot',onLoad:warmCamera}):
              h('span',{class:'xp-skeleton',style:inline?{height:height*scale+'px',minHeight:0}:null},inline?'':note.value||'正在核对来源和草稿权限')):ready&&h(ExploreMap,{scene:view.value,pick:()=>{},zoom:()=>{},preview:true})]),
          h('span',{class:'chora-map-card-caption'},[
-           cover.value?.title?h('strong',cover.value.title):ready&&h('strong',data.value.plan.title),
+           placeholder?h('strong',placeholder.title):cover.value?.title?h('strong',cover.value.title):ready&&h('strong',data.value.plan.title),
            h('span',ready?toolLabel('view',visible.value?'收起地图':'展开地图'):caption)
          ])
        ]),issue.value&&h('span',{role:'alert'},issue.value),
-       data.value?.continued&&h('small','按上一轮的实时来源重绘，显示当前数据'),image.value&&h('small',note.value||'保存时的预览 · 展开查看当前数据'),warning.value&&h('small',{role:'status'},warning.value)
+       data.value?.continued&&h('small','按上一轮的实时来源重绘，显示当前数据'),(image.value||placeholder)&&h('small',note.value||'保存时的预览 · 展开查看当前数据'),warning.value&&h('small',{role:'status'},warning.value)
      ]);
      return [h('span',{hidden:true,ref:anchor}),h('style',css),
        target.value?h(Teleport,{to:target.value},[preview]):preview,
@@ -477,7 +519,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
                h('button',{type:'button',onClick:close,'aria-label':'收起地图'},'收起地图')]),
              warning.value?h('small',{role:'status'},warning.value):null,
              opening.value?renderSavedDesign(opening.value,style,services):loading.value?h('div',{class:'xp-loading',role:'status'},'正在核对地图数据与访问权限…'):
-             custom?renderSavedDesign(prepared.value,style,services):scene&&[
+             custom?renderSavedDesign(prepared.value,style,visible.value?{...services,interactive:true}:services):scene&&[
            h('div',{class:'xp-tools'},scene.tools),
            h('div',{class:'xp-stats'},scene.stats.map(([k,v])=>h('span',[k,h('b',v)]))),
            h('div',{class:'xp-main'},[visible.value&&h(ExploreMap,{scene,pick:scene.pick,zoom:n=>state.zoom=n}),h('div',{class:'xp-side'},scene.side)]),

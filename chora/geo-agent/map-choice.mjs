@@ -1,3 +1,4 @@
+import {sceneChoices} from './map-scene.mjs';
 import {operationRequested} from './widget-evidence.mjs';
 import {joinPath} from './join-path.mjs';
 import {condition} from './join-condition.mjs';
@@ -15,7 +16,7 @@ function requireValue(ok){
  if(!ok)throw Error('请核对当前可用来源、字段和筛选条件');
 }
 export function checkChoice(layer,fields,q,replay=false){
- requireValue(exact(layer,['type','cue','filter','widgets','measure','join','view'])&&safeWord(layer.type)&&safeWord(layer.cue));
+ requireValue(exact(layer,['type','cue','filter','widgets','measure','join','view','scene','presentation'])&&safeWord(layer.type)&&safeWord(layer.cue));
  if(Object.hasOwn(layer,'filter'))requireValue(!!layer.filter);
  if(layer.join!==undefined){
    checkJoin(layer.join,q);
@@ -99,5 +100,5 @@ export async function choose(api,question,choices){
  if(/数字卡|数量卡/.test(q))requireValue(layers.some(l=>l.widgets.some(w=>w.component==='ChoraFormula')));
  const name=titles[0]?.[1].trim()??layers.map(l=>l.cue).join('与')+'分布图';
  requireValue(safeWord(name));
- return {name,spec:{layers}};
+ return {name,spec:{layers:sceneChoices(layers,q)}};
 }

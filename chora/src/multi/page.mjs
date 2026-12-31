@@ -77,6 +77,12 @@ export const Composer=defineComponent({props:['plan','snapshot','member','reader
   try{s=createState(initial,props.snapshot,props.adapters,props.reader)}catch(e){return ()=>h('p',{role:'alert'},'配置无效 · '+e.message)}
   const {p,edit,message}=s;
   provide(contextKey,s);
+  // Local snapshot playback owns its clock. Never replace a member or project reader.
+  if(slots.globeReplay&&props.adapters?.externalRefresh&&!props.member&&!props.workspace&&
+    !p.spatialProject&&p.sources.length&&p.sources.every(source=>source.kind==='snapshot')){
+    onBeforeUnmount(s.dispose);
+    return ()=>slots.globeReplay();
+  }
   const order=ref(null),analysis=ref(false);
   provide('analysisOpenObject',(type,id)=>{
     if(!type||!id)return;
@@ -111,6 +117,7 @@ export const Composer=defineComponent({props:['plan','snapshot','member','reader
   }
   const hosted=!!s.snapshot&&props.previewEditing!==undefined;
   const canEdit=()=>!s.presentation&&(!hosted||props.previewEditing)&&(!managed||!!editor?.head.value);
+  if(s.snapshot&&canEdit()&&s.adapters.openInEditor)edit.value=true;
   const revising=ref(false);
   if(hosted)watch(()=>props.previewEditing,enabled=>{
     s.previewing=!enabled;

@@ -4,9 +4,11 @@
 
 Chora brings geographic questions, spatial analysis, map editing and session replay into the OntoPlato workspace. A single domain-specific plugin bundle contains the application, workspace, history reader, map editor and spatial analysis Skill.
 
-**[1.2.2-rc.1 offline candidate and installation guide](docs/release/README.md)** · [Changelog](docs/release/CHANGELOG.md)
+**[1.2.6-rc.1 offline candidate and installation guide](docs/release/README.md)** · [Changelog](docs/release/CHANGELOG.md)
 
 This candidate is for offline evaluation. [1.2.1](docs/verification/m113/README.md) passed fresh installation and controlled application reinstalls on one unmodified ARM64 development build. Live installation of 1.2.2 is pending. Keep existing installations in place. Component preflights can block upgrades and full removal.
+
+[1.2.6 fresh installation](docs/verification/conversation-globe/README.md) passed on one stock ARM64 development build. Members could reopen a published map. New conversation generation remains unverified because the runtime returned `MODEL_NOT_CONFIGURED`.
 
 Find the offline ZIP and SHA-256 file under `dist/m114/offline/`. Do not upload the outer ZIP to the native marketplace. The full application requires a private bundle for the target domain.
 

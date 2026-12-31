@@ -1,3 +1,5 @@
+import {layerClocks} from './globe/layer-clocks.mjs';
+import {aisClock} from './globe/ais-clock.mjs';
 import {segments,contextFrame} from './track-analysis.mjs';
 import {historyFrame,trailPaths,age} from './motion.mjs';
 import {chosenTrack,replayPoints} from './observations.mjs';
@@ -46,11 +48,17 @@ export function createState(plan,snapshot,adapters={},read=readSource){
   const displayPlan=computed(()=>localRules.size?{...p,filterBindings:[
     ...p.filterBindings.filter(b=>!localRules.has(b.from)),...localRules.values()]}:p);
   const layers=computed(()=>edit.value&&adapters.studio?.trial?.layers||p.layers);
+  const voyages=layerClocks(p,data);
   const displayData=computed(()=>{
     const display={...data.value};
     for(const l of p.layers){
       const replay=sessions.get(l.source),source=byId(p.sources,l.source);
       if(!display[l.source])continue;
+      const voyage=voyages.clocks.get(l.id);
+      if(voyage?.clock&&voyage.timeline&&!replay){
+        const {frames,index}=voyage.clock;
+        display[l.source]=frames[index.value].rows;
+      }
       if(replay){
         const identity=new Map(display[l.source].map(row=>[row[source.key],row]));
         display[l.source]=historyFrame(replay,source,l,identity);
@@ -144,7 +152,7 @@ export function createState(plan,snapshot,adapters={},read=readSource){
   function finish({id,signal,rows:next,error}){
     if(signal.aborted)return;
     if(error)errors[id]=error;
-    else rows[id]=next;
+    else rows[id]=state.ais?.source.id===id?state.ais.frames[state.ais.index.value].rows:next;
     loading[id]=false;generation.delete(id);
   }
   async function load(source,reader=read){
@@ -255,9 +263,10 @@ export function createState(plan,snapshot,adapters={},read=readSource){
     for(const [key,f] of filters)if(f.owner===id)clear(key);
     active.value=p.layers.at(-1)?.id;
   }
-  const state={p,now,follow,bounds,insights,sessions,ages,displayData,observation,cursors,localRules,adapters,rows,errors,warnings,loading,active,edit,tab,message,filters,runtime,views,data,zoom,epoch,
+  const state={p,voyages,now,follow,bounds,insights,sessions,ages,displayData,observation,cursors,localRules,adapters,rows,errors,warnings,loading,active,edit,tab,message,filters,runtime,views,data,zoom,epoch,
     layers,rendered,snapshot,summaries,load,reload,set,select,pickSlot,pickFor,comparisonMode,rowEvent,highlightRows,clear,reset,remove,fields:id=>fields(data.value[id]||[]),
-    cancelled,cancel,dispose(){disposed=true;state.businessTiles?.dispose();cancel();runtime.clear()}};
+    cancelled,cancel,dispose(){disposed=true;voyages.dispose();state.ais?.pause();state.businessTiles?.dispose();cancel();runtime.clear()}};
+  if(adapters.aisReplay)state.ais=aisClock(state,adapters.aisReplay);
   if(adapters.tileStore)state.businessTiles=adapters.tileStore(state);
   return state;
 }

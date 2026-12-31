@@ -2,9 +2,11 @@
 
 [English](README.md) · **简体中文**
 
-**[1.2.2-rc.1 离线候选及安装指南](docs/release/README.zh-CN.md)** · [更新记录](docs/release/CHANGELOG.zh-CN.md)
+**[1.2.6-rc.1 离线候选及安装指南](docs/release/README.zh-CN.md)** · [更新记录](docs/release/CHANGELOG.zh-CN.md)
 
 候选包用于离线评估。原版 ARM64 开发构建上通过五项新装和受控应用重装的是 [1.2.1](docs/verification/m113/README.zh-CN.md)。1.2.2 尚未完成平台实装验证。现有部署请保持原状，组件预检仍可能阻止升级和完整卸载。
+
+[1.2.6 新域验收](docs/verification/conversation-globe/README.md)已完成五项安装和普通成员已发布地图回读。新域模型调用返回 `MODEL_NOT_CONFIGURED`，会话生成尚待验证。
 
 离线 ZIP 和 SHA-256 文件位于 `dist/m114/offline/`。请勿把外层 ZIP 直接上传到原生市场。完整应用需要按域私有交付。
 
@@ -29,6 +31,8 @@ node plugin/check-release.mjs
 产物位于仓库根目录的 `dist/m1/`。三个组件包分别是 `chora-history.zip`、`chora-workspace.zip` 和 `chora-editor.zip`。同目录的通用 `chora-spatial.zip` 包含六个文件，供基础分析和离线验证使用。应用样例使用合成身份，仅用于测试。
 
 ## 私有插件交付
+
+[会话地图、三维展示和普通成员授权核验](docs/verification/conversation-globe/README.md)适用于当前源码构建，包含旧版升级和恢复检查。
 
 [商店安装与版本管理](docs/verification/m18/README.md) 将应用、三个组件和完整 Skill 作为一个 Chora 插件交付。每个版本对应一个按域生成的 ZIP，用户在“应用广场 → 市场”选择版本。新装自动创建并预载专属智能体，升级和回退保留原实例。部署需要独立的市场扩展和组件预检补丁。外层 ZIP 请通过扩展目录加载，原生文件入口只接受单项市场包。
 

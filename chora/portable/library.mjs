@@ -32,7 +32,7 @@ export async function library(api,workspace){
  return {rows,home:editor.path};
 }
 
-export async function libraryRows(api,owner,editor,pageSize=50){
+export async function libraryRows(api,actor,editor,pageSize=50){
  const seen=new Set(),rows=[];
  let cursor=null;
  do{
@@ -40,7 +40,8 @@ export async function libraryRows(api,owner,editor,pageSize=50){
    seen.add(cursor);
    const q=new URLSearchParams({componentId:viewerId,scope:'all',limit:String(pageSize)});
    if(cursor)q.set('cursor',cursor);
-   const page=await api('/api/product-projections?'+q);
+   // Directory requests have no actor parameter. Bind every result before filtering.
+   const [page,owner]=await Promise.all([api('/api/product-projections?'+q),actor]);
    if(!Array.isArray(page.items)||page.nextCursor!=null&&typeof page.nextCursor!=='string')
      throw Error('无法确认成果目录。');
    for(const p of page.items){

@@ -10,12 +10,21 @@ import {directory} from '../../geo-agent/personal-map.mjs';
 import {selections} from '../../geo-agent/design.mjs';
 import {inspectSources} from '../../geo-agent/map-choice.mjs';
 
-export async function personalVersion(files,key,owner){
+export function startDirectory(files){
+ const first=files.listFiles({prefix:directory,limit:100}).then(page=>({page}),error=>({error}));
+ return async(storage,key,owner)=>{
+   const {page,error}=await first;
+   if(error)throw error;
+   return personalVersion(storage,key,owner,storage===files?page:undefined);
+ };
+}
+export async function personalVersion(files,key,owner,first){
  const path=directory+key+'.json';
  let cursor;
  const seen=new Set();
  do{
-   const page=await files.listFiles({prefix:directory,limit:100,...cursor&&{cursor}});
+   const page=first??await files.listFiles({prefix:directory,limit:100,...cursor&&{cursor}});
+   first=undefined;
    if(page.entries.some(e=>e.path===path))break;
    cursor=page.nextCursor;
    if(!cursor)return null;

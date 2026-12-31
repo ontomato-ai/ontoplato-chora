@@ -45,9 +45,10 @@ export function regroup(previous,enabled){
  return [{...layer,view:enabled?{...view,adaptive:true}:view}];
 }
 export function appliedFeatures(config,facts){
- return config.map(({view,widgets})=>({
+ return config.map(({view,widgets,scene,presentation})=>({
+   ...scene?{scene}:{},...presentation?{presentation}:{},
    layer:view?.component,grouped:view?.adaptive===true,live:!!facts.live,
-   playback:widgets.some(w=>w.component==='ChoraPlayback'),
+   playback:['track','voyage','follow','tour'].includes(scene)||widgets.some(w=>w.component==='ChoraPlayback'),
    history:widgets.some(w=>w.component==='ChoraPlayback'&&w.config?.history)
  }));
 }

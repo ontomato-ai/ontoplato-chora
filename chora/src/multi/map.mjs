@@ -1,3 +1,4 @@
+import {editorGlobe} from './globe/editor.mjs';
 import {directoryMap,overlayContext} from './map-surface.mjs';
 import {previewFrame} from './preview-frame.mjs';
 import {quickMap} from '../analysis/quick-map.mjs';
@@ -103,6 +104,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
   },()=>map);
   watch(quick.layers,()=>{if(live)animate()});
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const earth=editorGlobe(state,spec,active,()=>map,()=>{autoFit=false},()=>{if(live)update()},motion);
   const scope=()=>byId(p.sources,spec.source)??p.sources.find(s=>s.x&&s.y)??p.sources.find(s=>s.geometry);
   function spatial(kind,ring){
     const s=scope(),id=spec.id+':'+kind;
@@ -127,7 +129,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
     captureBounds();
     if(noteLayers.value.length)repaint.value++;
     if(viewport.value)updateView();
-    if(live&&active.value.some(l=>l.label||l.type==='Cluster'))update();
+    if(live&&active.value.some(l=>l.label||l.voyage||l.type==='Cluster'))update();
   }
   function fit(manual=false){
     const bounds=new maplibregl.LngLatBounds();
@@ -191,7 +193,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
     if(spec.syncGroup&&['in','out','pitch','world','fit'].includes(key))autoFit=false;
     if(key==='fit')fit(true);
     if(key==='world')map.fitBounds(worldView,{padding:10,duration:0,pitch:0,bearing:0});
-    if(key==='pitch')map.easeTo({pitch:map.getPitch()>0?0:48,duration:motion.matches?0:320});
+    if(key==='pitch')earth.toggle();
     if(key==='in')map.zoomIn();
     if(key==='out')map.zoomOut();
   }
@@ -246,6 +248,9 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
       state.adapters.studio.pointChoice=field&&item.row?{id:layer.id,key:item.row[field]}:null;
       state.adapters.studio.layer(state,layer.id);
       return;
+    }
+    if(!hover&&!state.edit.value&&!e.originalEvent.shiftKey&&hits.length&&earth.board(hits[0].layer,hits[0].item)){
+      close();return;
     }
     if(!hover&&hits[0]?.item.group&&hits[0].layer.adaptive){
       close();autoFit=false;
@@ -309,7 +314,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
       [l.id,preview?.id===l.id&&preview.key==='speed'?preview.value:l.speed??1]));
     const phases=phasesAt(speeds,time,moving);
     pulses.play(moving&&[...speeds.values()].some(speed=>speed>0));
-    overlay.setProps({layers:[...baseLayers.map(l=>phases.has(l.id)?l.clone({phase:phases.get(l.id)}):l),...quick.layers.value]});
+    overlay.setProps({views:earth.view(),layers:[...baseLayers.map(l=>phases.has(l.id)?l.clone({phase:phases.get(l.id)}):l),...quick.layers.value]});
   }
   const resume=()=>animate();
   const layerRevision=new Map();
@@ -380,11 +385,11 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
         const local=tiles(layer.type)?state.adapters.tileReader?.(item.source,state):null;
         if(local)config.id+=':data'+local.revision;
         const z=map.getZoom(),adaptive=config.adaptive;
-        const grouping=adaptive&&z<overviewZoom&&!state.sessions.has(layer.source);
+        const grouping=adaptive&&!config.voyage?.timeline&&z<overviewZoom&&!state.sessions.has(layer.source);
         if(adaptive&&config.nameField&&(z>=detailZoom||state.sessions.has(layer.source)))config.label=config.nameField;
         const visible=grouping?cluster({...config,radius:34},item.data.filter(d=>!d.active),z):item.data;
         const display=grouping?[...visible,...item.data.filter(d=>d.active)]:visible;
-        const built=drawLayer(config,{...item,data:display,hideLabels,synchronized:!!spec.syncGroup&&!captureMap,
+        const built=drawLayer(config,{...item,data:earth.decorate(config,display,list),hideLabels,synchronized:!!spec.syncGroup&&!captureMap,
           project:point=>map.project(point)},(_,msg)=>warnings[layer.id]=msg,mask,local);
         if(captureMap&&config.type==='Column'&&!built[0].props.pickable)built[0]=built[0].clone({pickable:true});
         list.push(...built);
@@ -502,7 +507,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
         recordZoom();
         drawing=selectionDrawing(map,controls,ring=>spatial('draw',ring),{showLegend:false,onDrawing:value=>{drawingState.value=value}});
         captureBounds();
-        state.runtime.set(spec.id,{centerOn:(xy,zoom)=>{autoFit=false;map.jumpTo({center:xy,...zoom?{zoom:Math.max(detailZoom,map.getZoom())}:{}})},analysisTools:quick.toolbar,selection:()=>drawing.current(),restoreSelection:value=>drawing.restore(value),attachOverlay:mount=>mount(map),fit,run,locate,fitTrack,viewport,drawingState,clear:()=>drawing.restore(null),close,stopView:()=>viewport.value=false,
+        state.runtime.set(spec.id,{captureGlobe:earth.capture,centerOn:(xy,zoom)=>{autoFit=false;map.jumpTo({center:xy,...zoom?{zoom:Math.max(detailZoom,map.getZoom())}:{}})},analysisTools:quick.toolbar,selection:()=>drawing.current(),restoreSelection:value=>drawing.restore(value),attachOverlay:mount=>mount(map),fit,run,locate,fitTrack,viewport,drawingState,clear:()=>drawing.restore(null),close,stopView:()=>viewport.value=false,
           sync:(view,manual)=>{
             if(manual)autoFit=false;
             map.jumpTo(view,{synchronized:true});
@@ -525,8 +530,10 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
           },
           showColumns:()=>{if(!spec.keepCamera){map.jumpTo({pitch:spec.pitch||45});fit(true)}},
           autoFit:()=>autoFit,
-          ...(state.adapters.boardPreview?{previewFrame:()=>baseTileReady&&deckPainted&&fitTask==null&&map.areTilesLoaded()&&!map.isMoving()?
-            {base:map.getCanvas(),attribution:map.getContainer().querySelector('.maplibregl-ctrl-attrib-inner')?.textContent??''}:null}:{}),
+          ...(state.adapters.boardPreview?{previewFrame:(allowPartial=false)=>{
+            const complete=baseTileReady&&map.areTilesLoaded();
+            return (complete||allowPartial)&&deckPainted&&fitTask==null&&(!map.isMoving()||state.adapters.interactiveGlobe&&allowPartial)?
+            {partial:!complete,base:map.getCanvas(),attribution:map.getContainer().querySelector('.maplibregl-ctrl-attrib-inner')?.textContent??''}:null}}:{}),
           ...(captureMap?{capture:captureFrame}:{}),
           screenPoint:xy=>live?map.project(xy):null,
           camera:()=>({center:map.getCenter().toArray(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()})});
@@ -541,6 +548,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
           current.sync(activePeer.camera(),true);
           current.settleSync();
         }
+        if(!captureMap&&(!state.adapters.boardPreview||state.adapters.interactiveGlobe)&&!state.adapters.previewFrames)earth.attach();
         let fitted=!autoFit;
         let provider=spec.provider,plannedPitch=spec.pitch;
 
@@ -573,7 +581,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
         });
       });
       map.on('pitchend',e=>{if(!e.synchronized&&autoFit)scheduleFrame()});
-      map.on('zoomend',e=>{if(!e.synchronized)recordZoom()});
+      map.on('zoomend',e=>{if(!e.synchronized)recordZoom();if(live)animate()});
       map.on('moveend',e=>{
         // A peer's jumpTo emits end events on every synchronized animation frame.
         if(e.synchronized)return;
@@ -593,7 +601,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
       map.on('mouseout',()=>{cancelAnimationFrame(hoverFrame);if(card.value?.hover)close()});
       // Refit automatic cameras on panel resize until the user navigates.
 
-      map.on('movestart',e=>{if(e.originalEvent){autoFit=false;if(state.follow.value?.map===spec.id)state.follow.value=null}});
+      map.on('movestart',e=>{if(e.originalEvent){earth.interrupt();autoFit=false;if(state.follow.value?.map===spec.id)state.follow.value=null}});
       observer=new ResizeObserver(()=>{
         map.resize();
         if(autoFit&&live&&!state.filters.has('pick')&&!viewport.value)fit();
@@ -632,6 +640,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
   const noteLayers=computed(()=>active.value.flatMap(layer=>{
     if(!['Point','Column'].includes(layer.type))return [];
     const source=sourceOf(p,layer);
+    if(layer.voyage&&!layer.measure&&!layer.metricFocus)return [];
     const field=source&&noteField(layer,source,p.nodes);
     return field?[{layer,source,field}]:[];
   }).sort((a,b)=>Number(!!b.layer.metricFocus?.criteria)-Number(!!a.layer.metricFocus?.criteria)));
@@ -682,7 +691,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
       !p.controls?quick.toolbar():null,
       !p.controls?state.adapters.quickLink?.(state,spec.id):null,
       h('span',{ref:e=>controls.status=e,hidden:true}),h('button',{'aria-pressed':viewport.value,onClick:()=>{viewport.value=!viewport.value;updateView()}},'按视野筛选'),
-      h('button',{onClick:()=>fit(true)},'定位数据'),h('button',{onClick:()=>map.easeTo({pitch:map.getPitch()>0?0:48,duration:motion.matches?0:320})},'2D / 3D'),
+      h('button',{onClick:()=>fit(true)},'定位数据'),
       h('select',{'aria-label':'底图',value:spec.background??'positron',onChange:e=>spec.background=e.target.value},['positron','dark','voyager'].map(k=>h('option',{value:k},({positron:'浅色',dark:'深色',voyager:'街道'})[k]))) ]),
     ...active.value.filter(l=>l.metricFocus).map(focusLegend),
     error.value?h('p',{role:'alert'},error.value):null,
@@ -693,7 +702,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
     h('div',{class:'ci-map mx-canvas'},[
       h('div',{ref:host,style:pending.value||locating.value?{visibility:'hidden',opacity:0}:null}),
       (pending.value||locating.value)&&!error.value?h('div',{role:'status',style:'position:absolute;inset:0;display:grid;place-items:center;background:#edf3f6'},locating.value?'正在定位数据范围…':'正在绘制地图…'):null,
-      pending.value?null:callouts(),popup(),props.overlay?.(),quick.panel()
+      pending.value||locating.value?null:earth.panel(),pending.value?null:callouts(),popup(),props.overlay?.(),quick.panel()
     ])
   ]);
 }});

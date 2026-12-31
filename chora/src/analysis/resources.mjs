@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import * as z from 'zod';
 import {checkConfig,checkPlan,cleanColor} from '../multi/model.mjs';
 import {styleColors} from '../style-values.mjs';
 

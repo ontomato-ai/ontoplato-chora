@@ -11,7 +11,7 @@ function stage(path){
  if(path.endsWith('/schema'))return 'schema';
  if(path.endsWith('/overview'))return 'source';
  if(path.endsWith('/getWholeClassDataByPage'))return 'rows';
- if(path.includes('/applications?'))return 'rights';
+ if(path.endsWith('/getEffectivePermissions')||path.includes('/applications?'))return 'rights';
  if(path.includes('/runs/'))return 'run';
  if(path.includes('/artifacts/'))return 'asset';
  if(path.includes('/product-projections/'))return 'draft';
@@ -54,7 +54,7 @@ export function openingTrace(clock=performance){
    };
  }
  function mark(name){
-   if(!closed){phase=name;steps.push({name,at:elapsed()})}
+   if(!closed&&steps.length<64){phase=name;steps.push({name,at:elapsed()})}
  }
  function finish(result,error){
    if(closed)return;

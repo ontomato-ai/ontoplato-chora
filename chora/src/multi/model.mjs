@@ -1,3 +1,4 @@
+import {checkVoyage} from './globe/voyage.mjs';
 import {checkTrackingTools} from './contract.mjs';
 import {reachSource,checkReach} from './reach.mjs';
 import {checkSchemeComparison,comparisonRoots,peerKeys} from './scheme-comparison.mjs';
@@ -109,6 +110,8 @@ export function checkPlan(p){
     if(['metric','ontology'].includes(s.kind)&&(!s.type||!/^[a-zA-Z0-9_.:-]+$/.test(s.type)))throw Error('缺少数据绑定');
   }
   for(const m of p.maps){
+    if(m.presentation!==undefined&&!['immersive','dashboard'].includes(m.presentation))throw Error('地图展示布局无效');
+    if(m.globe!==undefined&&typeof m.globe!=='boolean')throw Error('地图投影设置无效');
     if(m.focus!==undefined){
       const f=m.focus,s=byId(p.sources,f?.source);
       if(!s?.key||!keyOk(f.id)||Object.keys(f).some(k=>!['source','id'].includes(k)))
@@ -123,6 +126,7 @@ export function checkPlan(p){
     if(!Object.hasOwn(kinds,l.type)||!byId(p.maps,l.map)||!sourceOf(p,l))throw Error('图层类型、地图或来源无效');
     if(tiles(l.type)!==(sourceOf(p,l).kind==='tile'))throw Error('瓦片源与图层不匹配');
     extensions.get(l.type)?.validate(l,sourceOf(p,l));
+    checkVoyage(l,sourceOf(p,l));
     checkFocus(l,sourceOf(p,l));
     if(l.fadeMinutes!==undefined&&(!l.observed||!Number.isSafeInteger(l.fadeMinutes)||l.fadeMinutes<=0))throw Error('时效阈值需要正整数分钟与观测时间');
     if(l.adaptive!==undefined&&(l.type!=='Point'||l.adaptive!==true))throw Error('缩放分组仅适用于点图');

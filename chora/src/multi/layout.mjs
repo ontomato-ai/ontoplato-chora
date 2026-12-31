@@ -1,3 +1,4 @@
+import {immersive,GlobeTray,trayItem} from './globe/presentation.mjs';
 import {MotionBar} from './motion-ui.mjs';
 import {watchDocks,stopDockWatch} from './dock-space.mjs';
 import {FreeBoard} from './free-board.mjs';
@@ -70,7 +71,9 @@ export function dashboard(s,inspector){
     }
     return h(panels[a.component],{key:a.id,spec:a},{default:()=>children.map(view)});
   }
+  const full=immersive(p,edit)&&!board;
   function region(side){
+    if(full)return null;
     const focused=focus?.side===side;
     const boxes=(p.panels??[]).filter(a=>a.component!=='ChoraFloatingPanel'&&(a.side||'bottom')===side&&
       list.some(n=>n.panel===a.id)).map(panel);
@@ -84,6 +87,7 @@ export function dashboard(s,inspector){
       rest.length?h('div',{class:side==='bottom'?'mx-widgets':'mx-stack'},rest.map(view)):null]);
   }
   function overlay(m){
+    if(full)return h(GlobeTray,{items:list},{default:({item})=>view(trayItem(p,item))});
     return corners.map(corner=>{
       const matches=(p.panels??[]).filter(a=>a.component==='ChoraFloatingPanel'&&a.map===m.id&&a.corner===corner);
       return matches.length?h('div',{class:['mx-corner','mx-'+corner],key:corner},matches.map(panel)):null;
@@ -101,7 +105,7 @@ export function dashboard(s,inspector){
     ...editing?[]:above,
     ...edit?[]:p.layers.filter(l=>l.observed&&l.visible!==false).map(layer=>h(MotionBar,{state:s,layer,key:layer.id})),
     h('div',{key:'work',onVnodeMounted:v=>watchDocks(v,p.nodes),onVnodeUpdated:v=>watchDocks(v,p.nodes),onVnodeBeforeUnmount:stopDockWatch,
-      'data-dragging-field':editing&&s.adapters.studio.dragField?'yes':null,'data-dock':editing?s.adapters.studio.dock:null,...editing?s.adapters.studio.dockEvents?.(s):{},'data-layout':focus?.mode??(p.maps.length>1?'compare':'map'),class:['mx-work',{'mx-edit':edit,'mx-configured':!!p.controls||!!p.panels||p.nodes.some(n=>n.side)}]},[
+      'data-dragging-field':editing&&s.adapters.studio.dragField?'yes':null,'data-dock':editing?s.adapters.studio.dock:null,...editing?s.adapters.studio.dockEvents?.(s):{},'data-layout':focus?.mode??(p.maps.length>1?'compare':'map'),class:['mx-work',{'mx-immersive':full,'mx-edit':edit,'mx-configured':!!p.controls||!!p.panels||p.nodes.some(n=>n.side)}]},[
       editing&&s.adapters.studio.dock?s.adapters.studio.dockPanel?.(s):null,
       editing?h('div',{class:'mc-above'},overview):null,
       (edit?!inspector:!p.controls&&!p.layers.some(l=>l.observed))?h(controls.ChoraLayerManager,{key:'manager'}):null,

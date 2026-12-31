@@ -33,7 +33,7 @@ export function resources(key, name, type, mapping, workflow){
   return {id,path,panelId,projectionId,projection,panel,application};
 }
 
-export async function request(path,method='GET',body,{signal,text=false,binary=false,ifMatch,idempotencyKey}={}){
+export async function request(path,method='GET',body,{signal,text=false,binary=false,ifMatch,idempotencyKey,onHeaders}={}){
   if(ifMatch!==undefined&&!(method==='DELETE'&&/^\/api\/data-query\/platform\/triggers\/[\w-]+$/.test(path)&&Number.isSafeInteger(ifMatch)&&ifMatch>0))throw Error('任务版本异常');
   const timeout=AbortSignal.timeout(path.startsWith('/api/dashboards/')?120000:path==='/api/data-query/action/execute'?90000:30000);
   const dashboardList=method==='GET'&&path==='/api/dashboards';
@@ -48,6 +48,7 @@ export async function request(path,method='GET',body,{signal,text=false,binary=f
   if(ifMatch&&response.status===204)return {success:true};
   if(binary&&response.ok)return response.blob();
   if(text&&response.ok)return response.text();
+  onHeaders?.();
   const result=await response.json().catch(()=>null);
   if(!response.ok||!result||result.success===false){
     const resource=path.startsWith('/api/product-projections/')?'地图投影':path.startsWith('/api/product-panels/')?'地图面板':path.includes('/platform/applications/')?'应用入口':'本体对象或字段';

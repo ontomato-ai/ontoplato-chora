@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {singleFlight,warmSlot,transient} from './preview-runtime.mjs';
+import {previewReady,singleFlight,warmSlot,transient,readPreview} from './preview-runtime.mjs';
 import {sessionDirectory} from './sessions.mjs';
 
 test('one receipt shares metadata but checks identity again and reads rows every time',async()=>{
@@ -77,4 +77,27 @@ test('both local and remote readers omit the default layout version',async()=>{
  const hit=await savedPreview(item,{getRound:async()=>({image:'stored'})});
  assert.equal(hit.image,'stored');
  assert.equal((await savedPreview(item,{getRound:async()=>null})).image,null);
+});
+
+test('展开前的字段核验与制图共享同一请求，显示前及下次点击均独立读取',async()=>{
+ const calls=[];
+ const api=async(path,options)=>{calls.push([path,options]);return calls.length};
+ const fields=read=>read('/api/data-query/ontology/query/schema',{method:'POST',body:{classNames:['vehicles']}});
+ for(let i=0;i<2;i++){
+   const scoped=singleFlight(api);
+   const verified=await fields(scoped);
+   const built=await readPreview(scoped,fields);
+   assert.equal(built,verified);
+   assert.notEqual(await fields(api),built);
+ }
+ assert.equal(calls.length,4);
+});
+
+test('三维首图等待地球加载遮罩消失，图层失败或缺帧时拒绝截图',()=>{
+ const board={clientWidth:800,querySelector:key=>key==='.ge-loading'?{}:null};
+ assert.equal(previewReady(board,[{}],{}),false);
+ board.querySelector=()=>null;
+ assert.equal(previewReady(board,[{}],{}),true);
+ assert.equal(previewReady(board,[null],{}),false);
+ assert.equal(previewReady(board,[{}],{source:'failed'}),false);
 });

@@ -42,10 +42,15 @@ export async function previewKey(item){
  const version=await digest(JSON.stringify(['composer-saved-v1',item.ref,item.owner,revision]));
  return {session,stepId,digest:version};
 }
-export async function savedPreview(item,images){
+export async function savedPreview(item,images,visible){
  const key=await previewKey(item);
+ if(visible&&!await visible)return null;
  const hit=await images?.getRound(key.session,key.stepId,key.digest,{immutable:true});
  return {key,image:hit&&versionOf(hit)===1?hit.image:null};
+}
+export function previewReady(node,frames,errors){
+ return !!node?.clientWidth&&!node.querySelector('.ge-loading')&&frames.length>0&&
+   frames.every(Boolean)&&!Object.values(errors).some(Boolean);
 }
 export function observeBoard(root,state,signal,accept){
  const start=performance.now();
@@ -53,11 +58,13 @@ export function observeBoard(root,state,signal,accept){
  const poll=async()=>{
    if(signal.aborted)return;
    const node=root.value?.querySelector('.mx');
-   const frames=state.p.maps.map(m=>state.runtime.get(m.id)?.previewFrame?.());
    const now=performance.now();
+   // Same tile budget as multi/preview-frame. Never relax overlay readiness.
+   const allowPartial=now-start>=3000;
+   const frames=state.p.maps.map(m=>state.runtime.get(m.id)?.previewFrame?.(allowPartial));
    if(now-start>18000){accept(null);return}
-   const ready=node?.clientWidth&&frames.length&&frames.every(Boolean)&&!Object.values(state.errors).some(Boolean);
-   const size=ready?[node.scrollWidth,node.scrollHeight,...frames.map(f=>f.base.width)].join(':'):'';
+   const ready=previewReady(node,frames,state.errors);
+   const size=ready?[node.scrollWidth,node.scrollHeight,...frames.map(f=>[f.base.width,f.partial])].join(':'):'';
    if(!ready||size!==shape){stableSince=now;shape=size}
    if(!ready||now-stableSince<340){timer=setTimeout(poll,120);return}
    try{

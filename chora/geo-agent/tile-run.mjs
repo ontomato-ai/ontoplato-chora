@@ -1,3 +1,4 @@
+import {sceneChoices} from './map-scene.mjs';
 import {marketBinding} from '../portable/market-binding.mjs';
 import {appliedFeatures} from '../applications/chora/preview-continuation.mjs';
 import {groupingChange,presentationChange} from '../applications/chora/design-context.mjs';
@@ -59,7 +60,7 @@ export async function main(env,config){
      const signal=AbortSignal.timeout(120000);
      const context=patch?await groupingChange(api,env.ONTOMATO_SESSION_ID,env.ONTOMATO_RUN_ID,input.grouping,question,signal):
        await presentationChange(api,env.ONTOMATO_SESSION_ID,env.ONTOMATO_RUN_ID,requested,question,signal);
-     const config=context?.config??requested;
+     const config=context?.config??sceneChoices(requested,question);
      if(process.cwd().split('/').includes('skills'))throw Error('cwd');
      stage='读取来源并校验图层、控件和字段';
      checkEvidence(config,question);
@@ -77,7 +78,7 @@ export async function main(env,config){
      stage='会话附件写入，请从初始工作目录运行，禁止 cd 到技能目录';
      await mkdir('outputs',{recursive:true});
      await writeFile('outputs/chora-explore-'+crypto.randomUUID()+'.json',JSON.stringify({version:facts.live?3:2,config,facts,...context&&{continuationOf:context.continuationOf,grouping:context.grouping}}),{flag:'wx'});
-     console.log(JSON.stringify({marker:'ExploreReady',applied:appliedFeatures(config,facts),next:'已出图。只按 applied 的 grouped 聚合、live 自动刷新、playback 回放和 history 历史绑定实际布尔值说明功能，不推测。立即交付，不再调用工具。',title:plan.title,facts,stats}));return;
+     console.log(JSON.stringify({marker:'ExploreReady',applied:appliedFeatures(config,facts),next:'已出图。按 applied.scene 核对投影与运镜。只按 applied 的 grouped 聚合、live 自动刷新、playback 回放和 history 历史绑定实际布尔值说明功能，不推测。立即交付，不再调用工具。',title:plan.title,facts,stats}));return;
    }
    if(verb==='compose'&&composeLimit(prior)){
      console.log(JSON.stringify({error:'本轮已生成或已达纠错上限，请停止调用并核对工作区通知。'}));return;

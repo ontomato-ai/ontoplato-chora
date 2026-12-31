@@ -11,6 +11,15 @@ M1.11 三组件卸载预检 403，Skill 为 OBJECT_IN_USE。独立通用补丁�
 ## 进行中
 本地测试服务保留，未操作线上环境。本轮按用户要求不调用模型。
 ## 已完成／变化
+2026-12-31 Chora 1.2.6 新域五项安装完成，普通成员按已有真实方案复算 856 艘、刷新已发布地图通过。新域真实会话受 HTTP 422 MODEL_NOT_CONFIGURED 阻塞。原开发域两个历史会话展开、收起、刷新缩略图复验通过。npm test 353 + 979 项通过，架构检查 565 模块无违规，离线包核对 11 个成员。分项证据与限制见 docs/verification/conversation-globe/README.md。
+2026-12-31 ADR-030，chora15 本地 vault 域原实例升级至 workspace 1.46.252-ais.18、editor 2.18.4-ais.18、history 1.0.12-ais.15、spatial 1.2.1-ais.15，应用仍为 1.2.1。admin 单独补会话地图使用权。DeepSeek Flash 新会话选择全天 856 艘、tour 与 immersive，原始入参与附件及复算摘要一致。首次提交的浏览器监听超时，后续用同一原会话实测自动展开、跟随、环绕、切船、浮窗、收起再开和刷新恢复，无另存地图。见 dist/ais-local/member/{check-artifact,tour-check,tour-accept}.log。npm run package、npm test 353 + 978 项通过，565 模块架构检查无违规；npm run market -- check-conversation 已核四个归档和应用源码摘要。见 dist/ais-local/agent/{test18,market18}.log、docs/verification/conversation-globe。未在全新平台安装，未发布。
+2026-12-31 ADR-026。vault 原实例升级 editor、workspace、history、spatial 至 ais.14，见 dist/ais-local/agent/{install14,history14}.log。测试脚本 make.mjs 指定目录检索词，以原话走 sceneChoices、discoverFields、design、choose，saveNew 写入新私有地图“芬兰湾 · 船队航迹巡游”并更新至 v2，旧图仍为 v4。实测自动飞入、跟随、环绕、切换目标、全船和二维往返，见 revise.log、ui14.log、step5-14.jpg。npm run package、npm test 通过（351 + 971，无架构违规）。本次用户授权的 DeepSeek Flash 真实会话仍未验证，当前环境没有 OPENAI_API_KEY，测试域只有 fixture，未更改模型配置。
+2026-12-31 见 ADR-024。本地 vault 的 chora-editor 2.18.4-ais.12 和 chora-workspace 1.46.252-ais.12 已在原实例升级，原芬兰湾 AIS 草稿 v4 及其他已核对修订保持不变。11 个船模核对 Git blob 与解码后网格。实测全球、进入海域、跟随、环绕、换船、跳过缺测、停止和二维往返，以及四种其他船模和港口近景。证据 dist/ais-local/cine/{assets.log,meshes.log,revision.log,check12.log,ships12.log,step3-12.jpg,tug.jpg}。npm run package、npm test 通过（351 + 964，架构 562 模块无违规），见 dist/ais-local/package12.log、dist/ais-local/cine/test12.log。未变更智能体或调用模型。
+2026-12-31 见 ADR-020。vault 原地图 v3 → v4，原表保留，当前来源 fintraffic_ais_day_20261229。24 小时窗口 246 帧、856 艘、150390 个样本，末段只覆盖芬兰湾局部。已核对 4 个长间隔和 72 处异常跳变断线。原实例 chora-editor 2.18.4-ais.9、chora-workspace 1.46.252-ais.9，实测全时段航迹、海面、尾浪、楼体、跟随环绕、首尾、二维切回及重开。证据 dist/ais-local/day/{stats.log,continuity.log,revision.log,check9.log,open.log,orbit9.jpg,fleet9.jpg} 和 dist/ais-local/apply9.log。npm run package 与 npm test 通过，348 + 945 项，无依赖违规（559 模块）。短时补采已停止，未部署到其他域或线上。
+2026-12-31 本地 vault 原实例 chora-editor 2.18.4-ais.7、chora-workspace 1.46.252-ais.7 已升级，芬兰湾 AIS 草稿保持 v3。卫星与地形、全船、近景点船播放、全球和二维见 dist/ais-local/{apply7.log,orbit7.log,board.log,boardverify.jpg,coast7.jpg,fleet7.jpg,planet7.jpg,flat7.jpg}。npm run package 和 npm test 通过（345 + 938 项，557 模块无依赖违规），见 package7.log、test7.log。未修改平台或线上环境。
+2026-12-31 按 ADR-019 在本机 chora15 的 vault 域升级原市场实例 chora-editor 2.18.4-ais.4、chora-workspace 1.46.252-ais.4。该域原无芬兰 AIS，新增本体 fintraffic_ais_20261229 和“芬兰湾 · AIS 船舶回放”私有草稿，平台回读 791 条逐船采样序列，UI 保存至 v3。新浏览器及同页经“我的地图”重开恢复 09:31:23 UTC、SUOMENLINNA II、跟随与三维。其他已核对投影修订不变。证据 dist/ais-local/{apply4.log,verified.log,reopen4.log,from-directory.jpg,old-globe.jpg}。npm run package 和 npm test 通过，344 + 938 项，架构 555 模块无违规。未发布或修改平台源码。
+2026-12-31 编辑器 MapCanvas 支持二维与球面切换。芬兰 AIS 归档 11 帧、791 个不同 MMSI、按 MMSI 与 reported 去重 4786 条。examples/ais/editor-build.mjs 直接组装 Composer，见 ADR-017。npm run package 与 npm test 通过，342 + 936 项，架构检查 550 模块无违规。Playwright 验证编辑、筛选、显隐、时间轴首尾、跟随、切换保留时间与选船，见 dist/ais-qa4.log、dist/ais-editor.jpg、dist/ais-ship.jpg、dist/ais-world.jpg。仅本地快照，未部署。
+三维地球本地验证入口见 chora/examples/globe/README.md 和 ADR-012。npm run package、npm test 复跑通过 342 + 930 项，架构 547 模块无违规。浏览器二维切换、图层时间保持、客机与货船跟拍、事件定位及窄屏检查见 dist/globe/check.log 和截图。未部署。
 2026-12-31 已调整自动任务，先检查开发状态及迁移条件。已备份数据库、三项服务持久文件、部署配置及五个回滚镜像。pg_verifybackup 通过，隔离副本切回原镜像后，9 个域各 5 项安装，快照、成员权限和跨域拒绝检查与基线一致。证据在本机仓库外的 chora15-original.oPW6pJbf 目录（checksums.json、baseline.json、trial-rollback.json）。这是在线演练备份，正式切换前须重新备份。
 M1.14 已核实 M1.13 提交 5f3c2ac 的 GitHub Actions 第 12 次运行成功。公开候选改用 1.2.2-rc.1，保留旧包。见 ADR-013、docs/release 和 chora/plugin/check-release.mjs。
 2026-12-31 M1.13 在官方同构建 dffdf34b9849 隔离域验证五项新装和两轮应用重装，两图修订保持，浏览器再次保存 v3 至 v4。查看授权由原生保留 3/8 恢复至 8/8 后验证撤权，第二轮空会话摘要一致。npm test 340 + 928 项通过，538 模块无违规。双语离线候选连续两次构建摘要一致。详见 docs/verification/m113/verification.md 与 ADR-011。
@@ -30,6 +39,10 @@ P0 历史过渡图、同次展开共享读取、采集失败分型与监控展�
 M1.11 对照本地工作区 1.46.248 补齐采集提醒、诊断、巡检和快照工具，修复自动报表导致覆盖关联缺失。npm test 340 + 917 项通过。专用域两轮应用卸载重装，地图和会话摘要未变，恢复日志和成员授权后验收撤权。详见 docs/verification/m111。
 M1.12 本机 vault 新装 1.2.1，带预检修复的临时镜像实际移除五项至零库存并恢复五个新实例。复核原智能体、会话消息、工具成果、编辑日志、查看 8 项、分析 10 项授权和跨域拒绝。npm test 通过 340 + 922 项，详见 docs/verification/m112。英文首页与 README.zh-CN.md 互链。
 ## 关键决策
+ADR-030，按工作台实际成员识别会话投影，实时结果和最新沉浸式历史直接展开，普通历史保留卡片。布局与运镜分别由 presentation 和 scene 声明。
+ADR-020 保留 v3 旧来源和新增的整日来源，后续环境迁移需保留两者。整日线与游标统计分开，跨范围变化在原地图时间轴说明。
+ADR-019 在地图定义中保存球面视图及点图层的船模、轨迹、时间轴与跟随设置。用原修订检查和本体权限，历史行不随配置保存。本地 vault 新增芬兰 AIS 地图须纳入 ADR-016 接管前的保留清单。
+ADR-017 将投影和回放整合到同一地图，保留原图层与筛选链路，避免两套引擎重复维护编辑状态。
 ADR-010 只允许专用样本保留数据重装，原智能体和会话留在平台，保护快照不入库。
 2026-12-31 用户确认所有会话只用当前 Chora 工程，避免代码分叉和重复部署。OntoPlato 源码只读参考，不修改、不提交到 GitHub。本机快照在 `.local-reference/OntoPlato/`，已用 `git check-ignore -v .local-reference/OntoPlato/README.md` 核实本地排除规则。参考快照与 `dist/m15/host.path` 指向的验证副本用途不同，见 AGENTS.md 和 ADR-001。
 
@@ -45,6 +58,10 @@ ADR-001 固定本地构建资产，保留原平台和现网。
 ADR-002 在导出前按目标域构建，不改平台，不重写市场归档。
 ADR-009 保留被引用依赖，应用重装的恢复脚本限本机专用样本。
 ## 坑点清单
+对话有正文无地图先查 conversationMap 投影，不能只看 historyReader 或正式地图可用性。普通成员权限清单查询的 403 会使截图降级，和会话投影 403 分开判断。展开后无三维控件再查 explore-design.mjs 的 boardPreview 是否跳过 map.mjs 中的 earth.attach。见 ADR-030。
+当前 MapLibre 监听注册返回订阅对象，不可链式调用 map.on(...).on(...)。本地 orbit5.log 报错后改用单独注册并在销毁时逐项解绑，见 globe/surface.mjs 与 voyage.test.mjs。
+同页打开地图目录只卸载 MapCanvas，Composer 中的回放时钟和临时镜头仍存活。src/multi/map-surface.mjs 在目录收起地图时经 layer-clocks.mjs 暂停并恢复已保存的回放参数，重挂按原计划取景。详见 dist/ais-local/reopen4.log。
+地球验证版 Chromium 软件渲染曾出现帧缓冲报错，改为直接创建 Cesium 模型并关闭动态环境贴图后复测未复现，底层原因未证实。见 chora/src/multi/globe/earth.mjs。
 压缩完整面板会改写独立回放依赖的函数和状态名。保留函数名和回放所需绑定后，restore-text、session-purpose、panel-size、sessions 共 15 项通过。
 M1.12 组件引用阻止卸载。先核对快照、按修订移除测试投影，重装后重建投影。原草稿 v3 重建后为 v1，日志原编号仍保留。临时镜像验收不代表官方原版通过。
 单版本目录完成安装后无相邻版本。原卡片将空操作列表误判为恢复包缺失，即使五次 apply 已经成功。先回读库存与绑定，避免重装。见 chora/plugin/plan.mjs 的 targets 和对应测试。

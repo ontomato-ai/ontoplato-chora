@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const browser=await chromium.launch({executablePath:process.argv[2],args:['--enable-unsafe-swiftshader']});
+try{
+ const p=await browser.newPage({viewport:{width:1440,height:900}});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,170))});
+ await p.goto('http://127.0.0.1:18373/');
+ p.setDefaultTimeout(7000);
+ const snap=async name=>{
+  await p.waitForTimeout(1800);
+  await p.screenshot({path:'../dist/ais-'+name+'.jpg',quality:90});
+ };
+ const click=name=>p.getByRole('button',{name,exact:true}).first().click();
+ await snap('editor');
+ await click('完成编辑');await snap('home');
+ const time=p.getByLabel('快照时间'),chosen=p.getByLabel('跟随船舶');
+ const start=await time.inputValue(),key=await chosen.inputValue();
+ assert.ok(key);
+ console.log('初始快照',start,key);
+ await click('镜头跟随');await snap('ship');
+ await click('播放');await snap('move');await click('暂停');
+ const after=await time.inputValue();
+ assert.ok(Number(after)>Number(start));
+ await click('二维');await snap('flat');
+ assert.equal(await time.inputValue(),after);
+ assert.equal(await chosen.inputValue(),key);
+ console.log('二维保留进度及选船',after,key);
+ await click('三维地球');await click('全球');await snap('world');
+ await click('船区');await snap('back');
+ const search=p.getByPlaceholder('输入关键词').first();
+ await search.fill('MYSTAR');await search.press('Enter');
+ await snap('filtered');
+ console.log('筛选后',await chosen.locator('option').count(),await chosen.inputValue());
+ assert.equal(await chosen.locator('option').count(),2);
+ await click('二维');
+ assert.equal(await chosen.locator('option').count(),2);
+ await click('编辑地图');await snap('edit');
+
+ const show=p.locator('input[aria-label^="显示船舶"]').first();
+ await show.uncheck();await time.waitFor({state:'hidden'});
+ await click('三维地球');await show.check();await time.waitFor();
+ assert.equal(await time.inputValue(),after);
+ await time.focus();await p.keyboard.press('Home');
+ assert.equal(await time.inputValue(),await time.getAttribute('min'));
+ await p.keyboard.press('End');
+ assert.equal(await time.inputValue(),await time.getAttribute('max'));
+ await p.setViewportSize({width:390,height:844});
+ await p.locator('.ge-clock').scrollIntoViewIfNeeded();await snap('small');
+ assert.deepEqual(errors,[]);
+ console.log('编辑器图层显隐、三维恢复通过');
+}finally{await browser.close()}

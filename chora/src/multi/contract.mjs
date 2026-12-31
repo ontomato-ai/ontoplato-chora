@@ -92,7 +92,7 @@ const emit={
   ChoraComparativeCategory:'values',ChoraComparativePie:'values',ChoraTable:'rowHover / rowClick when config.targetLayer is bound'
 };
 export function describeMember(name,kinds,widgets){
-  if(name==='ChoraMap')return {section:'maps',schema:'multi-map.json',fields:['id','name','center','zoom','pitch','background','source','syncGroup','focus','freeBox']};
+  if(name==='ChoraMap')return {section:'maps',schema:'multi-map.json',fields:['id','name','center','zoom','pitch','globe','presentation','background','source','syncGroup','focus','freeBox']};
   if(Object.hasOwn(controls,name))return {section:'controls',fields:['id','component','panel','side','name',
     ...['ChoraFilterControl','ChoraLinkEditor'].includes(name)?[]:name==='ChoraMapControls'?['map']:['map','layer']],
     ...(name==='ChoraMapControls'?{required:['map'],tools:Object.keys(tools)}:{}),
@@ -102,7 +102,7 @@ export function describeMember(name,kinds,widgets){
     receives:'filtered rows via source and declared relations',emits:emit[canonical(name)]??null,
     requiredConfig:fieldsFor(name),optionalConfig:optional[canonical(name)]??[],kind:canonical(name),binding:'filterBindings.from = id; scope global/source/self/highlight/view/targets; targets are layer or node IDs'};
   const type=Object.keys(kinds).find(k=>'Chora'+k+'Layer'===name);
-  return type?{section:'layers',type,...type==='Point'?{optional:['bearing','category','live','observed','velocity','stateField','nameField','adaptive','fadeMinutes']}:{},required:['id','source','map','type']}:{section:'legacy'};
+  return type?{section:'layers',type,...type==='Point'?{optional:['voyage','bearing','category','live','observed','velocity','stateField','nameField','adaptive','fadeMinutes']}:{},required:['id','source','map','type']}:{section:'legacy'};
 }
 
 export const trackingTools=Object.freeze({

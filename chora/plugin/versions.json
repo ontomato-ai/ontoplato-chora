@@ -43,6 +43,34 @@
       "editor": "2.18.3",
       "workspace": "1.46.250",
       "spatial": "1.2.2"
+    },
+    {
+      "version": "1.2.3",
+      "history": "1.0.11",
+      "editor": "2.18.4",
+      "workspace": "1.46.251",
+      "spatial": "1.2.3"
+    },
+    {
+      "version": "1.2.4",
+      "history": "1.0.12",
+      "editor": "2.18.4",
+      "workspace": "1.46.252",
+      "spatial": "1.2.4"
+    },
+    {
+      "version": "1.2.5",
+      "history": "1.0.13",
+      "editor": "2.18.5",
+      "workspace": "1.46.253",
+      "spatial": "1.2.5"
+    },
+    {
+      "version": "1.2.6",
+      "history": "1.0.14",
+      "editor": "2.18.5",
+      "workspace": "1.46.254",
+      "spatial": "1.2.6"
     }
   ],
   "publisher": "ontomato-ai"

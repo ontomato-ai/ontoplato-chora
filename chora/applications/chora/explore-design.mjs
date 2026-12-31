@@ -19,8 +19,8 @@ import {Composer} from '../../src/multi/page.mjs';
 import {previewOrder} from '../../src/multi/layer-order.mjs';
 
 import {replayContinuation,groupingOnly} from './preview-continuation.mjs';
-async function validatedDesign(api,config,question,facts,signal,version,options){
- const item=await design(api,config,question,signal);
+async function validatedDesign(api,config,question,facts,signal,version,options,owner){
+ const item=await options?.early?.(owner,options.ref,config,question,signal)??await design(api,config,question,signal);
  if(version===2&&!facts?.live&&!item.facts.live&&(facts?.hash!==item.facts.hash||config[0]?.view?.component==="ChoraPointLayer"&&groupingOnly(question))&&options?.parent){
    const prior=await options.parent();
    const derived=replayContinuation(prior,config,question);
@@ -37,7 +37,7 @@ async function validatedDesign(api,config,question,facts,signal,version,options)
 }
 export async function replayDesign(api,config,question,facts,signal,version=2,options){
  const owner=await identity(api);
- const [item,context]=await Promise.all([validatedDesign(api,config,question,facts,signal,version,options),
+ const [item,context]=await Promise.all([validatedDesign(api,config,question,facts,signal,version,options,owner),
    options?.files&&draftContext(api,options.files,options.ref,owner,options.readVersion)]);
  const tileStore=await sessionTiles(item.plan,item.data,item.config,signal);
  return {...item,owner,question,tileStore,...context&&{context}};
@@ -141,16 +141,17 @@ const SessionMap=defineComponent({props:['item','styleText','services'],setup(pr
    ];
    if(services.capture&&!observing&&!services.hasImage?.()){
      observing=true;
-     observeBoard(root,state,monitor.signal,image=>services.capture(state.edit.value||state.filters.size||state.sessions.size?null:image));
+     observeBoard(root,state,monitor.signal,image=>services.capture(state.edit.value||state.filters.size||state.sessions.size?null:image,interactiveGlobe()));
    }
    return toolsFor(root,state,tools,reset,item,show,services,basic);
  }
  const initial=()=>item.local?.plan??item.restored??item.plan;
+ const interactiveGlobe=()=>services.interactive&&(initial().maps.some(m=>m.globe)||initial().layers.some(l=>l.voyage));
 
  return ()=>h('div',{ref:root,class:['ce-root ce-map-view xp-design',props.item.pending&&'xp-opening'],'aria-busy':!!props.item.pending},[
    h('style',props.styleText),
    h(Composer,{key:revision.value,plan:initial(),reader:rows,
-     adapters:{regions:()=>regionStore(services.files,services.transport,async()=>{if(item.pending)await pending;return item.owner}),openingCameras:revision.value?undefined:cameras,boardPreview:!!services.capture,trackRequest:(params,signal)=>trackingRequest(services.transport(signal),params,signal),
+     adapters:{regions:()=>regionStore(services.files,services.transport,async()=>{if(item.pending)await pending;return item.owner}),openingCameras:revision.value?undefined:cameras,boardPreview:!!services.capture,interactiveGlobe:interactiveGlobe(),trackRequest:(params,signal)=>trackingRequest(services.transport(signal),params,signal),
        loadHistory:(options,signal,report)=>loadObservations(services.transport(signal),options,signal,report),get studio(){return basic.value?null:ui},fixedBindings:item.plan.sources.map(s=>s.id),foldEditors:true,gridResolution,lockSources:true,externalRefresh:true,
        allowAnalysis:()=>false,tileStore:item.tileStore}},
      {

@@ -1,3 +1,4 @@
+import {fleetPlugin} from '../fleet-build.mjs';
 import {editorVersion} from './editor-version.mjs';
 import {maplibreBundle} from '../maplibre-build.mjs';
 import {build} from 'esbuild';
@@ -33,7 +34,7 @@ const skill=execFileSync(process.execPath,['geo-agent/build.mjs'],{cwd:root,enco
 const [result]=await Promise.all([
  build({absWorkingDir:root,entryPoints:[entry],outfile:join(dist,'editor.mjs'),bundle:true,metafile:true,
    minify:true,format:'esm',external:['vue'],define:{global:'globalThis',CHORA_PORTABLE_PREVIEW:'true',CHORA_INDEPENDENT:'true'},loader:{'.css':'text'},
-   plugins:[maplibreBundle(),mapProtocol,torqueAnimator,sdk],legalComments:'eof',
+   plugins:[fleetPlugin,maplibreBundle(),mapProtocol,torqueAnimator,sdk],legalComments:'eof',
    // The SDK imports a nested data URL. Give browser stack frames a bounded source name.
    footer:{js:'//# sourceURL=chora-editor.mjs'}}),
  write(join(pkg,'package.json'),manifest),write(join(pkg,'components.json'),components),

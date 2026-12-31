@@ -1,3 +1,5 @@
+import {previewStart,latestMap} from './preview-start.mjs';
+import {historyPreview} from './history-preview.mjs';
 import {verifiedApplicationOrigin,indexApplications,analysisThread} from './application-origin.mjs';
 import {accountStorage,startupIdentity} from './history-account.mjs';
 import {defineComponent,onBeforeUnmount} from 'vue';
@@ -10,6 +12,8 @@ import {analysisSources,analysisWork,sessionPurpose} from './history-reader.mjs'
 
 import {historyRequests} from './history-requests.mjs';
 export const ChoraHistory=defineComponent({name:'ChoraHistory',setup(_,{expose}){
+ performance.clearMarks('chora:history-setup');
+ performance.mark('chora:history-setup');
  const controller=new AbortController(),life=controller.signal;
  const transport=historyRequests(request,life);
  const current=startupIdentity(()=>identity(transport(life)));
@@ -25,7 +29,10 @@ export const ChoraHistory=defineComponent({name:'ChoraHistory',setup(_,{expose})
    });
    return historyPosition(store,actor,app,agent);
  }
+ const start=previewStart();
+ const {entryCard,read}=historyPreview(instance,applicationFiles,life,start);
  expose({
+   entryCard,
    analysisThread(origin,agent,signal,create){
      const s=stop(signal);
      return analysisThread(applicationFiles,transport(s),origin,agent,s,create);
@@ -53,7 +60,16 @@ export const ChoraHistory=defineComponent({name:'ChoraHistory',setup(_,{expose})
    },
    analysisWork(id,agent,paths,signal,cache){
      const s=stop(signal);
-     return analysisWork(transport(s),applicationFiles,id,agent,paths,s,cache);
+     const requestHistory=transport(s);
+     return analysisWork(async path=>{
+       const history=await requestHistory(path);
+       if(path==='/api/assistant/sessions/'+id&&!document.hidden){
+         performance.clearMarks('chora:history-response');
+         performance.mark('chora:history-response');
+         start.prepare(latestMap(history,id,agent),s,read);
+       }
+       return history;
+     },applicationFiles,id,agent,paths,s,cache);
    },
    analysisSources(id,agent,paths,signal){
      const s=stop(signal);

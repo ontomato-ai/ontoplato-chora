@@ -1,0 +1,34 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({executablePath:process.argv[2],args:['--enable-unsafe-swiftshader']});
+try{
+ const p=await browser.newPage({viewport:{width:1440,height:900}});
+ const errors=[];
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack?.slice(0,450))});
+ p.on('console',m=>{if(m.type()==='error'||m.text().includes('INVALID_'))errors.push(m.text().slice(0,120));if(['error','warning'].includes(m.type()))console.log(m.text().slice(0,220))});
+ p.on('response',r=>{if(r.status()>=400)console.log('failed',r.url())});
+ await p.goto('http://127.0.0.1:18372');
+ const shot=async name=>{await p.waitForTimeout(2100);await p.screenshot({path:'../dist/globe/'+name+'.jpg',quality:90})};
+ await p.waitForTimeout(6300);await shot('main');console.log((await p.innerText('body')).slice(0,210));
+ const click=async s=>p.getByText(s,{exact:false}).first().click({timeout:16000});
+ assert(await p.locator('.planet canvas').first().isVisible());
+ assert.equal(await p.locator('iframe').count(),0);
+ const cursor=await p.locator('[type=range]').inputValue();
+ await p.locator('.cg label.grid input').uncheck();
+ await click('跟随客机');await shot('plane');
+ await click('二维地图');await shot('flat');
+ assert(await p.locator('.flat .maplibregl-canvas').isVisible());
+ assert.equal(await p.locator('[type=range]').inputValue(),cursor);
+ assert.equal(await p.locator('.cg label.grid input').isChecked(),false);
+ await p.locator('.cg label.grid input').check();
+ await click('全球视角');await shot('map');
+ await click('三维地球');await click('跟随货船');await shot('ship');
+ await click('从头播放');await p.waitForTimeout(700);await click('暂停');
+ assert(+await p.locator('[type=range]').inputValue()>+await p.locator('[type=range]').getAttribute('min'));
+ await p.locator('article button').first().click();await shot('event');
+ await p.locator('label.quake input').uncheck();
+ assert.equal(await p.locator('.caption').count(),0);
+ await p.locator('label.quake input').check();
+ await p.setViewportSize({width:390,height:844});await click('全球视角');await shot('phone');
+ assert.deepEqual(errors,[]);assert.equal(await p.locator('.notice').count(),0);console.log('OK');
+}finally{await browser.close()}

@@ -64,8 +64,8 @@ export async function authorizedPreview(api,message,files,appId,images,opening){
  const entriesRead=catalogue(api);
  const context=Promise.all([
    actor,resultRead,
-   actor.then(o=>libraryRows(api,o,{path:'/applications/'+appId+'/workbench'},100)),
-   canBuild(api),editorLocation(api,false,appId)
+   libraryRows(api,actor,{path:'/applications/'+appId+'/workbench'},100),
+   canBuild(api),editorLocation(api,false,appId),opening?.member
  ]);
  const [metadata,allowed,base,entries]=await Promise.all([context.then(async([owner,result,rows,build])=>{
    if(![2,3].includes(result.version))return null;
@@ -78,15 +78,18 @@ export async function authorizedPreview(api,message,files,appId,images,opening){
    const types=sourceTypes(result.config);
    return {types,ok:await readable(api,types,catalog)};
  }),entriesRead]);
+ opening?.trace?.mark('元数据完成');
  if(!metadata)return null;
  if(!allowed)return {deferred:true};
  const {owner,result,ref,version}=metadata;
  const {config,question}=result;
  const types=sourceTypes(config,version.restored);
- const [hit,ok,current]=await Promise.all([savedPreview({ref,owner,...version},images),
-   sameConfig(types,base.types)?base.ok:readable(api,types,entries),identity(opening?.fresh??api)]);
+ const [hit,ok,current]=await Promise.all([savedPreview({ref,owner,...version},images,opening?.visible),
+   sameConfig(types,base.types)?base.ok:readable(api,types,entries),opening?.visible?opening.visible.then(show=>show&&identity(opening.fresh??api)):identity(opening?.fresh??api)]);
+ if(!hit)return null;
  if(!ok||!sameConfig(current,owner))throw Error('预览权限已变化');
- if(!hit.image)return null;
+ // A missing file for the same authorized revision can still be rendering.
+ if(!hit.image)return opening?.pendingDigest===hit.key.digest?{pending:true}:null;
  const title=version.restored?.title??result.facts.summary.map(r=>r.name).join(' · ');
- return {...hit,title,artifact:result.f.id,owner,ref,types,draftKey:metadata.draftKey,continued:result.continuationOf,draft:version.session?.draft,topics:[question,title,...result.facts.summary.map(r=>r.name)]};
+ return {...hit,title,artifact:result.f.id,owner,ref,types,draftKey:metadata.draftKey,personal:!!version.prior,continued:result.continuationOf,draft:version.session?.draft,topics:[question,title,...result.facts.summary.map(r=>r.name)]};
 }

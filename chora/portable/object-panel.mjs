@@ -39,7 +39,7 @@ function sections(mode,target){
  if(mode==='地图')return ['常用','控件与布局','数据来源','检查'];
  if(mode==='组件')return ['常用','数据','布局'];
  if(mode!=='图层'||!target)return [];
- return ['常用',...target.type==='Point'?['标准']:[],'样式',...tiles(target.type)?[]:['标签'],'交互','数据','管理'];
+ return ['常用',...target.type==='Point'?['船舶与回放','标准']:[],'样式',...tiles(target.type)?[]:['标签'],'交互','数据','管理'];
 }
 function promptFor(item,mode){
  if(mode==='地图')return '换成深色底图';

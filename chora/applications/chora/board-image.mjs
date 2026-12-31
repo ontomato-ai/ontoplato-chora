@@ -100,6 +100,11 @@ export async function boardImage(root,frames,signal){
       ctx.fillStyle='#fffffff0';ctx.fillRect(canvas.width-w,canvas.height-20,w,20);
       ctx.fillStyle='#24383e';ctx.fillText(attribution,canvas.width-6,canvas.height-6,w-12);
     }
+    if(frames.some(f=>f.partial)){
+      ctx.font='bold 16px system-ui';ctx.textAlign='left';
+      ctx.fillStyle='#fff6df';ctx.fillRect(0,0,184,30);
+      ctx.fillStyle='#734209';ctx.fillText('底图未完整加载',10,21);
+    }
     // Leave space for the JSON envelope in the 512 KiB directory file.
     for(const quality of [.9,.8,.68,.52]){
       const url=canvas.toDataURL('image/jpeg',quality);

@@ -619,6 +619,7 @@ export const AuthorTools=defineComponent({
    function ask(type){
      issue.value='';s.message.value='';
      try{
+       if(['save','app','publish'].includes(type))for(const map of s.p.maps)s.runtime.get(map.id)?.captureGlobe?.();
        if(type==='save')captureCameras(s.p.maps,s.runtime);
        else if(type==='app'||props.workspace&&type==='publish')for(const m of s.p.maps){
          const map=s.runtime.get(m.id);

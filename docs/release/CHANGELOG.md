@@ -2,6 +2,18 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [Installation and compatibility](README.md)
 
+## 1.2.6-rc.1 · Unreleased
+
+- Wait for the globe loading overlay to disappear before capturing the conversation thumbnail. Keep the in-memory preview while access remains verified.
+
+## 1.2.5-rc.1 · Unreleased
+
+- Adds a 3D globe, ship models, automatic camera tours, collapsible overlays and conversation map recovery. Analysis grants use the installed conversation projection.
+
+## 1.2.4-rc.1 · Unreleased
+
+- The history reader checks access and shows the saved image before loading the map components. Opening the map starts the live data request.
+
 ## 1.2.2-rc.1 · Unreleased
 
 - Replace live demo links and site identities with examples. Preserve legacy session filtering and archived source matching by comparing fingerprints.

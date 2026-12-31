@@ -1,4 +1,4 @@
-import {z} from 'zod';
+import * as z from 'zod';
 
 // 分析文件独立于地图声明。只允许字段绑定、对象主键和显式计算参数。
 export const operations={

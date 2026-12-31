@@ -61,6 +61,8 @@ await mountPanel({
     const designStatus=ref(''),designProblem=ref(''),designRuns=shallowRef(new Set());
     const exploreRuns=shallowRef(new Set());
     const confirmedExplore=new Set();
+    const generatedHere=new Set();
+    const historyOnly=message=>!generatedHere.has(message.sessionId+':'+message.runId);
     function recordExplore(event){
       if(!event?.ok||!event.sessionId||event.sessionId!==session.value)return;
       const hit=event.artifacts?.some(f=>f.sessionId===event.sessionId&&f.runId===event.runId&&/^outputs\/chora-explore-[a-f0-9-]{36}\.json$/.test(f.path));
@@ -460,7 +462,19 @@ await mountPanel({
     }
     function processQueue(){
       const viewer=previewMember.value?.component;
-      if(!viewer?.thumbnail)return;
+      if(!viewer?.thumbnail){
+        const job=queue[0];
+        if(!job||activeReads||!fastReader.value?.entryCard||mountMaps.value)return;
+        if(job.candidate.ref){warmMaps();return}
+        queue.shift();activeReads++;
+        discoverPreview(job).then(ref=>{
+          if(ref&&!job.signal.aborted){
+            queue.unshift({...job,candidate:{...job.candidate,ref}});
+            warmMaps();
+          }else job.resolve(null);
+        },job.reject).finally(()=>{activeReads--;processQueue()});
+        return;
+      }
       // Retain the loaded preview's package lease between analyses until panel disposal.
       previewFallback.value=true;
       while(activeReads===0&&queue.length){
@@ -489,21 +503,23 @@ await mountPanel({
         processQueue();
       });
     }
+    async function discoverPreview({message,candidate,signal}){
+      if(signal.aborted||message.sessionId!==session.value)return null;
+      const member=await instance.memberContext('chat');
+      const files=await member.data.read('runArtifacts',{runId:message.runId});
+      if(signal.aborted||message.sessionId!==session.value||files.status!=='ready')return null;
+      const event={...message,ok:true,artifacts:files.value};
+      recordExplore(event);
+      const results=mapResults(event,session.value)
+        .filter(value=>!candidate.suffix||value.split('.')[2]===candidate.suffix);
+      return results.length===1?results[0]:null;
+    }
     async function loadPreview(viewer,{message,candidate,signal,eager}){
       if(!eager&&message.sessionId!==session.value)return null;
       const cached=cachedPreview(message,candidate);
       if(cached)return cached;
-      let ref=candidate.ref;
-      if(!ref){
-        const member=await instance.memberContext('chat');
-        const files=await member.data.read('runArtifacts',{runId:message.runId});
-        if(signal.aborted||message.sessionId!==session.value||files.status!=='ready')return null;
-        recordExplore({...message,ok:true,artifacts:files.value});
-        const results=mapResults({...message,ok:true,artifacts:files.value},session.value)
-          .filter(value=>!candidate.suffix||value.split('.')[2]===candidate.suffix);
-        if(results.length!==1)return null;
-        ref=results[0];
-      }
+      const ref=candidate.ref||await discoverPreview({message,candidate,signal});
+      if(!ref)return null;
       const saved=await viewer.savedThumbnail?.(message.sessionId,message.runId,{ref});
       if(signal.aborted||!eager&&message.sessionId!==session.value)return null;
       const result=saved??await viewer.thumbnail(ref,signal);
@@ -1203,6 +1219,24 @@ await mountPanel({
     const historyGate=ref(session.value?'checking':'');
     // Start the editor on demand. A missing history reader still needs the preview fallback.
     const previewFallback=ref(false);
+    const waitingForShot=ref(!standalone.value&&!source.value&&!closedMap.value&&!data.value.draft);
+    const warmMaps=stage=>{clearTimeout(warmTimer);if(stage!=='reader')waitingForShot.value=false};
+    const mountMaps=computed(()=>!waitingForShot.value||!!source.value||
+      !!closedMap.value||previewFallback.value||mode.value!=='chat'||needsAccess.value);
+    const entryCard=computed(()=>fastReader.value?.entryCard??previewMember.value?.component?.exploreCard);
+    watch(historyGate,gate=>{
+      if(!gate&&!fastReader.value?.entryCard)warmMaps();
+    });
+    const previewWaitMs=1200; // Backstop for missing cards or legacy history readers.
+    let warmTimer;
+    // The card cannot mount before history authorization. Only budget time after that gate.
+    function schedulePreviewFallback(){
+      clearTimeout(warmTimer);
+      if(waitingForShot.value&&!historyGate.value)warmTimer=setTimeout(warmMaps,previewWaitMs);
+    }
+    watch(historyGate,schedulePreviewFallback);
+    onMounted(schedulePreviewFallback);
+    onBeforeUnmount(()=>clearTimeout(warmTimer));
     // Yield the initial request slot to the history projection. Never remount a live composer.
     const chatReady=ref(!!(session.value||source.value||data.value.draft||standalone.value));
     watch([previewFallback,session,source],values=>{
@@ -1754,6 +1788,7 @@ await mountPanel({
           }).catch(()=>{if(session.value===event.sessionId)notice.value='请核对会话和私有文件权限，重试瓦片请求。'});
         }else notice.value='请刷新工作区后重试瓦片请求。';
       }
+      if(event.ok)generatedHere.add(event.sessionId+':'+event.runId);
       recordExplore(event);
       const results=mapResults(event,session.value);
       if(event.ok&&event.sessionId&&!standalone.value&&(!indexing.value||results.length)&&(!publishedMap(source.value)||results.length)){
@@ -3336,6 +3371,7 @@ await mountPanel({
     // Ordinary questions can check their sources before the editor mounts.
     const needsAccess=ref(false);
     watch(session,id=>{
+      generatedHere.clear();
       readingHistory=undefined;
       needsAccess.value=false;
       if(preparing?.id!==id)preparing=undefined;
@@ -3455,7 +3491,7 @@ await mountPanel({
       });
       void check();
     },{flush:'post',immediate:true});
-    return {screenLabel,screenBusy,toggleScreen,browserFull,commandSource:id=>layoutHistory(id,data.value.agentId),commands,roundIssue,savingRound,playCommand,analysisOnly,focusMaps,contextAllowed,retryContext,editorReady,chatReady,previewFallback,accountChanged,hiddenVerificationTurn,selectedMap,hasMapCard,submitView,visibleChoices,extraCount,pickerImages,showMoreMaps,toggleMoreMaps,clearPicker,pendingChoices,mapPicker,choiceError,choosingMap,mapChoices,analyzable,choicePrompt,showMapPicker,selectMap,refreshLabels,publishedSeconds,chooseFrequency,chooseReplay,refreshable,intervalSeconds,refreshBusy,lastRead,updateMessage,refreshedPair,openChange,changeMode,isLatest,baseline,destination,side,category,marked,labels,differences,metricSide,comparison,compareIssue,comparing,
+    return {entryCard,mountMaps,warmMaps,historyOnly,screenLabel,screenBusy,toggleScreen,browserFull,commandSource:id=>layoutHistory(id,data.value.agentId),commands,roundIssue,savingRound,playCommand,analysisOnly,focusMaps,contextAllowed,retryContext,editorReady,chatReady,previewFallback,accountChanged,hiddenVerificationTurn,selectedMap,hasMapCard,submitView,visibleChoices,extraCount,pickerImages,showMoreMaps,toggleMoreMaps,clearPicker,pendingChoices,mapPicker,choiceError,choosingMap,mapChoices,analyzable,choicePrompt,showMapPicker,selectMap,refreshLabels,publishedSeconds,chooseFrequency,chooseReplay,refreshable,intervalSeconds,refreshBusy,lastRead,updateMessage,refreshedPair,openChange,changeMode,isLatest,baseline,destination,side,category,marked,labels,differences,metricSide,comparison,compareIssue,comparing,
       offline,loadingStep,smart,checkingSmart,analysisHistory,newMapChat,historyBox,mapHistory,historyIssue,historyLoading,canSeeHistory,showMapHistory,stopMapHistory,selectOperation,expandedTasks,pin,clearPin,frozenRound,showingObjects,comparisonNames,differenceText,replayHint,metricTitle,overlayOn,startCompare,compareNow,closeComparison,clearMarks,highlightTurn,turnFor,turnAction,evidence,evidenceRun,followRun,frameNumber,pickAnswer,canReplay,availableFrames,replayBusy,replayRun,playFrame,latestView,revealLinkedMap,facts,sending,syncIssue,syncOnReturn,historyGate,retryAccess,accessNotice,closedMap,analysisBlocked,openHistory,recovered,indexing,recoveryIssue,restored,legacyEdit,appliedOrigin,startMap,firstWizard,firstStarting,plansBox,showPlans,canReopen,firstCard,firstPublished,resumeFirst,openFirst,firstSchemes,firstCompared,firstSelected,firstBaseline,resumeFirstScheme,openFirstScheme,firstVisual,compareFirst,intercept,targets,targetBox,closeTargets,confirmTargets,suggestTargets,targetLabel,attachedMap,attachedTitle,detachMap,editDraft,openChatDraft,designStatus,designProblem,designRuns,exploreRuns,instant,fast,options,storeMessage,picking,showGuide,origin,chooseSite,startPick,...directory,warming,standalone,questions,content,visited,browse,pausedEditor,resume,editHint,pendingSwitch,discardAndContinue,wide,detail,split,compact,narrow,width,minWidth,maxWidth,startDrag,moveDrag,resizeKey,dialogue,keyCard,mode,chat,rail,folded,source,session,visible,heading,pending,notice,appliedNotice,appIcon,
       blockedTurn,turnMapsNotice,turnAvailableLinks,open,ask,choose,complete,follow,prompt,reopen,reading,selected,quoteSelection,gridBasis,gridCorrection,gridReport,gridTabs,gridFocus,focusGrid,direction,zones,zoneTab,gridIds,lon,lat,radius,parts,ruleForm,ruleError,setRule,scope,hasArea,canvas,
       historyMember,dialog,mapMember,previewMember,activeMap,previewVisible,paneOpen,candidate,cachedPreview,savedPreview,enqueuePreview,showDialog,closeDialog,editDialog,roundAction,reveal,mapPaths,

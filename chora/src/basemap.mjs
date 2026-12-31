@@ -60,6 +60,7 @@ function control(map,restore,change,choices,setup){
 
 // Only replace basemap layers. Data sources, drawing state, camera and filters survive a switch.
 function replaceBase(map,previous,style){
+  map.fire('beforebasemapchange');
   const ids=new Set(previous.layers.map(layer=>layer.id));
   const before=map.getStyle().layers.find(layer=>!ids.has(layer.id))?.id;
   for(const id of [...ids].reverse())if(map.getLayer(id))map.removeLayer(id);

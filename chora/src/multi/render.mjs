@@ -151,6 +151,7 @@ export function drawLayer(l,description,notice,mask,reader){
   const spec=extensions.get(l.type)??registry[l.type];
   const base={id:l.id,data,pickable:spec.pick&&(l.click!==false||l.infoHover!=='off'),opacity:l.opacity??0.85,
     parameters:{depthWriteEnabled:false,depthCompare:'always'}};
+  if(l.type==='Point'&&data.some(d=>d.modelOffset))base.data=data.filter(d=>!d.modelOffset);
   const colors=paint(l,data,description.categoryColor);
   const tint=d=>description.fadeMs&&!d.active&&(age(d.row,l,description.at)??Infinity)>description.fadeMs?[127,139,151,100]:colors(d);
   const layers=[spec.render({l,base:{...base,updateTriggers:styleTriggers(l)},tint,source,notice,mask,reader,
@@ -199,9 +200,10 @@ export function drawLayer(l,description,notice,mask,reader){
       seen.add(key);return true;
     });
     layers.push(new TextLayer({...base,data:labels,id:l.id+':labels',pickable:false,characterSet:'auto',
-      getPosition:position,getText:label,updateTriggers:{getText:[l.label]},getColor:rgb(l.labelColor??'#142f47'),
-      getSize:l.fontSize??12,getPixelOffset:[0,-(l.size??7)-(l.observed?16:10)],
-      ...l.observed?{background:true,getBackgroundColor:[255,255,255,225],backgroundPadding:[4,2],fontWeight:600}:{}}));
+      getPosition:position,getText:label,updateTriggers:{getText:[l.label],getPixelOffset:[l.size,l.observed]},getColor:rgb(l.labelColor??'#142f47'),
+      getSize:l.fontSize??12,getPixelOffset:d=>[0,-(d.modelOffset??((l.size??7)+(l.observed?16:10)))],
+      ...l.voyage?{background:true,getBackgroundColor:[4,20,37,201],backgroundPadding:[6,3],fontWeight:600}:
+        l.observed?{background:true,getBackgroundColor:[255,255,255,225],backgroundPadding:[4,2],fontWeight:600}:{}}));
   }
   return layers;
 }

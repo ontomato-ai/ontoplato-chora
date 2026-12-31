@@ -9,7 +9,7 @@ export function grantsFor(app,agent,key,analysis,ids=legacy){
  if(!/^app-[\w-]+$/.test(app)||!/^[-a-f0-9]{36}$/.test(agent)||!/^([a-f0-9]{32})$/.test(key))throw Error('地图或应用标识无效。');
  return {entryIds:[app+'/workbench'],panelGrants:{[ids.panel]:'use'},
    projectionGrants:{[ids.map]:'use',[ids.chat]:'use',[ids.history]:'use',
-     ['chora-map-'+key+'-live']:'use',...analysis?{['chora-analysis-'+key]:'use'}:{}},
+     ['chora-map-'+key+'-live']:'use',...analysis?{['chora-analysis-'+key]:'use',...ids.conversationMap?{[ids.conversationMap]:'use'}:{}}:{}},
    componentGrants:{[component]:'use',[viewerId]:'use'},
    ...(analysis?{agentGrants:{[agent]:'use'}}:{})};
 }
@@ -110,7 +110,13 @@ function sharingService(api,app,agent,key,bases,installation){
      await post('panel/governance/policies/save',{id:item.id,values:values(analysis)});
      grants=await policyGrants(item.id);
    }
-   if(!exact(wanted,grants.map(actual).sort()))throw Error('共享策略内容不匹配，请核对入口与对象授权。');
+   const found=grants.map(actual).sort();
+   // A pre-upgrade policy must still be readable and revocable. Never widen it in place.
+   if(analysis&&!bases&&ids().conversationMap&&exact(wanted.filter(k=>k!=='PROJECTION|'+ids().conversationMap+'|USE'),found)){
+     if(create)throw Error('旧分析策略缺少会话地图，请先按升级说明补齐授权。');
+     return item.id;
+   }
+   if(!exact(wanted,found))throw Error('共享策略内容不匹配，请核对入口与对象授权。');
    return item.id;
  }
  async function resolve(target,create){
