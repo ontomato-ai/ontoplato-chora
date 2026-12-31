@@ -48,10 +48,11 @@ export async function showInstaller(page,options){
    const target=store.choices[index];
    try{
      const action=label(store,target);
-     await store.change(target,progress);
+     const proof=await store.change(target,progress);
      await refresh();
      ensure(store.current?.version===target.version,'目标版本未生效');
-     await progress(action+' 成功 · 已核对五项产品及智能体绑定');
+     const summary=proof?` · 地图投影 ${proof.projections}、编辑历史文件 ${proof.journals}、会话 ${proof.conversations}、共享策略 ${proof.policies}、直接成员 ${proof.members} 一致`:'';
+     await progress(action+' 成功 · 已核对五项产品及智能体绑定'+summary);
    }catch(error){
      if(page.isClosed())return;
      const message=error.status?'平台拒绝请求 '+error.status:publicError(error);

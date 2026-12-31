@@ -24,7 +24,7 @@ async function createAgent(api,files,key){
  ensure(!(await form(input)).errors?.length,'智能体配置预检失败');
  return (await api(definitions,{...post(input),key})).id;
 }
-async function submit(api,p,bytes,from,agent,domainId,preview){
+async function submit(api,p,bytes,from,agent,domainId,preview,verify){
  const artifact={id:p.id,version:p.version};
  const send=(path,request)=>{
    const body=new FormData();
@@ -48,6 +48,7 @@ async function submit(api,p,bytes,from,agent,domainId,preview){
  const issues=[...plan[0].issues,...plan[0].impacts??[]];
  ensure(!issues.length,'商店阻止操作 '+issues.map(i=>i.code).join(' '));
  if(preview)return;
+ await verify?.();
  const now=(await api(market+'installations')).installations.filter(x=>x.id===p.id);
  ensure(same(now,from?[from]:[]),'预检期间安装状态变化');
  await send('apply',request);
@@ -58,20 +59,21 @@ function binding(app){
  ensure(agents.length===1&&apps.length===1&&agents[0].scope.domainId===app.scope.domainId,'绑定不唯一或跨域');
  return {appId:apps[0].id,agentId:agents[0].id};
 }
-async function run(api,inventory,target,journal,persist,progress){
+async function run(api,inventory,target,journal,persist,progress,verify){
  const {before,initial}=journal;
  const files=await download(api,target);
  const rows=await inventory();
  const indexes=steps(before,target,rows,initial);
  const originals=select(rows,target);
- const act=(i,preview)=>submit(api,target.products[i],files[target.products[i].file],originals[i],journal.agentId,target.domainId,preview);
+ const act=(i,preview)=>submit(api,target.products[i],files[target.products[i].file],originals[i],journal.agentId,target.domainId,preview,verify);
  if(before)for(const i of indexes){
    if(!i&&before.previous===target.version)continue;
    await progress('预检 · '+target.products[i].id.split(':').pop());
    try{await act(i,true)}
    catch(error){
      if(target.products[i].kind==='component-package'&&error.status===403)
-       throw Error(target.products[i].id+' 组件升级预检被拒绝 (403)，本轮未写入，请保留当前安装。');
+       throw Error(target.products[i].id+' 组件'+(before.previous===target.version?'回退':'升级')+
+         '预检被拒绝 (403)，本轮未写入，请保留当前安装。');
      throw error;
    }
  }
@@ -87,6 +89,7 @@ async function run(api,inventory,target,journal,persist,progress){
      await preloadMarketAgent(api,target,journal.agentId,{apply:true});
    }
    await act(i,false);
+   await verify?.();
    const row=select(await inventory(),target)[i];
    ensure(matches(row,product)&&(!initial[i]||row.instanceId===initial[i].instanceId),'写入回读失败');
    originals[i]=row;
@@ -103,7 +106,7 @@ async function run(api,inventory,target,journal,persist,progress){
  const result=await bindMarketAgent(api,target,appId,agentId);
  ensure(result.status==='ready'&&!result.changed,'智能体未正确预载');
 }
-export async function openCatalog(api,storage){
+export async function openCatalog(api,storage,protect){
  const actor=(await api('/api/data-query/user/getCur')).data;
  ensure(actor?.id&&actor.domainId,'当前用户缺少业务域');
  const domain=String(actor.domainId);
@@ -173,9 +176,23 @@ export async function openCatalog(api,storage){
      saved=JSON.stringify(journal);
      storage.setItem(key,saved);
    };
-   await run(api,inventory,target,journal,persist,progress);
+   const checkData=current&&protect?await protect(api,journal,!!pending,progress):undefined;
+   const verify=checkData&&async function verifyProtectedState(){
+     await checkData();
+     const rows=select(await inventory(),target);
+     ensure(rows.every((row,i)=>row&&row.instanceId===journal.initial[i]?.instanceId),'安装实例已变化');
+     const ids=binding(rows[0]);
+     ensure(ids.appId===journal.appId&&ids.agentId===journal.agentId,'应用或智能体绑定变化');
+   };
+   try{
+     await run(api,inventory,target,journal,persist,progress,verify);
+   }finally{
+     // Check even a refused preflight or lost apply response. Never overwrite a resume baseline.
+     await verify?.();
+   }
    ensure(storage.getItem(key)===saved,'操作记录已变化');
    storage.removeItem(key);
+   return journal.proof;
  }
  return {choices,current,pending,change,domain,notice,receipt};
 }

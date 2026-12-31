@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync,renameSync,unlinkSync,existsSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {protect} from './protection.mjs';
 import {openCatalog} from './catalog.mjs';
 import {ensure,validate} from './plan.mjs';
 
@@ -32,12 +33,12 @@ export async function openNative({api,origin,folder,domain}){
    ensure(options.archive&&catalog.some(r=>r.file===name),'交付包未登记');
    return readFileSync(join(folder,name));
  };
- const store=await openCatalog(local,journal(join(folder,'.chora-state'),origin));
+ const store=await openCatalog(local,journal(join(folder,'.chora-state'),origin),protect);
  ensure(!store.restore,'库存为混合版本，请核对同一账号、原目录和操作记录。');
  const lock=join(folder,'.chora-state','change.lock');
  return {...store,async change(target,progress){
    writeFileSync(lock,'Chora', {flag:'wx',mode:0o600});
-   try{await store.change(target,progress)}
+   try{return await store.change(target,progress)}
    finally{unlinkSync(lock)}
  }};
 }

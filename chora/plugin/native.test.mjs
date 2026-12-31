@@ -100,6 +100,9 @@ test('托管组件 403 时不提交应用、不留下待恢复目标，保留回
  writeFileSync(join(folder,'catalog.json'),JSON.stringify([prior,release,target]));
  const requests=[];
  async function api(path,opts){
+   if(path.startsWith('/api/product-projections?'))return {items:[]};
+   if(path.startsWith('/api/assistant/sessions?'))return {sessions:[]};
+   if(path.endsWith('/getPostInfoPage'))return {data:{data:[],totalPages:0}};
    if(path.endsWith('/catalogue/'+id))return {data:{id,managed:true,panelUses:[panel],delivery:{skills:[skill]}}};
    if(path.endsWith('agentTarget='+agentId))return {skills:[{skill}]};
    if(path.endsWith('/files'))return {files:skillFiles.map(path=>({path}))};
