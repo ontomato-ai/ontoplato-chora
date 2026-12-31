@@ -1,0 +1,78 @@
+{
+  "zip_transfer": "HTTPS 206 partial content, all parts verified by size and complete SHA-256",
+  "utc": "2026-12-31T07:46:39.744383+00:00",
+  "visibility": "public",
+  "default_branch": "main",
+  "refs": {
+    "main": "85c6b8ec4d384c2c5bc44a83e1e130e396a37f90",
+    "develop": "37b171f94daa2744342dcdf1ca1552f5d3b9ba89",
+    "v1.2.2-rc.1": "85c6b8ec4d384c2c5bc44a83e1e130e396a37f90"
+  },
+  "prerelease": true,
+  "release": "https://github.com/ontomato-ai/ontoplato-chora/releases/tag/v1.2.2-rc.1",
+  "assets": {
+    "chora-1.2.2-offline-rc.1.zip": {
+      "bytes": 8423230,
+      "sha256": "28cfae89070bc4929796120214c1a9109bcff77fc9ad63007c90dba7d1a9a761"
+    },
+    "chora-1.2.2-offline-rc.1.zip.sha256": {
+      "bytes": 95,
+      "sha256": "04161147f87cf44b1bb2c185c49e760c774999bbf9b0193060c754f24cbf9e06"
+    }
+  },
+  "checksums": {
+    "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "noble-hashes-LICENSE.txt": "4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec",
+    "README.md": "f9e57b28c46bd48ab5aa3026dae51dfef1a77f006dbb090a25cdaed3983cf4d5",
+    "README.zh-CN.md": "df7016857467326a35ed484b67b7719cefdd07f00fda90bc9e328ba763069535",
+    "CHANGELOG.md": "68a1114d53846d55a0a95dd134c02c71c513cd0df81f31afb2b2b6a6318b6e20",
+    "CHANGELOG.zh-CN.md": "c52fc245684b2a295017dbee2ed0c3eaec1780e65bd02c147dfe604362299d9f",
+    "release.json": "5f113a8cfda844be6402767dc12fe17557f78d103d59e4857be6875c9d8abc0a",
+    "chora-history.zip": "bcdf53c732f560a0d8a9942c0f222ca7d9ef26e78577cd995150c0028448f5c9",
+    "chora-workspace.zip": "a225c4e537e997f4b694bfc7329ed98f836ba30e141cccc445388a12ebc9afcb",
+    "chora-editor.zip": "e8807b429f695c456af4867423e05faab812d4bf410b35a167fd72e667a1ec7e",
+    "chora-spatial.zip": "bcc6fb41c47e5e02e621707c9df00fcf158dce7cd836d387cce0a879955637fb"
+  },
+  "manifest": {
+    "id": "chora",
+    "publisher": "ontomato-ai",
+    "platformRange": "~5.1.0",
+    "version": "1.2.2",
+    "history": "1.0.11",
+    "editor": "2.18.3",
+    "workspace": "1.46.250",
+    "spatial": "1.2.2",
+    "channel": "candidate",
+    "format": "offline-components",
+    "marketInstallable": false
+  },
+  "HTTP": {
+    "home": "200",
+    "main": "200",
+    "develop": "200",
+    "repo.json": "200",
+    "release.json": "200",
+    "release": "200",
+    "tag": "200",
+    "tags": "200",
+    "develop.json": "200",
+    "chora-1.2.2-offline-rc.1.zip.sha256": "200",
+    "main.json": "200",
+    "v1.2.2-rc.1.json": "200"
+  },
+  "urls": {
+    "home": "https://github.com/ontomato-ai/ontoplato-chora",
+    "main": "https://github.com/ontomato-ai/ontoplato-chora/tree/main",
+    "develop": "https://github.com/ontomato-ai/ontoplato-chora/tree/develop",
+    "tag": "https://github.com/ontomato-ai/ontoplato-chora/tree/v1.2.2-rc.1",
+    "release": "https://github.com/ontomato-ai/ontoplato-chora/releases/tag/v1.2.2-rc.1",
+    "repo.json": "https://api.github.com/repos/ontomato-ai/ontoplato-chora",
+    "release.json": "https://api.github.com/repos/ontomato-ai/ontoplato-chora/releases/tags/v1.2.2-rc.1",
+    "tags": "https://github.com/ontomato-ai/ontoplato-chora/tags",
+    "main.json": "https://api.github.com/repos/ontomato-ai/ontoplato-chora/commits/main",
+    "develop.json": "https://api.github.com/repos/ontomato-ai/ontoplato-chora/commits/develop",
+    "v1.2.2-rc.1.json": "https://api.github.com/repos/ontomato-ai/ontoplato-chora/commits/v1.2.2-rc.1",
+    "chora-1.2.2-offline-rc.1.zip": "https://github.com/ontomato-ai/ontoplato-chora/releases/download/v1.2.2-rc.1/chora-1.2.2-offline-rc.1.zip",
+    "chora-1.2.2-offline-rc.1.zip.sha256": "https://github.com/ontomato-ai/ontoplato-chora/releases/download/v1.2.2-rc.1/chora-1.2.2-offline-rc.1.zip.sha256"
+  }
+}

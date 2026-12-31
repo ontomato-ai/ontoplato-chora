@@ -1,0 +1,6 @@
+ref: refs/heads/main	HEAD
+85c6b8ec4d384c2c5bc44a83e1e130e396a37f90	HEAD
+37b171f94daa2744342dcdf1ca1552f5d3b9ba89	refs/heads/develop
+85c6b8ec4d384c2c5bc44a83e1e130e396a37f90	refs/heads/main
+09ad32daa99b7affb18ff6fbcbbc6df06508d9e4	refs/tags/v1.2.2-rc.1
+85c6b8ec4d384c2c5bc44a83e1e130e396a37f90	refs/tags/v1.2.2-rc.1^{}
