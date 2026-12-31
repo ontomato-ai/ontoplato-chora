@@ -1,14 +1,17 @@
 # M1
 ## 待办
+等相关开发结束并确认官方同构建兼容后，按 ADR-014 重新停写备份、切换并完整验收。通过且确认无依赖后才清理 chorastock12 和 chora12arm。迁移前保留现有验证资源。
 待平台评审 ADR-005 至 ADR-007 涉及的三份独立补丁。后续单独验证原生仪表盘、定时任务和联网底图。
 M1.12 后续需验证多地图、组织与多人文件、修订号连续性、中断恢复，以及正式商店保留数据入口。
 ## 阻塞
+2026-12-31 chora15 尚未切换。隔离恢复中，官方 ARM64 dffdf34b9849 在 6 个域读取历史会话详情返回 HTTP 400。官方 AMD64 e4a707320d3a 在本机沙箱网络桥预检 clone 失败。GHCR 的 6fcc16a3f453 ARM64 除工作台外三个服务仅查到 dirty 标签，未作为原版验收。不得跳过沙箱检查或重写会话。
 M1.13 同构建原版三个组件卸载预检均为 403，Skill 被引用，1.2.0 到 1.2.1 工作区与编辑器升级预检为 403。尚无原版整组升级回退、完整卸载重装及多人非空会话恢复通过证据。
 按域构建已在两个本地业务域验证。未打补丁的 e4a7073 上三个域组件包升级预检均返回 403 OBJECT_FORBIDDEN。独立副本已解除此阻塞。DomainComponentPackageService.prepare 以空实例检查现有成员，市场托管写入要求原实例，见 ADR-004。
 M1.11 三组件卸载预检 403，Skill 为 OBJECT_IN_USE。独立通用补丁仅在临时副本测试，未部署。
 ## 进行中
 本地测试服务保留，未操作线上环境。本轮按用户要求不调用模型。
 ## 已完成／变化
+2026-12-31 已调整自动任务，先检查开发状态及迁移条件。已备份数据库、三项服务持久文件、部署配置及五个回滚镜像。pg_verifybackup 通过，隔离副本切回原镜像后，9 个域各 5 项安装，快照、成员权限和跨域拒绝检查与基线一致。证据在本机仓库外的 chora15-original.oPW6pJbf 目录（checksums.json、baseline.json、trial-rollback.json）。这是在线演练备份，正式切换前须重新备份。
 M1.14 已核实 M1.13 提交 5f3c2ac 的 GitHub Actions 第 12 次运行成功。公开候选改用 1.2.2-rc.1，保留旧包。见 ADR-013、docs/release 和 chora/plugin/check-release.mjs。
 2026-12-31 M1.13 在官方同构建 dffdf34b9849 隔离域验证五项新装和两轮应用重装，两图修订保持，浏览器再次保存 v3 至 v4。查看授权由原生保留 3/8 恢复至 8/8 后验证撤权，第二轮空会话摘要一致。npm test 340 + 928 项通过，538 模块无违规。双语离线候选连续两次构建摘要一致。详见 docs/verification/m113/verification.md 与 ADR-011。
 2026-12-31 已将开发与历史会话统一到当前仓库。网关已在本仓库 `dist/m15/deploy/` 重建，保留原数据卷和其他服务。可用 `docker --context colima-chora-m15 inspect chora15-gateway-1 --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}'` 核对工作目录。环境说明见 `docs/verification/m15/README.md`。
@@ -30,7 +33,7 @@ M1.12 本机 vault 新装 1.2.1，带预检修复的临时镜像实际移除五�
 ADR-010 只允许专用样本保留数据重装，原智能体和会话留在平台，保护快照不入库。
 2026-12-31 用户确认所有会话只用当前 Chora 工程，避免代码分叉和重复部署。OntoPlato 源码只读参考，不修改、不提交到 GitHub。本机快照在 `.local-reference/OntoPlato/`，已用 `git check-ignore -v .local-reference/OntoPlato/README.md` 核实本地排除规则。参考快照与 `dist/m15/host.path` 指向的验证副本用途不同，见 AGENTS.md 和 ADR-001。
 
-日常验证先检查并复用 `colima-chora-m15` 上的 `chora15`，入口为 `http://127.0.0.1:19315/`。需要干净平台或隔离数据时按 AGENTS.md 的启动顺序处理，复用同一份 Chora 源码。历史文档中的独立检出和临时环境是当次验证记录，不作为新会话重复建工程的依据。
+统一复用 `colima-chora-m15` 上的 `chora15` 和当前仓库，入口为 `http://127.0.0.1:19315/`。目标为官方同构建、无平台补丁，避免补丁掩盖兼容性问题。优先使用隔离域，例外按 AGENTS.md 和 ADR-014 处理。历史独立检出及临时环境仅供追溯，不按会话重复建工程。
 
 ADR-008 限单次展开、同账号同域同资源共享，不改 OntoPlato。未推进需要平台改造的 P1。
 ADR-007 采用独立目录和手动保存恢复单，公共清单不含域标识或私有 ZIP。
