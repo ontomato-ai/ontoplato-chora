@@ -1,0 +1,338 @@
+{
+  "domainId": "sample-campus",
+  "predicates": [
+    {
+      "type": "pump_demo_device",
+      "field": "alarm_state",
+      "title": "当前告警设备",
+      "equals": "ALARM",
+      "values": [
+        "ALARM",
+        "NORMAL",
+        "CLEARED"
+      ],
+      "terms": [
+        "报警",
+        "告警"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "type": "pump_demo_device",
+      "key": "id",
+      "x": "longitude",
+      "y": "latitude",
+      "name": "设备"
+    },
+    {
+      "type": "pump_demo_inspection",
+      "key": "id",
+      "time": "created_at",
+      "requiresTimestamp": true,
+      "name": "巡检"
+    },
+    {
+      "type": "pump_demo_order",
+      "key": "id",
+      "name": "工单"
+    },
+    {
+      "type": "pump_demo_defect",
+      "name": "现场缺陷标注",
+      "key": "id",
+      "time": "created_at",
+      "categories": {
+        "part_id": "部位"
+      }
+    }
+  ],
+  "relations": [
+    {
+      "parent": {
+        "type": "pump_demo_device",
+        "field": "id"
+      },
+      "child": {
+        "type": "pump_demo_inspection",
+        "field": "pump_id"
+      }
+    },
+    {
+      "parent": {
+        "type": "pump_demo_order",
+        "field": "id"
+      },
+      "child": {
+        "type": "pump_demo_inspection",
+        "field": "order_id"
+      }
+    },
+    {
+      "parent": {
+        "type": "pump_demo_device",
+        "field": "id"
+      },
+      "child": {
+        "type": "pump_demo_order",
+        "field": "pump_id"
+      },
+      "via": "pump_demo_inspection"
+    },
+    {
+      "parent": {
+        "type": "pump_demo_device",
+        "field": "id"
+      },
+      "child": {
+        "type": "pump_demo_defect",
+        "field": "pump_id"
+      }
+    }
+  ],
+  "focus": {
+    "anchor": "pump_demo_device",
+    "technicalFields": {
+      "pump_demo_device": [
+        "map_icon",
+        "model_manifest"
+      ],
+      "pump_demo_defect": [
+        "model_sha256",
+        "point_json"
+      ]
+    },
+    "terms": {
+      "pump_demo_device": [
+        "设备",
+        "泵",
+        "点位",
+        "资产总览",
+        "值守总览"
+      ],
+      "pump_demo_inspection": [
+        "巡检",
+        "点检",
+        "巡查",
+        "巡逻检查",
+        "巡了",
+        "巡过",
+        "异常上报",
+        "上报异常",
+        "报了多少次异常",
+        "上报记录",
+        "上报过",
+        "上报次数"
+      ],
+      "pump_demo_order": [
+        "维修",
+        "工单",
+        "报修",
+        "检修",
+        "修理单",
+        "修了",
+        "修过",
+        "派单",
+        "开单"
+      ],
+      "pump_demo_defect": [
+        "缺陷",
+        "质量分析",
+        "质量追溯",
+        "质量问题",
+        "质量复盘",
+        "现场标注"
+      ]
+    },
+    "dates": {
+      "pump_demo_order": [
+        "开单日",
+        "开单时间",
+        "工单日期",
+        "开单日期"
+      ],
+      "pump_demo_inspection": [
+        "上报时间",
+        "巡检日期",
+        "上报日"
+      ],
+      "pump_demo_defect": [
+        "标注日期",
+        "标注时间"
+      ]
+    },
+    "audiences": [
+      "质量组",
+      "维修班",
+      "巡检人员",
+      "检修班"
+    ],
+    "detailTerms": [
+      "模型校验",
+      "模型摘要",
+      "命中坐标",
+      "系统图标",
+      "模型清单"
+    ]
+  },
+  "independent": [
+    {
+      "type": "pump_demo_order",
+      "time": "created_at",
+      "name": "开单时间",
+      "via": "pump_demo_inspection"
+    }
+  ],
+  "requirements": [
+    {
+      "name": "付款金额",
+      "kind": "SUM",
+      "terms": [
+        "实付",
+        "实际付了多少",
+        "实际付多少",
+        "付款明细",
+        "每一笔付款",
+        "每笔付款",
+        "支出金额",
+        "支付金额",
+        "付了多少钱"
+      ],
+      "fields": [
+        "实付金额",
+        "实付",
+        "支付金额",
+        "付款金额",
+        "实际支付",
+        "paid",
+        "amount_paid",
+        "paid_amount",
+        "payment_amount"
+      ]
+    },
+    {
+      "name": "供应商归属",
+      "kind": "group",
+      "terms": [
+        "供应商",
+        "供货商",
+        "供方企业"
+      ],
+      "fields": [
+        "供应商",
+        "供货商",
+        "供方企业",
+        "supplier",
+        "vendor",
+        "supplier_id",
+        "supplier_code",
+        "vendor_id",
+        "vendor_code"
+      ]
+    },
+    {
+      "name": "分人轨迹",
+      "kind": "track",
+      "terms": [
+        "人员",
+        "员工",
+        "司机",
+        "配送员",
+        "逐人",
+        "每人"
+      ],
+      "fields": [
+        "人员",
+        "员工",
+        "司机",
+        "配送员",
+        "维修工",
+        "巡检员",
+        "人员编号",
+        "worker",
+        "worker_id",
+        "person",
+        "person_id",
+        "employee",
+        "employee_id",
+        "driver",
+        "driver_id",
+        "technician",
+        "technician_id"
+      ]
+    }
+  ],
+  "legacyZones": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "id": "demo-west",
+        "properties": {
+          "name": "西区（演示）"
+        },
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                116.28,
+                39.97
+              ],
+              [
+                116.305,
+                39.97
+              ],
+              [
+                116.305,
+                39.99
+              ],
+              [
+                116.28,
+                39.99
+              ],
+              [
+                116.28,
+                39.97
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "demo-east",
+        "properties": {
+          "name": "东区（演示）"
+        },
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                116.305,
+                39.97
+              ],
+              [
+                116.33,
+                39.97
+              ],
+              [
+                116.33,
+                39.99
+              ],
+              [
+                116.305,
+                39.99
+              ],
+              [
+                116.305,
+                39.97
+              ]
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

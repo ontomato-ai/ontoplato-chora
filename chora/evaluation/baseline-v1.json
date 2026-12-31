@@ -1,0 +1,97 @@
+{
+  "sha256": "29fea3d2b7ac84bf662542499a6b0fe334170ebb8cebe580ef841221b3b462b4",
+  "results": [
+    {
+      "id": "sales",
+      "views": [
+        "local-carto-lab:CartoTable"
+      ],
+      "links": 0,
+      "expected": [
+        {
+          "key": "N",
+          "value": 120
+        },
+        {
+          "key": "S",
+          "value": 65
+        },
+        {
+          "key": "W",
+          "value": 0
+        }
+      ],
+      "actual": null,
+      "ok": false
+    },
+    {
+      "id": "logistics",
+      "views": [
+        "local-carto-lab:CartoTable"
+      ],
+      "links": 0,
+      "expected": [
+        {
+          "key": "W",
+          "value": 30
+        },
+        {
+          "key": "E",
+          "value": 25
+        },
+        {
+          "key": "S",
+          "value": 5
+        }
+      ],
+      "actual": null,
+      "ok": false
+    },
+    {
+      "id": "warehouse",
+      "views": [
+        "local-carto-lab:CartoTable"
+      ],
+      "links": 0,
+      "expected": [
+        {
+          "key": "E",
+          "value": 35
+        },
+        {
+          "key": "W",
+          "value": 7
+        },
+        {
+          "key": "S",
+          "value": 2
+        }
+      ],
+      "actual": null,
+      "ok": false
+    },
+    {
+      "id": "assets",
+      "views": [
+        "local-carto-lab:CartoTable"
+      ],
+      "links": 0,
+      "expected": [
+        {
+          "key": "B",
+          "value": 3
+        },
+        {
+          "key": "A",
+          "value": 2
+        },
+        {
+          "key": "C",
+          "value": 1
+        }
+      ],
+      "actual": null,
+      "ok": false
+    }
+  ]
+}

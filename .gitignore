@@ -1,0 +1,16 @@
+node_modules/
+.DS_Store
+.env*
+*.log
+*.zip
+*.sqlite*
+__pycache__/
+/dist/
+/chora/public/
+/chora/workbench/analysis/package/
+/chora/package/dist/
+/chora/geo-agent/bindings.mjs
+/chora/geo-agent/render.py
+
+/.local-reference/
+/docs/verification/**/*.patch

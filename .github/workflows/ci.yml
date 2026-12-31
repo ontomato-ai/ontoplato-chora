@@ -1,0 +1,35 @@
+name: Chora
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chora
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.12.1
+      - run: npm ci --ignore-scripts
+      - run: npm ci --prefix widgets --legacy-peer-deps --ignore-scripts
+      - run: npm run package
+      - run: npm test
+      - run: npm run release:offline
+      - name: Verify candidate and record checksum
+        run: |
+          node plugin/check-release.mjs
+          cd ../dist/m114/offline
+          sha256sum -c *.zip.sha256
+          unzip -q *.zip -d verified
+          (cd verified && sha256sum -c SHA256SUMS && for file in *.zip; do unzip -tq "$file"; done)
+          cat *.zip.sha256 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chora-offline-candidate
+          if-no-files-found: error
+          path: |
+            dist/m114/offline/chora-1.2.2-offline-rc.1.zip
+            dist/m114/offline/chora-1.2.2-offline-rc.1.zip.sha256

@@ -1,0 +1,126 @@
+// Run against the generated file in an isolated context. Only --online contacts Digitraffic.
+import {resolve,join} from 'node:path';
+import {readFile,writeFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+import {observations,timeText} from './ais.mjs';
+
+const dir=resolve(process.argv[2]);
+const online=process.argv.includes('--online');
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
+const {frames}=JSON.parse(await readFile(join(dir,'frames.json'),'utf8'));
+const last=frames.at(-1),rows=last.rows;
+const browser=await chromium.launch({channel:'msedge',headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const errors=[],checks={};
+try{
+  const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
+  page.setDefaultTimeout(12000);
+  const get=s=>page.locator(s).first(),click=s=>get(s).click();
+  const text=s=>get(s).innerText();
+  const wait=ms=>page.waitForTimeout(ms);
+  const shot=async name=>{await wait(700);await page.screenshot({path:join(dir,name+'.png')})};
+  const settle=async()=>{
+    await get('.vessel-symbols').waitFor();
+    await get('.map-scope [role=status]').waitFor({state:'hidden'});
+    await wait(1900);
+  };
+  const expectCount=async n=>{await page.waitForFunction(n=>document.querySelector('.scope span:last-child')?.textContent.includes('符合 '+n+' /'),n)};
+  const live=async()=>{
+    await page.context().setOffline(false);
+    await click('.connect');
+    await page.waitForFunction(()=>!document.querySelector('.feed')?.innerText.includes('正在获取'),null,{timeout:20000});
+    checks.online={state:await text('.feed'),count:await text('.scope'),warning:await get('.notice').count()?await text('.notice'):null};
+    assert.equal(checks.online.warning,null);
+    assert.ok(await get('.connect').getAttribute('aria-pressed')==='true');
+    await shot('online');
+    console.log(checks.online);
+    if(await get('.connect').getAttribute('aria-pressed')==='true')await click('.connect');
+  };
+  page.on('pageerror',e=>errors.push(e.name+': '+e.message.slice(0,140)));
+  page.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to fetch|CORS/.test(m.text()))errors.push(m.text().slice(0,140))});
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(join(dir,'Chora-AIS.html')).href);
+  await settle();await shot('desktop');
+  await expectCount(rows.length);
+  assert.match(await text('.detail'),/MYSTAR/);
+  assert.ok((await text('.detail')).includes(observations(frames,'276859000').length+' 个观测点'));
+  checks.detail=await text('.detail');
+  const box=await get('.map').boundingBox();
+  const point=await get('.vessel-symbols').evaluate(canvas=>{
+    const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,pixels=ctx.getImageData(0,0,w,h).data;
+    for(let y=120;y<h-110;y++)for(let x=70;x<w-340;x++){
+      const i=(y*w+x)*4;
+      if(pixels[i]===0&&pixels[i+1]===135&&pixels[i+2]===96&&pixels[i+3]===255)return {x:x+.5,y:y+.5};
+    }
+  });
+  assert.ok(point,'未定位到可点选的货船图标');
+  await page.mouse.click(box.x+point.x,box.y+point.y);
+  assert.match(await text('.detail'),/货船/);checks.pick=await text('.detail h2');
+  await get('.search input').fill('meGastar');
+  await expectCount(rows.filter(r=>r.name?.includes('MEGASTAR')).length);
+  await click('.vessel');
+  assert.match(await text('.detail h2'),/MEGASTAR/);
+  await get('.search input').fill('276859000');await expectCount(1);await click('.vessel');
+  await click('.primary');await wait(1200);await shot('track');
+  const download=page.waitForEvent('download');
+  await click('.footer button');
+  const file=await (await download).path();
+  const exported=JSON.parse(await readFile(file,'utf8'));
+  assert.equal(exported.features.length,1);assert.equal(exported.features[0].id,'276859000');
+  checks.download=exported.features.length;
+  await get('.search input').fill('zzxxx-no-match');await expectCount(0);assert.ok(await get('.empty').isVisible());
+  await click('.search-area .link');await click('.areas button');
+  await page.getByRole('button',{name:'客船',exact:true}).click();
+  checks.passenger=rows.filter(r=>r.category==='客船').length;await expectCount(checks.passenger);
+  await get('[aria-label=航行状态]').selectOption('机动航行');
+  await expectCount(rows.filter(r=>r.category==='客船'&&r.status==='机动航行').length);
+  await click('.search-area .link');await get('[aria-label=船位时间范围]').selectOption('30');
+  checks.last30min=rows.filter(r=>r.reported<=last.time&&r.reported>=last.time-1800000).length;
+  await expectCount(checks.last30min);await click('.search-area .link');
+  await get('.scrub input').press('Home');await expectCount(frames[0].rows.length);
+  await click('.play');await wait(1400);await click('.play');
+  checks.time=await text('.now b');assert.ok(checks.time.includes(timeText(frames[1].time).slice(11)));
+  await click('.latest');await expectCount(rows.length);
+  await click('.connect');await get('.notice').waitFor();
+  checks.offline=await text('.notice');await expectCount(rows.length);
+  await click('.notice button[aria-label]');
+  console.log('ship checks',checks.pick,checks.passenger,checks.last30min,checks.time,checks.offline);
+  await click('nav button:nth-child(2)');await get('.mx-canvas > [data-ready=true]').waitFor();
+  await wait(3200);await shot('native');
+  const count=async n=>page.waitForFunction(n=>document.querySelector('[data-widget=total]')?.innerText.includes(String(n)),n);
+  await count(rows.length);
+  const bar=page.locator('[data-widget=classes] button').filter({hasText:'客船'}).first();
+  await bar.click();await count(checks.passenger);
+  checks.bar=await text('[data-widget=total]');
+  assert.equal(Number(await get('[data-widget=vessels]').getAttribute('data-count')),checks.passenger);
+  await bar.click();await count(rows.length);
+  const draw=async()=>{
+    const area=await get('.mx-canvas').boundingBox();
+    await click('button[data-tool=box]');
+    await page.mouse.move(area.x+area.width*.28,area.y+area.height*.2);
+    await page.mouse.down();
+    await page.mouse.move(area.x+area.width*.69,area.y+area.height*.78,{steps:10});
+    await page.mouse.up();await wait(800);
+    const n=Number((await text('[data-widget=total]')).match(/\d+$/)?.[0]);
+    assert.ok(n>0&&n<rows.length,'圈选结果 '+n);checks.selected=n;
+    assert.equal(Number(await get('[data-widget=vessels]').getAttribute('data-count')),n);
+    await shot('selection');await click('button[data-tool=clear]');await count(rows.length);
+  };
+  await draw();await get('[data-widget=vessels]').scrollIntoViewIfNeeded();
+  await shot('table');
+  console.log('native',checks.bar,checks.selected);
+  await click('nav button:first-child');await settle();
+  await page.setViewportSize({width:1280,height:720});await click('.areas button');await shot('laptop');
+  await page.setViewportSize({width:390,height:844});await page.reload();await settle();
+  await shot('mobile');await click('.toptools .mobile');await get('.search input').fill('276859000');
+  await click('.vessel');await click('.detail .primary');await shot('mobile-track');
+  await click('nav button:nth-child(2)');await wait(3300);await shot('mobile-native');
+  await get('[data-widget=vessels]').scrollIntoViewIfNeeded();await shot('mobile-table');
+  await page.setViewportSize({width:1440,height:900});await page.reload();await settle();
+  if(online)await live();
+  assert.deepEqual(errors,[]);
+  console.log('browser checks passed');
+}finally{
+  await writeFile(join(dir,'browser-checks.json'),JSON.stringify({checks,errors},null,2));
+  await browser.close();
+}

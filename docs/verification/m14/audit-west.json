@@ -1,0 +1,54 @@
+{
+  "sdk": {
+    "version": "1.1.2-dev.9485b72cd0610541c8fa658fe9b7ba0b3c5eba48081b2ee9dd514265e7fe88e4",
+    "executionContext": 1,
+    "hostTransport": 1,
+    "messageBridge": 2
+  },
+  "fixtures": [
+    {
+      "title": "chora-history",
+      "version": "1.0.10-m1.0",
+      "bytes": 12400
+    },
+    {
+      "title": "chora-workspace",
+      "version": "1.46.238-m1.0",
+      "bytes": 2919835
+    },
+    {
+      "title": "chora-editor",
+      "version": "2.18.1-m1.0",
+      "bytes": 2227421
+    },
+    {
+      "title": "chora-spatial",
+      "version": "0.0.1",
+      "bytes": 3697102
+    }
+  ],
+  "results": [
+    {
+      "mode": "member",
+      "platform": "5.1.0-dev",
+      "artifacts": [
+        "audit:application:chora",
+        "audit:component-package:chora-editor",
+        "audit:component-package:chora-history",
+        "audit:skill:chora-spatial",
+        "audit:component-package:chora-workspace"
+      ],
+      "ordered": [
+        "audit:component-package:chora-editor",
+        "audit:skill:chora-spatial",
+        "audit:component-package:chora-history",
+        "audit:component-package:chora-workspace",
+        "audit:application:chora"
+      ],
+      "site": [
+        "AGENT"
+      ],
+      "skillNamespaceAfterBinding": "audit-west"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {singleFlight,warmSlot,transient} from './preview-runtime.mjs';
+import {sessionDirectory} from './sessions.mjs';
+
+test('one receipt shares metadata but checks identity again and reads rows every time',async()=>{
+ let count=0;
+ const api=singleFlight(async()=>++count);
+ const a=api('/user/getCur');
+ assert.equal(a,api('/user/getCur'));
+ assert.notEqual(await a,await api('/user/getCur'));
+ assert.equal(await api('/query/schema',{body:{id:1}}),await api('/query/schema',{body:{id:1}}));
+ assert.notEqual(await api('/query/schema',{body:{id:1}}),await api('/query/schema',{body:{id:2}}));
+ assert.notEqual(await api('/rows'),await api('/rows'));
+});
+test('evict oldest parked board and keep the active one',()=>{
+ const slot=warmSlot(),evicted=[];
+ const list=[1,2,3,4].map(i=>()=>evicted.push(i));
+ list.slice(0,3).forEach(slot.claim);
+ slot.drop(list[1]);slot.claim(list[3]);
+ assert.deepEqual(evicted,[1]);
+});
+test('transient failures exclude authorization, missing artifacts and validation errors',()=>{
+ for(const status of [401,403,404,409,422])assert.equal(transient({status}),false);
+ for(const status of [408,429,502,503,504])assert.equal(transient({status}),true);
+});
+test('favorite, pending check, mismatched and stale confirmation never reach history operation',async t=>{
+ const ref=value=>({value});
+ let calls=0,resolve;
+ const pending=new Promise(done=>{resolve=done});
+ for(const [name,fn] of Object.entries({ref,shallowRef:ref,computed:ref,watch:()=>{},onMounted:()=>{},onBeforeUnmount:()=>{},nextTick:async()=>{},usePanelOperation:()=>()=>{calls++}})){
+   globalThis[name]=fn;t.after(()=>{delete globalThis[name]});
+ }
+ const dir=sessionDirectory({session:ref(''),data:ref({agentId:'test'}),deletionInfo:()=>pending,
+   canDelete:()=>true,change:async()=>{calls++;return false}});
+ dir.editBox.value={showModal(){},querySelector:()=>({select(){}})};
+ const row={primaryKey:'unit-123456',fields:{favorite:true}};
+ dir.current.value=row;
+ await dir.beginAction('remove');
+ assert.equal(dir.deletion.value,null);
+ row.fields.favorite=false;
+ await dir.beginAction('remove');
+ dir.draftTitle.value='123456';
+ await dir.applyAction('remove');
+ resolve('linked');await pending;
+ assert.equal(dir.deletion.value.pending,false);
+ dir.draftTitle.value='xxxxxx';await dir.applyAction('remove');
+ dir.draftTitle.value='123456';dir.current.value={...row,primaryKey:'other-123456'};
+ await dir.applyAction('remove');
+ assert.equal(calls,0);
+});
+test('aggregated source errors retain HTTP status, including forbidden',async()=>{
+ const {readPreview}=await import('./preview-runtime.mjs');
+ for(const status of [503,403]){
+   const transport=async()=>{throw Object.assign(Error('unavailable'),{status})};
+   await assert.rejects(readPreview(transport,async api=>{
+     try{await api('/rows')}catch{throw Error('partial rows')}
+   }),{status});
+ }
+});
+
+import {previewKey,savedPreview} from './preview-runtime.mjs';
+test('saved preview belongs to an owner, receipt and saved revision, never to live samples',async()=>{
+ const item={owner:{id:'1',domainId:'a'},ref:'session.run.file.hash',facts:{live:{stamp:'a'}}};
+ const key=await previewKey(item);
+ assert.deepEqual(await previewKey({...item,facts:{live:{stamp:'b'}},plan:{title:'unsaved'}}),key);
+ for(const change of [{owner:{id:'1',domainId:'b'}},{ref:'session.run.other.hash'},{prior:{revision:'1'}},{session:{draft:{revision:1}}}])
+   assert.notDeepEqual(await previewKey({...item,...change}),key);
+ const saved=revision=>previewKey({...item,restored:{},session:{draft:{revision}}});
+ assert.notDeepEqual(await saved(1),await saved(2));
+ assert.deepEqual(await savedPreview(item,{getRound:async(s,r,d,opts)=>{
+   assert.deepEqual([s,r,d,opts.immutable],['session','run',key.digest,true]);return {layoutVersion:1,image:'saved'};
+ }}),{key,image:'saved'});
+});
+test('both local and remote readers omit the default layout version',async()=>{
+ const item={ref:'s.r.f.h',owner:{id:'1',domainId:'2'}};
+ const hit=await savedPreview(item,{getRound:async()=>({image:'stored'})});
+ assert.equal(hit.image,'stored');
+ assert.equal((await savedPreview(item,{getRound:async()=>null})).image,null);
+});

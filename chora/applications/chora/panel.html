@@ -1,0 +1,573 @@
+<div id="app">
+<div v-if="accountChanged" role="status">账号已切换，请重新进入地理。</div>
+<div v-else class="chora-home" :class="{'is-map':paneOpen,'map-first':detail,'with-rail':rail,'compact':compact,'wide-map':wide}" @click.capture="follow" @keydown.capture="keyCard">
+<div v-if="offline" class="chora-stage"><div class="chora-edit-origin" role="status"><strong>网络已断开</strong><small>已暂停更新，暂时隐藏地图和分析内容。联网后会自动核对权限并恢复。</small></div></div>
+  <button v-if="!offline && !standalone && rail && compact" class="chora-shade" aria-label="关闭导航" @click="rail=false"></button>
+  <div hidden v-if="!standalone"><projection ref="historyMember" slot="historyReader"></projection></div>
+  <aside v-if="!standalone" v-show="rail && !wide && !offline" class="chora-nav" aria-label="地理工作区">
+    <header class="chora-brand"><div><strong>地理</strong> <small lang="en">Chora</small></div><span>地图与空间分析</span></header>
+    <button class="chora-new" @click="choose(null)"><component :is="appIcon('plus')" :size="16"/>新建分析</button>
+    <nav aria-label="空间工作区">
+      <h3>工作区</h3>
+      <button :aria-pressed="mode==='chat' || mode==='answer'" @click="ask"><component :is="appIcon('message-square')" :size="16"/>地理问答</button>
+      <button :aria-pressed="mode==='library' || detail" @click="browse"><component :is="appIcon('layers')" :size="16"/>我的地图</button>
+      <component v-if="!offline && previewMember?.component?.taskHealth" :is="previewMember.component.taskHealth" :icon="appIcon('clock')" />
+    </nav>
+    <h3>分析记录</h3>
+    <label class="chora-find"><component :is="appIcon('search')" :size="15"/><input v-model="query" type="search" placeholder="搜索会话" aria-label="搜索会话" /></label>
+    <div v-if="syncIssue" role="status">{{syncIssue}} <button @click="syncOnReturn">重试</button></div>
+    <div v-if="partial && !loading" role="status" class="chora-classify">部分会话暂未加载。<button @click="load()">重试</button></div>
+    <div class="chora-classify" v-if="session && !historyGate && !loading && !failure && !query && !cachedHistory && !grouped.some(g=>g[1].some(r=>r.primaryKey===session))" aria-current="page">当前会话 · {{attachedTitle||'未列在当前记录中'}}</div>
+    <div ref="historyList" class="chora-history" :data-cached="cachedHistory?true:undefined" :aria-busy="loading" @scroll.passive="historyScrolled">
+      <section v-for="[group,items] in grouped" :key="group">
+        <h4>{{group}}</h4>
+        <div v-for="row in items" :key="row.primaryKey" :data-history-id="row.primaryKey" class="chora-session" :class="{active:historySelected===row.primaryKey}">
+          <button class="session-open" :title="historyLabel(row)" :aria-current="historySelected===row.primaryKey?'page':undefined" @click="cachedHistory?pickPreview(row.primaryKey):choose(identity(row))" :disabled="cachedHistory && !!session">
+            <component v-if="!row.fields.favorite" :is="appIcon('message-square')" :size="14" aria-hidden="true"/>
+            <i v-if="row.fields.running" aria-label="正在运行"></i>
+            <component v-if="row.fields.favorite" :is="appIcon('star-filled')" :size="13" aria-label="已收藏"/>
+            <span>{{historyLabel(row)}}</span>
+          </button>
+          <button class="session-more" :disabled="writing || cachedHistory" :aria-label="'更多操作 · '+historyLabel(row)" :aria-expanded="menu===row.primaryKey" @click="toggleMenu(row,$event)">···</button>
+        </div>
+      </section>
+      <div v-if="failure" role="alert">{{failure}} <button @click="retryHistory">重试</button></div>
+      <div v-else-if="loading && !grouped.length" role="status">正在加载…</div>
+      <div v-else-if="!grouped.length && !cursor">{{query.trim()?'未找到匹配的会话':'还没有分析会话'}}</div>
+    </div>
+    <div popover="auto" class="chora-options" ref="optionsBox" @toggle="!$event.target.matches(':popover-open') && (menu=null)">
+      <button @click="beginAction('rename')"><component :is="appIcon('pencil')" :size="14"/>重命名</button>
+      <button @click="beginAction(current.fields.favorite?'unfavorite':'favorite')"><component :is="appIcon(current?.fields.favorite?'star-filled':'star')" :size="14"/>{{current?.fields.favorite?'取消收藏并解除保护':'收藏并保护'}}</button>
+      <button class="danger" :disabled="current?.fields.running || current?.fields.favorite" :title="current?.fields.running?'会话正在运行，结束后可删除':''" @click="beginAction('remove')"><component :is="appIcon('trash-2')" :size="14"/>删除</button>
+    </div>
+    <dialog ref="editBox" class="chora-session-dialog" @cancel.prevent="!writing && closeAction()" aria-labelledby="session-heading">
+      <form @submit.prevent="applyAction(editing)">
+        <header><h2 id="session-heading">{{editing==='remove'?'核对要删除的会话':'重命名会话'}}</h2><button type="button" :disabled="writing" aria-label="关闭" @click="closeAction"><component :is="appIcon('x')" :size="16" aria-hidden="true"/></button></header>
+        <div>
+          <template v-if="editing==='remove' && deletion">
+            <strong style="overflow-wrap:anywhere">{{current?.label}}</strong>
+            <p>{{deletion.pending?'正在核对地图关联…':deletion.info}}</p>
+            <p>会话消息和附件无法撤销删除。独立草稿不会随此操作删除。</p>
+            <label>请输入此会话编号末六位 <b>{{deletion.code}}</b>
+              <input v-model="draftTitle" autocomplete="off" maxlength="6" required aria-label="核对会话编号"/>
+            </label>
+          </template>
+          <input v-else v-model="draftTitle" maxlength="200" required aria-label="会话名称"/>
+          <p v-if="message" role="alert">{{message}}</p>
+        </div>
+        <footer><button type="button" data-cancel :disabled="writing" @click="closeAction">取消</button>
+          <button type="submit" :disabled="writing || !draftTitle.trim() || (editing==='remove' && (deletion?.pending || deletion?.code!==draftTitle))">{{editing==='remove'?'继续核对删除':'确定'}}</button>
+        </footer>
+      </form>
+    </dialog>
+  </aside>
+  <main v-show="!offline" class="chora-stage">
+    <header class="chora-bar" :class="{'has-replay':availableFrames.length && !historyGate && !analysisBlocked}">
+      <button v-if="!standalone && !wide" aria-label="切换侧栏" :aria-expanded="rail" @click="rail=!rail"><component :is="appIcon('panel-left')" :size="16"/></button>
+      <button v-if="detail && !standalone" @click="browse">我的地图</button><span v-if="detail && !standalone">/</span>
+      <strong :title="heading">{{heading}}</strong>
+      <button v-if="pausedEditor" type="button" :title="attachedTitle" @click="resume">返回编辑</button>
+      <button v-if="showPlans" type="button" aria-haspopup="dialog" @click="plansBox.showModal()">
+        <component :is="appIcon('layers')" :size="15"/>地图方案
+      </button>
+      <button v-if="mode==='chat' && attachedMap && !historyGate && !analysisBlocked && !pausedEditor && !hasMapCard" :title="attachedTitle" @click="resume">打开地图</button>
+      <button v-if="!attachedMap && canReopen && !showPlans" :disabled="reading" @click="reopen">{{reading?'读取中…':'本次对话的地图'}}</button>
+      <div v-if="availableFrames.length && !historyGate && !analysisBlocked" class="chora-replay">
+        <sdk-dropdown trigger="click" placement="bottom-start" @command="chooseReplay">
+          <button class="chora-replay-trigger" :class="{playing:replayRun}" :disabled="replayBusy" aria-label="选择历史地图">
+            <component :is="appIcon('clock')" :size="15"/>
+            {{replayBusy?'正在恢复地图…':replayRun?'使用第 '+frameNumber(replayRun)+' 轮':'历史地图'}}
+            <component :is="appIcon('chevron-down')" :size="14"/>
+          </button>
+          <template #dropdown>
+            <sdk-dropdown-menu>
+              <sdk-dropdown-item v-for="(frame,i) in availableFrames" :key="frame.run" :command="frame.run" :disabled="replayBusy">
+                <span class="chora-round-item">第 {{i+1}} 轮{{frame.run===replayRun?' · 使用中':''}}</span>
+              </sdk-dropdown-item>
+              <sdk-dropdown-item v-if="replayRun" divided command="@reset">恢复本轮视角和筛选</sdk-dropdown-item>
+            </sdk-dropdown-menu>
+          </template>
+        </sdk-dropdown>
+        <button v-if="replayRun || replayBusy" class="chora-return-live" aria-label="查看最新地图" @click="revealLinkedMap();latestView()">返回最新</button>
+      </div>
+      <template v-if="refreshable && !wide">
+        <button v-if="refreshedPair && !historyGate && !analysisBlocked" class="chora-change-shortcut" @click="openChange(refreshedPair)">查看变化</button>
+        <sdk-dropdown trigger="click" placement="bottom-end" @command="chooseFrequency">
+          <button class="chora-frequency" aria-label="刷新频率" :title="lastRead?'上次读取 '+lastRead:'刷新频率'">
+            {{refreshBusy?'刷新中…':intervalSeconds && (replayRun || comparison)?'定时已暂停':refreshLabels[intervalSeconds]}}
+            <component :is="appIcon('chevron-down')" :size="14"/>
+          </button>
+          <template #dropdown>
+            <sdk-dropdown-menu>
+              <sdk-dropdown-item v-if="lastRead" disabled>{{updateMessage==='数据已更新'||updateMessage==='无新变化'?updateMessage:'上次读取'}} {{lastRead}}</sdk-dropdown-item>
+              <sdk-dropdown-item :command="-1">跟随发布设置（{{refreshLabels[publishedSeconds]}}）</sdk-dropdown-item>
+              <sdk-dropdown-item v-for="seconds in [0,10,30,60,300]" :key="seconds" :command="seconds">
+                {{refreshLabels[seconds]}}<component v-if="intervalSeconds===seconds" :is="appIcon('check')" :size="14"/>
+              </sdk-dropdown-item>
+              <sdk-dropdown-item v-if="replayRun || comparison" disabled divided>使用历史地图或对比时暂停定时刷新</sdk-dropdown-item>
+            </sdk-dropdown-menu>
+          </template>
+        </sdk-dropdown>
+      </template>
+      <div v-show="detail && !wide" class="chora-board-tools"></div>
+      <span v-if="detail && !wide && analysisBlocked && scope?.shared" role="status">{{session?'仅查看 · 分析结果已隐藏':'仅查看'}}</span>
+      <button v-if="detail && canSeeHistory" class="chora-map-history" aria-label="本图操作记录" title="本图操作记录" aria-haspopup="dialog" @click="showMapHistory(false)"><component :is="appIcon('clipboard-list')" :size="16"/><span v-if="!compact">操作记录</span></button>
+      <button v-if="detail && !wide && !analysisBlocked && scope && scope.analysis!==false" :aria-expanded="!folded" @click="folded=!folded">{{folded?'智能分析':'收起分析'}}</button>
+      <button v-if="mode==='answer' && !wide" @click="folded=!folded" :aria-expanded="!folded">{{folded?'智能分析':'收起分析'}}</button>
+      <button v-if="visible && !editing" class="chora-compare-view" type="button" :aria-pressed="focusMaps" @click="focusMaps=!focusMaps">{{focusMaps?'恢复布局':'地图对比'}}</button>
+      <button v-if="visible" class="chora-screen" :aria-label="screenLabel" :title="screenLabel" :disabled="screenBusy" @click="toggleScreen">
+        <svg v-if="browserFull" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6m0-6-7 7M20 10h-6V4m0 6 7-7"/></svg>
+        <component v-else :is="appIcon('maximize-2')" :size="16"/>
+      </button>
+      <button v-if="visible && !wide && !standalone && (mode==='answer' || session && !folded)" @click="ask" title="收起地图" aria-label="收起地图"><component :is="appIcon('x')" :size="16" aria-hidden="true"/></button>
+    </header>
+    <div v-if="loadingStep" class="chora-notice chora-loading-step" role="status">{{loadingStep}}</div>
+    <div v-if="refreshable && updateMessage && !['数据已更新','无新变化'].includes(updateMessage)" class="chora-notice" role="alert">{{updateMessage}}</div>
+    <div v-if="replayRun && contextAllowed && visible && (!split || wide)" class="chora-replay-key" role="status">
+      <span v-if="!frozenRound && showingObjects && !comparison">紫圈表示提问时的位置</span>{{replayHint}}{{frozenRound?'点位、指标、图表和筛选均使用提问时的数据':'本轮未保存完整数据，已隐藏统计。可查看已保存的位置和依据。'}}
+    </div>
+    <div v-if="pin && !historyGate && !analysisBlocked" class="chora-notice chora-pin" role="status">
+      <span>已定位 · {{pin.label}}</span><button @click="clearPin">清除高亮</button>
+    </div>
+    <div v-if="accessNotice" class="chora-notice" role="alert">
+      <span>{{accessNotice}}</span>
+      <button v-if="closedMap" type="button" @click="retryAccess++">重试打开地图</button>
+    </div>
+    <div v-if="designStatus" class="chora-notice" role="status">{{designStatus}}</div>
+    <div v-if="designProblem" class="chora-notice" role="alert">{{designProblem}} <button aria-label="关闭方案提示" @click="designProblem=''"><component :is="appIcon('x')" :size="16" aria-hidden="true"/></button></div>
+    <div v-if="notice===appliedNotice && !pending.length" class="chora-applied" role="status">{{notice}}</div>
+    <div v-else-if="notice || pending.length" class="chora-notice" :class="{'is-guard':notice===editHint}" role="status">
+      <span>{{notice}}</span>
+      <template v-if="notice===editHint">
+        <button v-if="pausedEditor" type="button" class="chora-guard-resume" @click="resume">返回继续编辑</button>
+        <button type="button" class="chora-guard-discard" @click="discardAndContinue">{{pendingSwitch?'放弃修改并打开':'放弃未保存修改'}}</button>
+      </template>
+      <button v-if="pendingChoices.length>1 && !historyGate" @click="showMapPicker">查看本次对话的地图</button>
+      <button v-else-if="pendingChoices.length===1" @click="open(pendingChoices[0].ref)">打开{{pendingChoices[0].label}}</button>
+      <template v-else-if="!indexing"><button v-for="(item,i) in pending" :key="item" @click="open(item)">打开地图 {{i+1}}</button></template>
+      <button v-if="notice" aria-label="关闭提示" @click="notice='';pendingSwitch=null"><component :is="appIcon('x')" :size="16" aria-hidden="true"/></button>
+    </div>
+    <div ref="content" class="chora-content" :style="{'--chat-size':width+'px'}">
+      <section v-if="visited && mode==='library'" class="chora-canvas chora-directory" aria-label="地图目录">
+        <projection slot="directory"></projection>
+      </section>
+      <p v-if="checkingSmart" role="status">正在读取智能分析…</p>
+      <section ref="dialogue" class="chora-dialogue" :class="{'chora-main-chat':mode==='chat' && !previewVisible,'checking-access':historyGate==='checking','show-tasks':expandedTasks}" @click.capture="chatClick" @keydown.capture="intercept" @submit.capture="intercept" v-show="!checkingSmart && (!standalone || !closedMap) && ((mode==='chat' && !wide) || split)" :aria-label="split?'智能分析':'地理问答'">
+        <button class="chora-task-toggle" :aria-expanded="expandedTasks" @click="expandedTasks=!expandedTasks">{{expandedTasks?'收起地图操作':'查看地图操作'}}</button>
+        <header v-if="split && (detail || narrow)" class="chora-ai"><strong>智能分析</strong>
+          <div v-if="canSeeHistory && detail" class="chora-chat-actions">
+            <button v-if="!smart" type="button" @click="newMapChat" :disabled="!session" aria-label="新建本图对话">＋ 新对话</button>
+            <button type="button" @click="showMapHistory(true)" aria-haspopup="dialog" aria-label="本图分析历史">历史记录</button>
+          </div>
+          <button aria-label="关闭对话" @click="folded=true"><component :is="appIcon('x')" :size="16" aria-hidden="true"/></button></header>
+        <div v-if="submitView" class="chora-submit" :style="submitView.style" role="status">
+          <div class="chora-submit-question">{{submitView.question}}</div>
+          <div class="chora-submit-status">{{historyGate?'正在核对分析权限…':'正在发送…'}}</div>
+        </div>
+        <aside v-else-if="historyGate" class="chora-edit-origin chora-access-state" role="status">
+          <strong>{{historyGate==='checking'?'正在核对分析权限…':historyGate==='forbidden'?'暂无会话访问权限':historyGate==='error'?'会话暂时无法加载':'分析结果已隐藏'}}</strong>
+          <small v-if="historyGate==='denied'">当前账号没有关联地图的分析权限。重新获得权限后，结果会自动恢复。</small>
+          <small v-if="historyGate==='forbidden'">请联系会话所有者或域管理员核实权限，授权后可重新检查。</small>
+          <small v-if="historyGate==='error'">正在重新连接会话和地图，核验完成前暂时隐藏分析内容。</small>
+          <button v-if="historyGate!=='checking'" @click="retryAccess++">{{historyGate==='error'?'重新连接会话和地图':'重新检查权限'}}</button>
+        </aside>
+        <template v-if="!historyGate || historyGate==='checking'">
+        <aside v-if="analysisOnly && mode==='chat' && attachedMap && contextAllowed && !offline && !loadingStep && !indexing" class="chora-edit-origin">
+          <strong>这段对话的问答保存在地图分析中</strong>
+          <small>打开地图，在「智能分析」中查看原问题和回答。</small>
+          <button type="button" @click="resume">查看地图分析</button>
+        </aside>
+        <aside v-if="indexing || recoveryIssue" class="chora-edit-origin" :class="{'chora-indexing':indexing}" aria-live="polite">
+          <small v-if="indexing">正在查找地图…</small>
+          <small v-if="recoveryIssue">{{recoveryIssue}}</small>
+          <button v-if="recoveryIssue && !indexing" type="button" @click="retryContext">重试加载地图</button>
+        </aside>
+        <div v-if="restored && (!source || restored.ref===source)" class="chora-origin">
+          <details>
+            <summary>{{restored.unsaved?'有未保存的历史修改':'编辑记录'}} · {{restored.title}}</summary>
+            <p>{{restored.target}}{{restored.revision?' · 草稿 v'+restored.revision:''}}</p>
+            <p>打开原图时不会恢复当时的修改。</p>
+          </details>
+          <button v-if="!source" @click="open(restored.ref)">打开原图</button>
+        </div>
+        <aside v-else-if="legacyEdit && !source && !indexing && !recoveryIssue && !recovered.length" class="chora-edit-origin"><strong>无法恢复编辑</strong><small>未找到对应的原图，请到“我的地图”查看已保存的内容。</small></aside>
+        <template v-if="contextAllowed">
+        <section v-if="comparison || compareIssue || comparing" class="chora-selection chora-inspect-turn chora-cross" :aria-label="isLatest?'与最新数据对比':'跨轮次对比'">
+          <div><strong>{{changeMode?'数据变化':isLatest?'与最新数据对比':'跨轮次对比'}}</strong><button @click="closeComparison">关闭对比</button></div>
+          <header v-if="!changeMode">
+            <select v-model="baseline" aria-label="基准轮次" @change="compareNow">
+              <option v-for="(item,i) in availableFrames" :value="item.run">第 {{i+1}} 轮</option>
+            </select> →
+            <select v-model="destination" aria-label="对比轮次" @change="compareNow">
+              <option value="@latest">最新数据</option>
+              <option v-for="(item,i) in availableFrames" :value="item.run">第 {{i+1}} 轮</option>
+            </select>
+            <button @click="compareNow" :disabled="comparing">重新对比</button>
+          </header>
+          <small v-if="comparing">正在按当前权限读取并核对数据…</small>
+          <small v-if="compareIssue" role="alert">{{compareIssue}}</small>
+          <template v-if="comparison">
+            <nav v-if="comparison.sides.length===2"><button v-for="(label,i) in ['左图','右图','两侧去重']" :aria-pressed="side===i"
+              @click="clearMarks();side=i" :disabled="replayBusy">{{label}}</button></nav>
+            <small v-if="metricSide && !isLatest && !comparison.modern">{{metricSide.areaChanged?'圈选范围有变化':'圈选范围相同'}} · {{metricSide.before[0]===metricSide.after[0]?'方案相同':'方案已切换'}}</small>
+            <small v-if="changeMode">刷新前 → 刷新后 · {{comparison.readAt}}</small>
+            <small v-else-if="isLatest">沿用第 {{frameNumber(baseline)}} 轮筛选、选区和联动 · {{comparison.readAt}} 读取</small>
+            <p role="status" class="chora-verdict">{{changeMode?'刷新前后':isLatest?'第 '+frameNumber(baseline)+' 轮与最新数据':'第 '+frameNumber(baseline)+' 轮与第 '+frameNumber(destination)+' 轮'}}{{differenceText}}</p>
+            <details v-show="!category"><summary>对比依据</summary>
+              <small v-if="metricSide">{{metricSide.before.slice(metricSide.before[0]==='map'?1:0).join(' · ')}} → {{metricSide.after.slice(metricSide.after[0]==='map'?1:0).join(' · ')}}</small>
+              <small v-if="!changeMode && !isLatest">基准轮 · {{comparison.sources[0]}}　对比轮 · {{comparison.sources[1]}}</small>
+              <small>{{comparison.label}}标识 · {{comparison.key.split('.').at(-1)}}</small>
+            </details>
+            <details v-if="metricSide" v-show="!category" class="chora-diff" :key="baseline+destination+side"><summary>逐项查看指标</summary>
+              <table><thead><tr><th>指标</th><th>{{changeMode?'刷新前':'基准轮'}}</th><th>{{changeMode?'刷新后':isLatest?'最新数据':'对比轮'}}</th><th>变化</th></tr></thead>
+                <tbody><tr v-for="(row,i) in metricSide.rows"><th>{{i===0?comparison.label+'总数':metricTitle(row[0])}}</th><td>{{row[1]}}</td><td>{{row[2]}}</td><td>{{row[3]}}</td></tr></tbody>
+              </table>
+              <small>{{isLatest?'变化为最新值减历史值':'变化为对比轮减基准轮'}}，按原值相减。</small>
+            </details>
+            <div v-if="!metricSide" class="chora-cross-count">参与对比的{{comparison.label}}数量从 {{differences.before}} 变为 {{differences.after}}</div>
+            <nav><button v-for="(label,key) in labels" v-show="differences[key].length" :data-delta="key" :aria-pressed="category===key"
+              :disabled="!differences[key].length || replayBusy" @click="highlightTurn(key)">{{key==='kept'?'定位保留点':label}} {{differences[key].length}}</button></nav>
+
+            <template v-if="differences.added.length || differences.removed.length || differences.moved.length">
+            <label v-show="!category" class="chora-turn-switch"><input type="checkbox" v-model="overlayOn" @change="clearMarks">显示选区和差异对象</label>
+            <small v-if="overlayOn && !category" class="chora-turn-key"><span>基准轮</span><span>{{isLatest?'最新数据':'对比轮'}}</span><span>新增</span><span>减少</span></small>
+            <small v-if="overlayOn && !category && comparison.sides.length===2">{{side===2?'两侧去重，按对象所属侧标记':'左右图分别标记各自的变化'}}</small>
+            <small v-if="differences.moved?.length">位置变化计入保留。紫色空心点为原位置，实心点为新位置。</small>
+            </template>
+            <small v-if="isLatest && category">减少的对象定位到历史位置，其余定位到本次读取的位置。</small>
+            <small v-else-if="category">{{category==='removed'?'减少的点显示在原位置。':'已切换到对比轮。'}}点击名称可单独定位。</small>
+            <template v-if="category">
+              <div role="status">{{changeMode?(category==='removed'?'刷新前':'刷新后'):isLatest&&category!=='removed'?'最新数据':'第 '+frameNumber(replayRun)+' 轮'}} · 已高亮{{comparisonNames.get(marked) || marked || labels[category]+' '+differences[category].length+' 个'+comparison.label}}
+                <button @click="clearMarks">清除高亮</button></div>
+              <div class="chora-turn-ids"><button v-for="id in differences[category]" :aria-pressed="marked===id" :disabled="replayBusy"
+                @click="highlightTurn(category,id)" :title="id">{{comparisonNames.get(id)||id}}</button></div>
+            </template>
+          </template>
+        </section>
+        <section v-else-if="evidence"  class="chora-selection chora-inspect-turn" aria-label="本轮分析依据">
+          <div><strong>第 {{evidence.number}} 轮 · 分析依据</strong><small>发布版 v{{evidence.revision}}</small>
+            <button @click="evidenceRun=''">关闭依据</button></div>
+          <small v-if="evidence.objects">提问时记录的对象 · {{evidence.objects.join(' / ')}} 个{{evidence.objectLabel}}</small>
+          <small v-for="rule in evidence.rules">{{rule}}</small>
+          <div class="chora-diff" v-if="evidence.readings.length"><table><tbody><tr v-for="row in evidence.readings"><th>{{row[0]}}</th><td>{{row[1]}}</td></tr></tbody></table></div>
+          <details :key="evidence.number"><summary>查看筛选、视角与关联方式</summary>
+          <small v-if="evidence.binding">按{{evidence.objectLabel}}编号关联</small>
+          <div v-for="m in evidence.maps">{{m}}</div>
+          <small v-if="evidence.filters.length">{{evidence.filters.join(' · ')}}</small></details>
+          <div class="chora-diff" v-if="evidence.rows.length">
+            <table><thead><tr><th>提问时数据</th><th>左图</th><th>右图</th><th>右减左</th></tr></thead>
+              <tbody><tr v-for="row in evidence.rows"><th>{{row[0]}}</th><td>{{row[1]}}</td><td>{{row[2]}}</td><td>{{row[3]}}</td></tr></tbody>
+            </table>
+            <small>数据来自提问时的记录。飞线按相交记录计，需求网格按编号去重。页面差值按原值计算。</small>
+          </div>
+          <small v-else-if="!evidence.objects && !evidence.rules?.length">本轮只保存了地图状态，没有记录当时的指标值。</small>
+        </section>
+        <div v-else-if="scope && (scope.issue || facts?.rows.length || gridReport || hasArea ||
+          (replayRun && !historyGate && !analysisBlocked))" class="chora-selection" role="status">
+          <div v-if="replayRun && !historyGate && !analysisBlocked" class="chora-replay-key" role="status">
+            <span v-if="!frozenRound && showingObjects && !comparison && !pin">紫圈表示提问时的位置</span>
+            <div><span v-if="replayHint">{{replayHint}}</span>{{frozenRound?'点位、指标、图表和筛选均使用提问时的数据':'本轮未保存完整数据，已隐藏统计。可查看已保存的位置和依据。'}}<button @click="evidenceRun=replayRun">查看本轮依据</button></div>
+          </div>
+          <div v-if="scope.issue" role="status">{{scope.issue}}</div>
+          <details v-if="facts?.rows.length" class="chora-diff chora-pairs">
+            <summary>核对选区与指标差值（右减左）</summary>
+            <table><thead><tr><th>项目</th><th>左图</th><th>右图</th><th>差值</th></tr></thead>
+              <tbody><tr v-for="row in facts.rows"><th>{{row[0]}}</th><td>{{row[1]}}</td><td>{{row[2]}}</td><td>{{row[3]}}</td></tr></tbody>
+            </table>
+            <small>两图独立圈选。飞线按相交记录计，网格按编号去重。页面指标按原值相减后取整或保留小数，覆盖率差用百分点。</small>
+          </details>
+          <div v-if="gridReport" class="chora-diff">
+            <div v-if="gridReport.issue" class="chora-context">{{gridReport.issue}}</div>
+            <template v-else>
+              <div class="chora-diff-head"><strong>选区对比</strong><span>按网格编号去重</span>
+                <button v-if="gridFocus" @click="focusGrid('clearGrid')">清除高亮</button></div>
+              <table><thead><tr><th>需求网格</th><th>左图</th><th>右图</th></tr></thead>
+                <tbody><tr><th>当前方案</th><td v-for="v in gridReport.plans">{{v}}</td></tr>
+                <tr><th>圈选联动</th><td v-for="m in scope.maps">{{m.linkage}}</td></tr>
+                <tr><th>符合条件的网格</th><td v-for="n in gridReport.selected"><b>{{n}}</b></td></tr></tbody></table>
+              <div class="chora-diff-values">
+                <button v-for="(label,k) in gridTabs" :key="k" :data-grid-set="k" :aria-pressed="gridFocus?.tab===k"
+                  @click="focusGrid(k)">{{label}}<b>{{gridReport.counts[k]}}</b></button>
+              </div>
+              <section v-if="gridBasis && direction" class="chora-zones" aria-label="方位分析">
+                <header><strong>方位分析</strong><span>{{gridTabs[zoneTab] || '两侧去重'}}</span>
+                  <button v-if="zoneTab!=='all'" @click="focusGrid('clearGrid')">查看全部</button>
+                  <button :aria-expanded="ruleForm" @click="ruleForm=!ruleForm">{{ruleForm?'收起设置':'设置中心点'}}</button>
+                </header>
+                <form v-if="ruleForm" class="chora-rule" @submit.prevent="setRule(false)">
+                  <button type="button" :aria-pressed="picking" @click="startPick">{{picking?'取消取点':'地图取点'}}</button>
+                  <select aria-label="选择门店或方案网点" @change="chooseSite" :disabled="!options.length">
+                    <option value="">选择门店或网点</option>
+                    <option v-for="(site,i) in options" :value="i">{{site.kind}} · {{site.name}} ({{site.id}})</option>
+                  </select>
+                  <small v-if="picking">点击任一地图设置中心，按 Esc 取消。</small>
+                  <small v-else-if="storeMessage">{{storeMessage}}</small>
+                  <small v-if="origin">中心来源 · {{origin}}</small>
+                  <label>经度<input @input="origin='手动输入'" aria-label="中心经度" type="number" step="any" min="-180" max="180" required v-model.number="lon"/></label>
+                  <label>纬度<input @input="origin='手动输入'" aria-label="中心纬度" type="number" step="any" required v-model.number="lat"/></label>
+                  <label>分区规则<select v-model.number="parts" aria-label="分区规则"><option :value="4">四方位 · 90°</option><option :value="8">八方位 · 45°</option></select></label>
+                  <label>中心半径（米）<input v-model.number="radius" type="number" min="0" step="any" required aria-label="中心半径"/></label>
+                  <small>WGS84 经纬度。半径含边界，0 米仅计中心点。以正北为北区中线，按顺时针划分。</small>
+                  <small v-if="ruleError" role="alert">{{ruleError}}</small>
+                  <button type="button" @click="setRule(true)">重新读取分区字段</button>
+                  <button type="submit" class="apply-direction">按中心点计算</button>
+                </form>
+                <button v-if="ruleForm || direction.method==='bearing'" type="button" :aria-pressed="showGuide" @click="showGuide=!showGuide">{{showGuide?'隐藏':'显示'}}分区预览</button>
+                <small v-if="ruleForm">预览仅供核对，点击计算后更新分组。</small>
+                <small v-if="!direction.available">{{direction.reason}}</small>
+                <template v-else>
+                  <small v-if="direction.method==='field'">按网格分区字段 · {{direction.source}}</small>
+                  <small v-else>{{appliedOrigin || '中心'}} · {{direction.center.join(', ')}} · {{direction.parts}} 方位 · 半径 {{direction.radius}} 米</small>
+                  <div class="chora-zonelist">
+                    <button v-for="g in zones" :key="g.name" :data-zone="g.name" :aria-pressed="gridFocus?.zone===g.name"
+                      @click="focusGrid(zoneTab,null,gridFocus?.zone===g.name?undefined:g.name)">{{g.name}} <b>{{g.ids.length}}</b></button>
+                    <small v-if="!zones.length">该分组没有符合条件的网格</small>
+                  </div>
+                </template>
+              </section>
+              <details v-if="gridBasis" class="chora-basis" :open="!gridFocus && !ruleForm">
+                <summary>分析依据 <span>仅限当前选区</span></summary>
+                <div><b>数据来源</b><span>需求服务流向 · {{gridReport.key}}</span></div>
+                <div><b>计算口径</b><span>{{gridReport.evidence?.method || '按方案和筛选取选区内可见点位或飞线，按网格编号去重。'}}</span></div>
+                <div v-if="direction?.available"><b>方位依据</b><span>{{direction.method==='field'?direction.join+'，按原始分区分组':direction.source+' · '+direction.convention+' 每区 '+(360/direction.parts)+'°。'}}</span></div>
+                <div><b>独有网格</b><span>各侧网格数减去共有网格数<br/>{{gridBasis}}</span></div>
+              </details>
+              <div v-if="gridFocus && (gridFocus.tab!=='all' || gridFocus.zone)" class="chora-diff-ids">
+                <span v-if="!gridIds.length">没有匹配的需求网格</span>
+                <button v-for="id in gridIds" :key="id" :aria-pressed="gridFocus.grid===id"
+                  @click="focusGrid(gridFocus.tab,id,gridFocus.zone)">{{id}}</button>
+              </div>
+              <small>点击分组或编号高亮。自由圈选只保留选框。</small>
+            </template>
+          </div>
+          <template v-if="hasArea && !gridReport">
+            <div v-for="row in selected" :key="row.map+'/'+row.layer">{{selected.length>1?row.name+' · ':''}}圈选 {{row.count}} 条</div>
+            <div class="chora-context" v-if="scope.deviceCount">告警 {{scope.byStatus['告警']}} · 离线 {{scope.byStatus['离线']}} · 检修 {{scope.byStatus['检修']}}</div>
+            <div class="chora-context" v-if="scope.workOrders.kind==='模拟工单'">模拟工单 {{scope.workOrders.total}} 张 · 仅此应用</div>
+
+            <button v-if="!hasDraft" @click="quoteSelection">引用选区统计</button>
+          </template>
+
+        </div>
+        <aside v-if="gridBasis && (split || attachedMap) && !historyGate && !analysisBlocked" class="chora-instant">
+          <label><input type="checkbox" v-model="fast"/>选区速答</label>
+          <small>{{fast?'简单问题即时计算，结果不保存。复杂问题仍通过 AI 回答。':'由 AI 回答'}}</small>
+          <article v-if="instant && fast" role="status">
+            <button @click="instant=null" aria-label="关闭速答"><component :is="appIcon('x')" :size="16" aria-hidden="true"/></button>
+            <strong :title="instant.question">{{instant.question}}</strong>
+            <div>{{instant.answer}}</div>
+          </article>
+        </aside>
+        <aside v-if="followRun && !historyGate" class="chora-instant" role="status">从第 {{frameNumber(followRun)}} 轮继续分析 · 输入问题后发送</aside>
+        </template>
+        <p v-if="firstStarting" role="status">正在加载指标…</p>
+        <div v-if="(split || (attachedMap && (hasArea || replayRun || comparison || scope?.filters?.length))) && scope && !scope.issue && !historyGate && !analysisBlocked" class="chora-question-scope" role="status">
+          <span v-if="canReplay && sending">正在核对权限并保存本轮地图…</span>
+          <span v-else-if="comparison||replayRun">{{comparison?'变化对比':'使用第 '+frameNumber(replayRun)+' 轮'}}</span>
+          <span v-if="!canReplay || !sending">{{hasArea?'按选区分析':'按可见图层与筛选分析'}}</span>
+        </div>
+        <projection v-if="chatReady" v-show="!historyGate" ref="chat"  slot="chat" @run-complete="complete">
+          <template #composer-context>
+            <small v-if="roundIssue" role="alert">{{roundIssue}}</small>
+            <small v-if="savingRound" role="status">正在保存本轮地图…</small>
+            <div v-if="attachedMap && contextAllowed && !detail" class="chora-bound-map chora-map-context" aria-label="当前分析地图">
+              <button type="button" class="chora-context-title" :title="attachedTitle" @click="visible ? ask() : resume()">
+                <component :is="appIcon('layers')" :size="14"/><span>{{attachedTitle}}</span>
+              </button>
+              <small v-if="source.startsWith('draft-')">草稿</small>
+              <small v-else-if="source.startsWith('live-')">已发布</small>
+              <small v-if="hasArea">已圈选</small>
+              <small v-if="scope?.filters?.length">已筛选</small>
+              <button type="button" @click="visible ? ask() : resume()">{{visible?'收起':'打开'}}</button>
+            </div>
+            <div v-if="editDraft && attachedMap && contextAllowed" class="chora-bound-map">
+              <button @click="openChatDraft">在草稿中预览</button>
+            </div>
+          </template>
+          <template #message-actions="message">
+            <component v-if="session===message.sessionId && !historyGate && !analysisBlocked && !blockedTurn(message.runId) && (exploreRuns.has(message.sessionId+':'+message.runId) || message.text?.includes('交互专题已生成') || message.text?.includes('交互地图已生成')) && previewMember?.component?.exploreCard" :is="previewMember.component.exploreCard" :key="'explore-'+message.messageId" :message="message" />
+            <span v-if="hiddenVerificationTurn(message.sessionId,message.runId)" class="chora-omitted-run" hidden></span>
+            <conversation-map-card v-else :key="message.messageId" :message="message" :design="designRuns.has(message.sessionId+':'+message.runId)" :blocked="blockedTurn(message.runId)" :map-notices="turnMapsNotice(message)" :available-links="turnAvailableLinks(message)" :turn="turnFor(message)" :turn-action="turnAction" :pick-answer="pickAnswer" :correction="gridCorrection(message)" :candidate="candidate(message)"
+              :session="session" :map-paths="mapPaths" :active-map="activeMap"
+              :cached="cachedPreview" :saved="previewMember?.component?.savedThumbnail ? savedPreview : null"
+              :load="enqueuePreview" :open="showDialog" :fallback="reveal">
+              <template #markdown="{body}">
+                <markdown-view class="shell-markdown chora-point-body" style="white-space:normal;overflow-x:auto" :content="body" :final="true"></markdown-view>
+              </template>
+            </conversation-map-card>
+            <component v-if="commands.length && session===message.sessionId && !historyGate && !analysisBlocked && !blockedTurn(message.runId) && previewMember?.component?.commandTurns"
+              :is="previewMember.component.commandTurns" :key="'turns-'+message.messageId" :message="message" :session="session"
+              :items="commands" :icon="appIcon" :play="playCommand" :history="commandSource" :active-map="activeMap" />
+          </template>
+          <template #welcome>
+            <div v-if="showPlans && !source" class="chora-welcome chora-resume">
+              <h2>{{firstCard.draft?'继续查看地图':'继续制作地图'}}</h2>
+              <p>{{firstCard.question}}</p>
+              <button v-if="firstCard.draft" @click="openFirst(firstPublished)">{{firstPublished?'查看地图':'打开草稿'}}</button>
+              <button v-else :disabled="firstStarting" @click="resumeFirst">继续确认指标</button>
+            </div>
+            <div v-else class="chora-welcome">
+              <h2>{{hasArea?'了解当前选区':scope?'继续分析当前地图':'想了解哪里的数据？'}}</h2>
+              <p>{{hasArea?'直接提问，或选择下方问题。':scope?'回答以当前地图的选择和可见数据为依据。':'第一次使用可以先选「探索空间数据」，已有地图请从「我的地图」打开。也可以直接输入地点和问题。'}}</p>
+              <div class="chora-prompts" v-if="gridReport && !gridReport.issue">
+                <button @click="prompt('左边有右边没有的需求网格有哪些？')">左侧独有哪些网格？</button>
+                <button @click="prompt('两个选区共有的需求网格有哪些？')">查看共有网格</button>
+              </div>
+              <div class="chora-prompts" v-else-if="hasArea">
+                <button @click="prompt('当前选区里有哪些对象？请列出编号和类型。')">选区里有哪些对象？</button>
+                <button v-if="scope.deviceCount" @click="prompt('选区里哪些设备异常？请分别列出告警和离线设备。')">哪些设备异常？</button>
+                <button v-if="scope.workOrders.kind==='模拟工单'" @click="prompt('选区里关联了哪些工单？请列出模拟工单和对应设备。')">关联了哪些模拟工单？</button>
+              </div>
+              <div class="chora-prompts" v-else-if="detail">
+                <button v-for="q in questions" :disabled="!scope || !!scope.issue" @click="prompt(q)">{{q}}</button>
+              </div>
+              <div v-else-if="!source" class="chora-start">
+                <p v-if="firstStarting" role="status">正在打开地图工具…</p>
+                <div class="chora-prompts" :aria-busy="firstStarting">
+                  <button type="button" :disabled="firstStarting" @click="startMap('explore')"><component :is="appIcon('search')" :size="18"/><strong>探索空间数据</strong><span>浏览可用数据，查看业务字段与可用点位</span></button>
+                  <button type="button" :disabled="firstStarting" @click="startMap('points')"><component :is="appIcon('layers')" :size="18"/><strong>绘制点位图</strong><span>选一组数据，在地图上查看分布</span></button>
+                  <button type="button" :disabled="firstStarting" @click="startMap('coverage')"><component :is="appIcon('app-window')" :size="18"/><strong>分析服务覆盖</strong><span>设置服务半径，查找未覆盖的需求点</span></button>
+                  <button type="button" :disabled="firstStarting" @click="prompt('请先检查可用的网点、需求和成本数据，再告诉我还缺哪些选址条件。')"><component :is="appIcon('search')" :size="18"/><strong>评估网点选址</strong><span>核对需求和成本，明确选址条件</span></button>
+                  <button type="button" :disabled="firstStarting" @click="prompt('请查找可以按时间或方案对比的空间数据，先列出可以对比的范围和指标。')"><component :is="appIcon('layers')" :size="18"/><strong>对比地图</strong><span>比较不同时段或方案的空间变化</span></button>
+                  <button type="button" :disabled="firstStarting" @click="prompt('请根据可用的空间数据推荐一组地图、统计指标和明细，说明它们如何联动。')"><component :is="appIcon('app-window')" :size="18"/><strong>规划分析看板</strong><span>组合地图、统计和联动明细</span></button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </projection>
+        </template>
+      </section>
+      <div v-if="split && !narrow" class="chora-divider" role="separator" aria-label="调整对话宽度" aria-orientation="vertical" tabindex="0" :aria-valuenow="width" :aria-valuemin="minWidth" :aria-valuemax="maxWidth" @pointerdown="startDrag" @pointermove="moveDrag" @keydown="resizeKey"></div>
+      <section ref="canvas" tabindex="-1" v-if="source ? !closedMap && !source.startsWith('apps') : warming || editorReady && (session || closedMap) && mode==='chat'" :class="{'chora-focus-maps':focusMaps,'chora-legacy-round':replayRun&&!frozenRound,'map-stashed':!visible || previewVisible,'chora-review-comparison':reviewSharedComparison}" :inert="!visible || previewVisible" class="chora-canvas" aria-label="地理可视化">
+        <projection ref="mapMember" slot="map"></projection>
+      </section>
+      <section class="chora-canvas chora-preview-pane" :class="{'map-stashed':!previewVisible,'chora-round-pane':activeMap?.round}" :inert="!previewVisible" :aria-label="activeMap?.round?'地图修改回放':'会话交互地图'">
+        <header v-if="activeMap" class="chora-preview-head">
+          <strong :title="activeMap.title">{{activeMap.title}}</strong>
+          <small v-if="activeMap.ref?.startsWith('html:')" class="chora-preview-kind">仅供预览，未生成可编辑地图</small>
+          <div v-if="activeMap.round && activeMap.stepCount>1" class="chora-round-nav">
+            <button type="button" :disabled="activeMap.stepIndex<=0" aria-label="上一轮" @click="roundAction(-1)">‹</button>
+            <span>{{activeMap.stepIndex+1}}/{{activeMap.stepCount}}</span>
+            <button type="button" :disabled="activeMap.stepIndex>=activeMap.stepCount-1" aria-label="下一轮" @click="roundAction(1)">›</button>
+          </div>
+          <button v-if="activeMap.round" type="button" @click="roundAction('before')">{{activeMap.before?'看修改后':'看修改前'}}</button>
+          <button v-if="activeMap.round && !activeMap.latest" type="button" @click="roundAction('follow')">以此轮继续</button>
+          <button v-if="!activeMap.ref?.startsWith('html:')" type="button" class="chora-primary-btn" @click="editDialog"><component :is="appIcon('layers')" :size="15" aria-hidden="true"/>{{activeMap.round && !activeMap.latest?'打开最新地图':'打开地图'}}</button>
+          <button type="button" :aria-label="wide?'退出全屏':'全屏查看'" :title="wide?'退出全屏':'全屏查看'" @click="wide=!wide"><component :is="appIcon('maximize-2')" :size="15" aria-hidden="true"/></button>
+          <button type="button" aria-label="收起地图" title="收起地图" @click="closeDialog"><component :is="appIcon('x')" :size="15" aria-hidden="true"/></button>
+        </header>
+        <div class="chora-preview-body">
+          <projection v-if="!standalone || previewFallback || source || warming || mode==='library' || (session && editorReady)" ref="previewMember" slot="conversationMap"></projection>
+        </div>
+      </section>
+
+    </div>
+  </main>
+  <dialog v-if="showPlans" :key="session" ref="plansBox" class="chora-session-dialog chora-plans" aria-label="地图方案">
+    <header><h2>地图方案</h2><button type="button" autofocus aria-label="关闭地图方案" @click="plansBox.close()"><component :is="appIcon('x')" :size="16" aria-hidden="true"/></button></header>
+    <div class="chora-plan-body">
+      <p>{{firstCard.question}}</p>
+      <div class="chora-plan-tools">
+        <button v-if="firstPublished" class="primary" @click="plansBox.close();openFirst(true)">查看已发布地图</button>
+        <button v-if="firstCard.draft" :class="{primary:!firstPublished}" @click="plansBox.close();openFirst(false)">打开草稿</button>
+        <button v-if="!source && (!firstCard.draft || !firstSchemes.length)" :disabled="firstStarting" @click="plansBox.close();resumeFirst()">继续确认指标</button>
+        <button v-if="canReopen" :disabled="reading" @click="plansBox.close();reopen()">本次对话的地图</button>
+      </div>
+      <p v-if="firstCard.previous || firstCard.current">
+        <span v-if="firstCard.previous">此前的预览中有 {{firstCard.previous.matched}} 个对象符合条件。 </span>
+        <span v-if="firstCard.current">上次查看的方案中有 {{firstCard.current.matched}} 个对象符合条件。</span>
+      </p>
+      <div v-for="(draft,i) in firstCard.legacyDrafts" :key="draft" class="chora-plan-tools">
+        <button @click="plansBox.close();openFirstScheme(draft)">历史草稿 {{i+1}}</button>
+        <button @click="plansBox.close();openFirstScheme(draft,true)">查看对应发布版</button>
+      </div>
+      <template v-if="firstSchemes.length">
+        <h3>方案历史</h3>
+        <ul aria-label="历史方案列表">
+          <li v-for="(scheme,index) in firstSchemes" :key="scheme.id">
+            <button :aria-pressed="(firstSelected || firstCard.activeScheme || firstSchemes.at(-1)?.id)===scheme.id" @click="firstSelected=scheme.id">方案 {{index+1}} · {{scheme.summary.matched}} 个符合条件</button>
+            <button v-if="firstSchemes.length>1" :aria-pressed="firstBaseline===scheme.id" @click="firstBaseline=firstBaseline===scheme.id?'':scheme.id">{{firstBaseline===scheme.id?'取消对照':'设为对照'}}</button>
+          </li>
+        </ul>
+        <p v-if="firstBaseline && firstCompared.length===1">请选择另一份方案进行对比。</p>
+        <button v-if="!source && firstCompared.length===2" class="primary" @click="plansBox.close();compareFirst()">并排预览地图和图表</button>
+        <div class="chora-plan-cards">
+          <section v-for="scheme in firstCompared" :key="scheme.id" :aria-label="'方案 '+scheme.number+' 详情'">
+            <strong>方案 {{scheme.number}}{{scheme.id===firstBaseline?' · 对照':''}}</strong>
+            <p>{{scheme.summary.valid}} 个可比较的对象中，{{scheme.summary.matched}} 个符合条件</p>
+            <details v-if="scheme.summary.statistics.length || scheme.paths.length">
+              <summary>统计与数据来源</summary>
+              <p v-for="(stat,i) in scheme.summary.statistics" :key="i">{{stat.label}} · 有效值 {{stat.count}} 个 · {{stat.low ?? '—'}} 至 {{stat.high ?? '—'}}</p>
+              <p v-for="(path,i) in scheme.paths" :key="i">{{path}}</p>
+            </details>
+            <button v-if="!source" :disabled="firstStarting" @click="plansBox.close();resumeFirstScheme(scheme)">继续修改或另存</button>
+            <div v-for="(draft,i) in scheme.drafts" :key="draft" class="chora-plan-tools">
+              <button @click="plansBox.close();openFirstScheme(draft)">打开草稿 {{i+1}}</button>
+              <button @click="plansBox.close();openFirstScheme(draft,true)">查看对应发布版</button>
+            </div>
+          </section>
+        </div>
+      </template>
+    </div>
+  </dialog>
+  <component v-if="firstVisual" :is="firstVisual"></component>
+  <component v-if="firstWizard" :is="firstWizard"></component>
+  <dialog ref="targetBox" class="chora-session-dialog chora-targets" aria-labelledby="target-heading" @cancel.prevent="closeTargets">
+    <header><h2 id="target-heading">确认修改对象</h2></header>
+    <template v-if="targets">
+      <p role="status">{{targets.status}}</p>
+      <label v-for="(row,i) in targets.choices" :key="row.index">
+        <strong>{{row.phrase}} · {{row.action}}</strong>
+        <select v-model="targets.picks[row.index]" :aria-label="row.phrase">
+          <option disabled value="">请选择当前地图中的对象</option>
+          <option v-for="v in row.options" :key="v.id" :value="v.id">{{targetLabel(v)}}</option>
+        </select>
+        <small v-if="targets.suggestions[i]">助手建议 · {{targets.suggestions[i]}}，请核对后选择</small>
+      </label>
+      <footer>
+        <button type="button" @click="closeTargets">取消</button>
+        <button v-if="!targets.asked" type="button" @click="suggestTargets">请助手推荐</button>
+        <button class="primary" type="button" :disabled="targets.waiting || !targets.choices.every(r=>targets.picks[r.index])" @click="confirmTargets">预览修改</button>
+      </footer>
+    </template>
+  </dialog>
+  <dialog ref="stopBox" class="chora-session-dialog" aria-labelledby="stop-heading" @cancel.prevent="dismissStop">
+    <header><h2 id="stop-heading">停止本轮回答？</h2></header>
+    <p>停止后将保留当前地图，可以重新提问。</p>
+    <footer><button type="button" autofocus @click="dismissStop">继续回答</button>
+      <button type="button" @click="confirmStop">停止回答</button></footer>
+  </dialog>
+  <dialog class="chora-session-dialog chora-example" ref="exampleBox" aria-label="使用示例问题">
+    <h3>输入框里已有内容</h3><p>{{example}}</p>
+    <footer><button autofocus @click="exampleBox.close()">取消</button><button @click="applyExample(false)">替换原文</button><button @click="applyExample(true)">追加到末尾</button></footer>
+  </dialog>
+  <dialog ref="historyBox" class="chora-session-dialog chora-picker chora-operation-list" aria-labelledby="operation-title" @close="stopMapHistory">
+    <header><h2 id="operation-title">{{analysisHistory?'本图分析历史':'本图操作记录'}}</h2><button type="button" autofocus :aria-label="analysisHistory?'关闭分析历史':'关闭操作记录'" @click="historyBox.close()"><component :is="appIcon('x')" :size="16" aria-hidden="true"/></button></header>
+    <div v-for="row in mapHistory" :key="row.primaryKey" class="chora-operation-row">
+      <button @click="selectOperation(row)"><strong>{{analysisHistory?historyLabel(row):row.type}}</strong><small>{{analysisHistory?row.type+' · ':''}}{{row.time}}{{row.primaryKey===session?' · 当前对话':''}}</small></button>
+      <button v-if="row.independent" :disabled="writing || row.fields.running" :aria-label="'删除会话 · '+row.time" @click="selectOperation(row,true)">删除</button>
+    </div>
+    <p v-if="historyLoading" role="status">正在查找这张地图的记录…</p>
+    <p v-if="historyIssue" role="alert">{{historyIssue}} <button @click="showMapHistory(analysisHistory)">重试</button></p>
+    <p v-else-if="!historyLoading && !mapHistory.length">{{analysisHistory?'这张地图还没有分析对话。':'这张地图还没有关联的操作记录。'}}</p>
+  </dialog>
+  <dialog v-if="!historyGate && mapChoices.length" ref="mapPicker" class="chora-session-dialog chora-picker" aria-labelledby="picker-title" @close="clearPicker" @cancel="choosingMap && $event.preventDefault()">
+    <header><h2 id="picker-title">{{analyzable.length?'你指的是哪张地图？':'本次对话的地图'}}</h2><button type="button" autofocus :disabled="choosingMap" aria-label="关闭地图选择" @click="mapPicker.close()"><component :is="appIcon('x')" :size="16" aria-hidden="true"/></button></header>
+    <p>{{analyzable.length?'本次对话里有多张地图，请确认要问哪一张。':'以下地图暂不能用于追问。'}}</p>
+    <div class="chora-picker-list" :aria-busy="choosingMap">
+      <div v-for="item in visibleChoices" :key="item.ref" :class="{chosen:item.ref===source}">
+        <img v-if="pickerImages.has(item.ref)" :src="pickerImages.get(item.ref)" alt="">
+        <div><strong>{{item.label}}</strong><small v-if="item.detail && item.detail!==item.label">{{item.detail}}</small><small>{{item.origin}}{{item.access==='可分析'?'':' · '+item.access}}</small></div>
+        <a v-if="item.access==='仅查看'" :href="'#'+mapPaths[0]+'?sourceRef='+item.ref+'&standalone=1'" target="_blank" rel="noopener" @click="mapPicker.close()"><component :is="appIcon('external-link')" :size="16" aria-hidden="true"/>查看地图</a>
+        <button v-else-if="item.access!=='暂不可用'" type="button" :disabled="choosingMap || indexing || item.ref===source"
+          :aria-label="(item.access==='仅预览'?'预览':item.ref===source?'正在分析':'选择')+' '+item.label+' '+item.origin" @click="selectMap(item.ref)">
+          {{item.access==='仅预览'?'预览':item.ref===source?'正在分析':'选择'}}
+        </button>
+      </div>
+    </div>
+    <button v-if="extraCount" type="button" class="chora-more-maps" :aria-expanded="showMoreMaps" @click="toggleMoreMaps">{{showMoreMaps?'收起其他分析结果':'展开其他分析结果（'+extraCount+'）'}} <span aria-hidden="true">{{showMoreMaps?'▴':'▾'}}</span></button>
+    <p v-if="choosingMap" role="status">正在核对地图权限…</p>
+    <p v-if="choiceError" role="alert">{{choiceError}}</p>
+  </dialog>
+</div>
+</div>

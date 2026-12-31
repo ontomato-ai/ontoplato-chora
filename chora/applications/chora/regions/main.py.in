@@ -1,0 +1,92 @@
+# ontomato-python:2
+"""Prepare one explicitly requested OpenFreeMap rectangle. No ontology writes."""
+from __future__ import annotations
+
+import base64
+import gzip
+import json
+import math
+import re
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
+
+import requests
+from query_runtime import parameters
+
+ROOT = "https://tiles.openfreemap.org/planet"
+HEADERS = {"User-Agent": "Chora-Region/2.0 " + str(uuid.uuid4())}
+DEADLINE = time.monotonic() + 42
+MAX_BYTES = 50_000_000
+MAX_TILES = 120
+lock = Lock()
+received = 0
+
+
+def fetch(url: str) -> bytes:
+    global received
+    for attempt in range(3):
+        remaining = DEADLINE - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("region deadline")
+        try:
+            with requests.get(url, headers=HEADERS, timeout=min(10, remaining),
+                              allow_redirects=False, stream=True) as response:
+                if response.status_code in (408, 429, 500, 502, 503, 504):
+                    if attempt == 2:
+                        raise ValueError("tile service unavailable")
+                    time.sleep(max(2**attempt, min(42, int(response.headers.get("Retry-After", 0)))))
+                    continue
+                if response.status_code not in (200, 204):
+                    raise ValueError("tile rejected " + str(response.status_code))
+                parts = []
+                for part in response.iter_content(65536):
+                    with lock:
+                        received += len(part)
+                        if received > MAX_BYTES or time.monotonic() > DEADLINE:
+                            raise ValueError("region budget exceeded")
+                    parts.append(part)
+                return b"".join(parts)
+        except requests.Timeout:
+            if attempt == 2:
+                raise
+            time.sleep(2**attempt)
+    raise TimeoutError("region unavailable")
+
+
+def keys(box: list[float], low: int, high: int) -> list[str]:
+    w, s, e, n = box
+    if not (-180 <= w < e <= 180 and -85.05112878 <= s < n <= 85.05112878 and 0 <= low <= high <= 14):
+        raise ValueError("invalid rectangle")
+    result = []
+    for z in range(low, high+1):
+        count = 2**z
+        def tile(v: float) -> int:
+            return min(count-1, max(0, math.floor(v*count)))
+        def y(v: float) -> int:
+            return tile((1-math.asinh(math.tan(math.radians(v)))/math.pi)/2)
+        for i in range(tile((w+180)/360), tile((e+180)/360)+1):
+            for j in range(y(n), y(s)+1):
+                result.append(f"{z}/{i}/{j}")
+                if len(result) > MAX_TILES:
+                    raise ValueError("reduce region")
+    return result
+
+
+def prepare() -> None:
+    spec = json.loads(parameters["region"])
+    paths = keys(spec["bounds"], spec["min"], spec["max"])
+    template = json.loads(fetch(ROOT))["tiles"][0]
+    version = re.fullmatch(re.escape(ROOT)+r"/([A-Za-z0-9_-]+)/\{z\}/\{x\}/\{y\}\.pbf", template)
+    if not version:
+        raise ValueError("unknown tile origin")
+    base = ROOT+"/"+version[1]+"/"
+    def encoded(path: str) -> str:
+        return base64.b64encode(gzip.compress(fetch(base+path+".pbf"), mtime=0)).decode("ascii")
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        tiles = dict(zip(paths, pool.map(encoded, paths)))
+    print(json.dumps({"answer": {"tiles": tiles, "version": version[1], "bytes": received}}))
+
+
+prepare()

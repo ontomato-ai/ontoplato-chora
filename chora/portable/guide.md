@@ -1,0 +1,9 @@
+## 对话编辑器交付 v1
+当前地图保存、发布及覆盖同步只运行一次 geo deliver，不传参数。先 observe_display 确认当前地图。禁止搜索命令、查看脚本、运行帮助或试参数。工具从本轮用户原话和页面读取版本、来源、半径，完成必要取数。返回 state 后立即 present 到原地图，只传该 state，再 observe_display 核对同轮 receipt。不要再执行 stats、commit、sync。非覆盖地图的原生统计仍按下文专用取数规则处理。
+覆盖与盲区分析仅用本技能。首问要求同时保存地图和发布覆盖统计时直接运行一次 geo deliver，不带参数。收到 create 后只填业务标题，单独执行 geo create JSON --publish。只查询则 geo discover 后 geo create JSON，不写入。仅按已覆盖日需求占比说明需求覆盖率，保留模拟数据说明。操作失败停止，告知已保留成果与下一步，不重发。
+
+3. 仅预览时直接回复 preview.card，不调用页面工具。保存或发布成功后以本次命令返回的 present.target 为准，调用原生 present 一次，直接传 target。没有工具或入口无法打开时保留真实链接并说明原因。只交付 delivery 中的地图入口，不补发 HTML。查看快照时可从「更多操作」打开原始地图预览。编辑器不可用时交付备用预览并解释 warnings。核对 scope.views、counts 和 warnings。只有 draft.revision 已回读才算保存，writeBlocked 代表禁止写入。definition 只供工具使用。
+4. 候选不足时 geo discover --full 或 geo guide 读取完整约定。不要为满足地图请求增加无关组件。
+5. 对正在打开的编辑器追问改图，先 observe_display。读取当前页面的 editorState 字符串和原地址。用 geo suggest 当前version '一条修改指令' 取得 proposal，调用 present，target 保持原地址，state 原样传回。只能改已有图层颜色、显隐、替换类型或增删图层、图表。例如“将 layer0 改为红色”。使用当前页面实际的图层编号。不得用旧文件覆盖手工编辑。候选由用户在页面确认。没有当前版本、页面不可见或状态变化时请用户先打开编辑器或重新核对。
+6. 用户只查询或要求预览时不写入。用户明确说“保存应用”“保存为应用”或“保存到数字孪生应用”时，新建用 geo create JSON --save-app，已打开地图用geo deliver。仅要求保存或创建草稿时，新建用 geo create JSON --draft。明确要求生成并发布到地理可视化或平台仪表盘时用 geo create JSON --publish。已打开的地图收到明确保存、发布指令时，先 observe_display，再 geo deliver，用 present 在原地址传回 state，然后 observe_display 核对同一运行的 receipt。仅 success 可以声称成功，返回实际链接。没有回执时说明未确认，不得重发。禁止分配权限、修改业务数据或以旧文件覆盖手动编辑。用户说“发布到仪表盘”默认指平台左侧的原生统计仪表盘。保存应用后进入「数字孪生应用」列表，交付本轮 list 列表链接和 published 应用链接。列表没有编辑版本，修改前请从对应项继续编辑。其他不含 distanceBand 的地图原生发布必须先在本轮用 ontology-query 正式取数，保留一份匹配当前地图本体、筛选和口径的原始 .dataset.json，直接用 echarts 绑定该文件生成 .chart.json。保留原文件和取数回执，不重写数据集，不复制旧附件，不用手写数据或 HTML。完成取数及制图后再用 geo create JSON --publish 或当前页面 geo commit 当前version。无法核实数据口径时停止，提示从发布窗口选择正式取数会话。仅交付实际返回的 /dashboards?dashboardId= 链接，不用应用内链接替代。失败或超时核对左侧仪表盘并停止，不搜索脚本、环境或猜造命令。未明确目标或指令有歧义时先澄清。独立重新分析可用原文件 edit、revise、refresh 另开预览，不能宣称已改动当前页面。
+

@@ -1,0 +1,616 @@
+{
+  "version": "chora-map-v1",
+  "title": "北京地铁客流与公共服务空间分析",
+  "maps": [
+    {
+      "id": "map",
+      "name": "北京综合交通地图",
+      "background": "positron",
+      "center": [
+        116.4074,
+        39.9042
+      ],
+      "zoom": 9.5
+    }
+  ],
+  "sources": [
+    {
+      "id": "stations",
+      "kind": "ontology",
+      "name": "北京地铁站点与客流",
+      "key": "id",
+      "x": "lon",
+      "y": "lat",
+      "display": {
+        "labels": {
+          "id": "站点编号",
+          "name": "站点",
+          "lon": "经度",
+          "lat": "纬度",
+          "line": "线路",
+          "district": "行政区",
+          "zone": "分区",
+          "ring": "环路",
+          "daily_total": "全日进出站量",
+          "development_800m": "800米开发强度",
+          "line_count": "线路数量",
+          "district_id": "行政区编号",
+          "level": "站点级别",
+          "daily_in": "全日进站量",
+          "daily_out": "全日出站量",
+          "population_density_800m": "800米人口密度",
+          "jobs_density_800m": "800米就业密度",
+          "source_year": "数据年份"
+        }
+      },
+      "type": "bj_station"
+    },
+    {
+      "id": "lines",
+      "kind": "ontology",
+      "name": "北京轨道交通线路",
+      "key": "id",
+      "geometry": "geometry",
+      "display": {
+        "labels": {
+          "id": "线路编号",
+          "name": "线路",
+          "length_km": "修正长度（公里）",
+          "district": "主要行政区",
+          "regional_class": "区域划分",
+          "geometry": "线路几何"
+        }
+      },
+      "type": "bj_subway_line"
+    },
+    {
+      "id": "districts",
+      "kind": "ontology",
+      "name": "北京行政区",
+      "key": "id",
+      "geometry": "geometry",
+      "display": {
+        "labels": {
+          "id": "行政区编号",
+          "name": "行政区",
+          "adcode": "行政区划代码",
+          "center_lon": "中心经度",
+          "center_lat": "中心纬度",
+          "geometry": "行政区边界"
+        }
+      },
+      "type": "bj_district"
+    },
+    {
+      "id": "hospitals",
+      "kind": "ontology",
+      "name": "北京医院（OpenStreetMap）",
+      "key": "id",
+      "x": "lon",
+      "y": "lat",
+      "display": {
+        "labels": {
+          "id": "医院编号",
+          "name": "医院",
+          "district": "行政区",
+          "healthcare": "医疗类型",
+          "nearest_station_distance_m": "最近地铁站距离（米）",
+          "lon": "经度",
+          "lat": "纬度",
+          "district_id": "行政区编号",
+          "operator": "运营方",
+          "nearest_station_id": "最近地铁站编号",
+          "nearest_station_name": "最近地铁站名称",
+          "osm_type": "OSM 类型",
+          "osm_id": "OSM 编号"
+        }
+      },
+      "type": "bj_hospital"
+    },
+    {
+      "id": "flow",
+      "kind": "ontology",
+      "name": "2026-03-11 北京地铁分时客流",
+      "key": "id",
+      "x": "lon",
+      "y": "lat",
+      "time": "observed_at",
+      "display": {
+        "labels": {
+          "id": "分时客流编号",
+          "station_name": "站点",
+          "observed_at": "观测时间",
+          "direction": "方向",
+          "passenger_count": "客流量",
+          "station_id": "站点编号",
+          "lon": "经度",
+          "lat": "纬度",
+          "time_bucket": "时间桶"
+        }
+      },
+      "type": "bj_subway_flow"
+    },
+    {
+      "id": "edges",
+      "kind": "ontology",
+      "name": "地铁相邻站点连线",
+      "key": "id",
+      "x": "x",
+      "y": "y",
+      "display": {
+        "labels": {
+          "id": "连线编号",
+          "line": "线路",
+          "source_station_name": "起点站",
+          "target_station_name": "终点站",
+          "flow_total": "端点站日均客流均值",
+          "source_station_id": "起点站编号",
+          "target_station_id": "终点站编号",
+          "x": "起点经度",
+          "y": "起点纬度",
+          "target_x": "终点经度",
+          "target_y": "终点纬度",
+          "derived_metric": "派生指标说明"
+        }
+      },
+      "type": "bj_station_edge"
+    },
+    {
+      "id": "air",
+      "kind": "ontology",
+      "name": "北京中心城区空气质量",
+      "key": "id",
+      "x": "lon",
+      "y": "lat",
+      "time": "observed_at",
+      "display": {
+        "labels": {
+          "id": "空气质量记录编号",
+          "location_name": "监测位置",
+          "observed_at": "观测时间",
+          "pm2_5": "PM2.5（μg/m³）",
+          "pm10": "PM10（μg/m³）",
+          "pm2_5_band": "PM2.5分档",
+          "location_id": "监测位置编号",
+          "lon": "经度",
+          "lat": "纬度",
+          "nitrogen_dioxide": "二氧化氮（μg/m³）",
+          "ozone": "臭氧（μg/m³）"
+        }
+      },
+      "type": "bj_air_quality"
+    }
+  ],
+  "layers": [
+    {
+      "id": "districts-fill",
+      "map": "map",
+      "source": "districts",
+      "type": "Choropleth",
+      "aggregate": "stations",
+      "measure": "daily_total",
+      "operation": "sum",
+      "geometry": "geometry",
+      "name": "行政区客流汇总",
+      "palette": "TealRose",
+      "opacity": 0.48,
+      "infoTitle": "name",
+      "infoFields": "[{\"field\":\"adcode\"}]",
+      "visible": false
+    },
+    {
+      "id": "subway-lines",
+      "map": "map",
+      "source": "lines",
+      "type": "Line",
+      "geometry": "geometry",
+      "name": "轨道交通线路",
+      "width": 2,
+      "color": "#3975B8",
+      "infoTitle": "name",
+      "infoFields": "[{\"field\":\"district\"},{\"field\":\"length_km\"}]"
+    },
+    {
+      "id": "station-points",
+      "map": "map",
+      "source": "stations",
+      "type": "Point",
+      "x": "lon",
+      "y": "lat",
+      "key": "id",
+      "name": "地铁站点",
+      "label": "name",
+      "labelZoom": 12,
+      "measure": "daily_total",
+      "size": 4.5,
+      "width": 1,
+      "palette": "Sunset",
+      "infoTitle": "name",
+      "infoFields": "[{\"field\":\"line\"},{\"field\":\"district\"},{\"field\":\"daily_in\"},{\"field\":\"daily_out\"},{\"field\":\"daily_total\"},{\"field\":\"development_800m\"}]"
+    },
+    {
+      "id": "station-heat",
+      "map": "map",
+      "source": "stations",
+      "type": "Heatmap",
+      "x": "lon",
+      "y": "lat",
+      "key": "id",
+      "name": "站点客流热力",
+      "measure": "daily_total",
+      "radius": 45,
+      "visible": false
+    },
+    {
+      "id": "station-h3",
+      "map": "map",
+      "source": "stations",
+      "type": "H3",
+      "x": "lon",
+      "y": "lat",
+      "key": "id",
+      "name": "H3 客流网格",
+      "measure": "daily_total",
+      "operation": "sum",
+      "resolution": 8,
+      "palette": "Sunset",
+      "visible": false
+    },
+    {
+      "id": "station-quadbin",
+      "map": "map",
+      "source": "stations",
+      "type": "Quadbin",
+      "x": "lon",
+      "y": "lat",
+      "key": "id",
+      "name": "Quadbin 客流网格",
+      "measure": "daily_total",
+      "operation": "sum",
+      "resolution": 12,
+      "palette": "TealRose",
+      "visible": false
+    },
+    {
+      "id": "station-columns",
+      "map": "map",
+      "source": "stations",
+      "type": "Column",
+      "x": "lon",
+      "y": "lat",
+      "key": "id",
+      "name": "站点客流柱高",
+      "measure": "daily_total",
+      "height": 0.002,
+      "radius": 35,
+      "category": "district",
+      "visible": false
+    },
+    {
+      "id": "station-clusters",
+      "map": "map",
+      "source": "hospitals",
+      "type": "Cluster",
+      "x": "lon",
+      "y": "lat",
+      "key": "id",
+      "name": "医院点聚合",
+      "size": 8,
+      "visible": false
+    },
+    {
+      "id": "hospital-points",
+      "map": "map",
+      "source": "hospitals",
+      "type": "Point",
+      "x": "lon",
+      "y": "lat",
+      "key": "id",
+      "name": "医院点位",
+      "label": "name",
+      "labelZoom": 13,
+      "color": "#007C76",
+      "size": 5,
+      "infoTitle": "name",
+      "infoFields": "[{\"field\":\"district\"},{\"field\":\"healthcare\"},{\"field\":\"nearest_station_name\"},{\"field\":\"nearest_station_distance_m\"}]",
+      "visible": false
+    },
+    {
+      "id": "station-edges",
+      "map": "map",
+      "source": "edges",
+      "type": "Arc",
+      "x": "x",
+      "y": "y",
+      "targetX": "target_x",
+      "targetY": "target_y",
+      "key": "id",
+      "name": "相邻站点客流连线",
+      "infoTitle": "line",
+      "infoFields": "[{\"field\":\"source_station_name\"},{\"field\":\"target_station_name\"},{\"field\":\"flow_total\"}]",
+      "measure": "flow_total",
+      "height": 0.4,
+      "width": 2,
+      "stroke": "#f59e0b",
+      "visible": false
+    }
+  ],
+  "nodes": [
+    {
+      "id": "station-count",
+      "name": "站点总数",
+      "source": "stations",
+      "component": "ChoraFormula",
+      "config": {
+        "operation": "COUNT"
+      },
+      "side": "top"
+    },
+    {
+      "id": "traffic-total",
+      "name": "全日进出站量",
+      "source": "stations",
+      "component": "ChoraFormula",
+      "config": {
+        "operation": "SUM",
+        "measure": "daily_total"
+      },
+      "side": "top"
+    },
+    {
+      "id": "district-control",
+      "name": "按行政区筛选站点",
+      "source": "stations",
+      "component": "ChoraCategoryControl",
+      "config": {
+        "dimension": "district"
+      },
+      "side": "top"
+    },
+    {
+      "id": "passenger-category",
+      "name": "站点客流排行",
+      "source": "stations",
+      "component": "ChoraCategory",
+      "config": {
+        "dimension": "name",
+        "measure": "daily_total",
+        "operation": "SUM",
+        "displayLimit": 20
+      },
+      "side": "right"
+    },
+    {
+      "id": "passenger-pie",
+      "name": "线路结构",
+      "source": "stations",
+      "component": "ChoraPie",
+      "config": {
+        "dimension": "line",
+        "operation": "COUNT"
+      },
+      "side": "right"
+    },
+    {
+      "id": "flow-time",
+      "name": "分时客流趋势",
+      "source": "flow",
+      "component": "ChoraTimeSeries",
+      "config": {
+        "dimension": "observed_at",
+        "measure": "passenger_count",
+        "operation": "SUM",
+        "stepSize": "hour",
+        "unit": "人次"
+      },
+      "side": "bottom"
+    },
+    {
+      "id": "air-time",
+      "name": "空气质量趋势",
+      "source": "air",
+      "component": "ChoraTimeSeries",
+      "config": {
+        "dimension": "observed_at",
+        "measure": "pm2_5",
+        "operation": "AVG",
+        "stepSize": "day",
+        "unit": "μg/m³"
+      },
+      "side": "bottom"
+    },
+    {
+      "id": "traffic-histogram",
+      "name": "站点客流分布",
+      "source": "stations",
+      "component": "ChoraHistogram",
+      "config": {
+        "measure": "daily_total",
+        "bins": 8
+      },
+      "side": "right"
+    },
+    {
+      "id": "traffic-range",
+      "name": "客流区间",
+      "source": "stations",
+      "component": "ChoraRange",
+      "config": {
+        "measure": "daily_total"
+      },
+      "side": "right"
+    },
+    {
+      "id": "station-table",
+      "name": "站点明细",
+      "source": "stations",
+      "component": "ChoraTable",
+      "config": {
+        "displayColumns": "[\"name\",\"line\",\"district\",\"daily_total\",\"development_800m\"]",
+        "targetLayer": "station-points"
+      },
+      "side": "left"
+    },
+    {
+      "id": "station-scatter",
+      "name": "开发强度与客流",
+      "source": "stations",
+      "component": "ChoraScatterPlot",
+      "config": {
+        "x": "development_800m",
+        "y": "daily_total"
+      },
+      "side": "right"
+    },
+    {
+      "id": "flow-playback",
+      "name": "分时客流回放",
+      "source": "flow",
+      "component": "ChoraPlayback",
+      "config": {
+        "period": "observed_at"
+      },
+      "side": "bottom"
+    },
+    {
+      "id": "hospital-card",
+      "name": "医院对象卡片",
+      "source": "hospitals",
+      "component": "ChoraInfoCard",
+      "config": {
+        "device": "id",
+        "infoFields": "[\"name\",\"district\",\"nearest_station_name\",\"nearest_station_distance_m\"]"
+      },
+      "side": "left"
+    },
+    {
+      "id": "compare-category",
+      "name": "行政区客流对比",
+      "source": "stations",
+      "component": "ChoraComparativeCategory",
+      "config": {
+        "dimension": "district",
+        "measure": "daily_total",
+        "series": "line"
+      },
+      "side": "right"
+    },
+    {
+      "id": "compare-pie",
+      "name": "线路占比对比",
+      "source": "stations",
+      "component": "ChoraComparativePie",
+      "config": {
+        "dimension": "line",
+        "measure": "daily_total",
+        "series": "district"
+      },
+      "side": "right"
+    },
+    {
+      "id": "compare-formula",
+      "name": "分区客流指标对比",
+      "source": "stations",
+      "component": "ChoraComparativeFormula",
+      "config": {
+        "dimension": "district",
+        "measure": "daily_total",
+        "operation": "SUM"
+      },
+      "side": "right"
+    }
+  ],
+  "links": [
+    {
+      "from": "hospital-points.activeId",
+      "to": "hospital-card.selectedDevice"
+    }
+  ],
+  "relations": [
+    {
+      "from": "stations",
+      "to": "districts",
+      "kind": "key",
+      "left": "district_id",
+      "right": "id",
+      "direction": "both"
+    },
+    {
+      "from": "hospitals",
+      "to": "districts",
+      "kind": "key",
+      "left": "district_id",
+      "right": "id",
+      "direction": "both"
+    },
+    {
+      "from": "flow",
+      "to": "stations",
+      "kind": "key",
+      "left": "station_id",
+      "right": "id",
+      "direction": "both"
+    },
+    {
+      "from": "hospitals",
+      "to": "stations",
+      "kind": "key",
+      "left": "nearest_station_id",
+      "right": "id",
+      "direction": "both"
+    }
+  ],
+  "filterBindings": [
+    {
+      "from": "district-control",
+      "scope": "targets",
+      "targets": [
+        "station-points",
+        "station-heat",
+        "station-h3",
+        "station-quadbin",
+        "station-columns",
+        "station-count",
+        "traffic-total",
+        "passenger-category",
+        "passenger-pie",
+        "station-table",
+        "station-scatter",
+        "traffic-histogram",
+        "traffic-range",
+        "flow-time",
+        "flow-playback"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "id": "map-controls",
+      "component": "ChoraMapControls",
+      "map": "map",
+      "side": "top",
+      "tools": [
+        "zoom",
+        "box",
+        "polygon",
+        "clear",
+        "view",
+        "fit",
+        "pitch",
+        "base"
+      ]
+    },
+    {
+      "id": "layer-manager",
+      "component": "ChoraLayerManager",
+      "map": "map",
+      "side": "left"
+    },
+    {
+      "id": "map-legend",
+      "component": "ChoraMapLegend",
+      "map": "map",
+      "side": "bottom"
+    }
+  ]
+}

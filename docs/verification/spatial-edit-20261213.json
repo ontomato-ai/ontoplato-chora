@@ -1,0 +1,470 @@
+{
+  "scope": "2026-12-13 本机园区泵组演示域 admin1。真实新提问一次，同一份分析的无工具修改一次。仅此样本，不代表稳定性。运行时工具和主消息用量与用户提交数分别记录。",
+  "original": {
+    "session": "5f6a49ab-1d09-5ae9-9623-2841f58661a1",
+    "run": "f2db4106-4978-57ac-ab97-e073dda5413e",
+    "model": "deepseek-flash",
+    "question": "请把园区全部设备的编号、名称、经纬度和当前告警状态，以及所有巡检上报的记录编号、设备编号、上报时间、说明和关联工单编号分别列成两份完整清单，联动展示设备位置，方便按时段排查。",
+    "submissions": 1,
+    "stop": "stop",
+    "created": "2026-12-13T01:48:44.414Z",
+    "finished": "2026-12-13T01:49:56.617Z",
+    "html": 1,
+    "outputs": [
+      "application/json",
+      "text/html"
+    ],
+    "durationMs": 72203
+  },
+  "source": {
+    "sessionId": "5f6a49ab-1d09-5ae9-9623-2841f58661a1",
+    "artifactId": "05edfec3-f89e-5c24-8feb-cd79b69371c9",
+    "sha256": "f374724a3972c1105add1c4e77db25c2c27365ff5064113fc16b78f515f86b12"
+  },
+  "trace": {
+    "assistantMessages": 13,
+    "mainMessageUsage": {
+      "input": 28133,
+      "output": 4449,
+      "cacheRead": 200704,
+      "cacheWrite": 0,
+      "totalTokens": 233286
+    },
+    "tools": [
+      "agent",
+      "bash",
+      "agent",
+      "agent",
+      "bash",
+      "bash",
+      "bash",
+      "read",
+      "bash",
+      "bash",
+      "bash",
+      "bash",
+      "present"
+    ],
+    "datasets": [
+      {
+        "id": "07a007a0-8e5b-5468-a4ca-6e2db499cada",
+        "run": "715bbc52-30ca-5aed-b57c-6d0b7bd7485f",
+        "sha256": "45af0cf3f955d8710225e608a416235f3aed2d8ad4122f4e053392d500d8706f",
+        "receipt": "a6dd2737-ac35-5e99-8644-c50830d02462",
+        "rows": 60,
+        "truncation": false
+      },
+      {
+        "id": "a455dde0-08fe-5005-9f62-5f634052a91b",
+        "run": "715bbc52-30ca-5aed-b57c-6d0b7bd7485f",
+        "sha256": "f54286f7803c47664d77582d3f0ab05a0277b46896e97feb6a8f476a89251063",
+        "receipt": "ea20820e-4a15-5430-8eeb-23a2c29e9f38",
+        "rows": 385,
+        "truncation": false
+      }
+    ]
+  },
+  "review": {
+    "title": "园区设备清单（编号、名称、经纬度、当前告警状态） · 园区巡检上报记录清单（记录编号、设备编号、上报时间、说明、关联工单编号）",
+    "definitionHash": "39d2db409c447b5664b5e6e90b71a68df4e9c9b5c37bc7ff67aaa189fb7dc593",
+    "layers": 1,
+    "widgets": 8,
+    "sources": [
+      {
+        "id": "d0",
+        "name": "园区设备清单（编号、名称、经纬度、当前告警状态）",
+        "type": "pump_demo_device",
+        "records": 60,
+        "columns": [
+          {
+            "key": "device_id",
+            "label": "设备编号",
+            "field": "id"
+          },
+          {
+            "key": "device_name",
+            "label": "设备名称",
+            "field": "name"
+          },
+          {
+            "key": "longitude",
+            "label": "经度",
+            "field": "longitude"
+          },
+          {
+            "key": "latitude",
+            "label": "纬度",
+            "field": "latitude"
+          },
+          {
+            "key": "alarm_state",
+            "label": "当前告警状态",
+            "field": "alarm_state"
+          }
+        ]
+      },
+      {
+        "id": "d1",
+        "name": "园区巡检上报记录清单（记录编号、设备编号、上报时间、说明、关联工单编号）",
+        "type": "pump_demo_inspection",
+        "records": 385,
+        "columns": [
+          {
+            "key": "record_id",
+            "label": "记录编号",
+            "field": "id"
+          },
+          {
+            "key": "device_id",
+            "label": "设备编号",
+            "field": "pump_id"
+          },
+          {
+            "key": "reported_at",
+            "label": "上报时间",
+            "field": "created_at"
+          },
+          {
+            "key": "note",
+            "label": "说明",
+            "field": "note"
+          },
+          {
+            "key": "order_id",
+            "label": "关联工单编号",
+            "field": "order_id",
+            "objectType": "pump_demo_order"
+          }
+        ]
+      }
+    ]
+  },
+  "originalMissingOrderLink": true,
+  "recovery": "历史 HTML 不回填。先在创建实时应用的核对后预览中使用原附件和已验证的对象列，完成下钻返回。另以同一回执和当前本体元数据运行最新版 renderPreview，确认除工单引用外声明和数据一致。无第三次提问。",
+  "replay": {
+    "session": "5f6a49ab-1d09-5ae9-9623-2841f58661a1",
+    "run": "f2db4106-4978-57ac-ab97-e073dda5413e",
+    "modelCallsOnReplay": 0,
+    "originalArtifact": "620f82bb737558461eef470101c870cef7b74e90bad662c65b767334f295d0e1",
+    "currentArtifact": "946df6b647fc0347a5f1625f6301aca6e79bd5396496d2ce47228c251f7477c6",
+    "latestJs": "ebd0ff87be65d6f5c9a546ef4d031137199706f723d7ad9b898916f4ca0c1821",
+    "draftShellUsesLatest": true,
+    "originalEmbeddedJsMatches": false,
+    "samePlanAndRowsExceptAddedObjectLinks": true,
+    "refs": [
+      [
+        "d1",
+        "order_id",
+        "pump_demo_order"
+      ]
+    ],
+    "originalPlanHash": "f374724a3972c1105add1c4e77db25c2c27365ff5064113fc16b78f515f86b12",
+    "currentPlanHash": "02f15d64d536e253d6d9634249c1623fcce265002a3bb9e21ff10990dd90f938",
+    "verifiedAt": "2026-12-13T02:11:23.952Z"
+  },
+  "draft": {
+    "previous": "6ed39b7fd387b38353e19c751a07e14519018c69",
+    "initial": "a1a4408d522ed4ecdfc95d2afb15caed335fa02f",
+    "edited": "f56c1596ee61e52bad9bdebb5c46650e0e9222b3",
+    "priorRevision": 3,
+    "priorReleasedCommit": "aec406e043a3bdb2fb48da93c84c7df29a526dd6",
+    "scopeConfirmed": true,
+    "replaceConfirmed": true,
+    "workspaceChecks": {
+      "id": "app-spatial-377ae47839ae1d029daa41b5ee753aa8",
+      "updated": "f56c1596ee61e52bad9bdebb5c46650e0e9222b3",
+      "before": "a1a4408d522ed4ecdfc95d2afb15caed335fa02f",
+      "live": 3,
+      "unchecked": true,
+      "compare": true,
+      "undoRedo": true,
+      "reopened": true
+    }
+  },
+  "edit": {
+    "request": "请把地图上当前告警的设备用红色突出显示，在右侧加一个按当前告警状态统计设备台数的饼图。保留现有图表和联动。",
+    "head": "a1a4408d522ed4ecdfc95d2afb15caed335fa02f",
+    "started": "2026-12-13T02:00:46.666Z",
+    "changes": [
+      {
+        "label": "突出显示「当前告警设备」",
+        "detail": "沿用已绑定计数条件 · #dc2626",
+        "section": "layers",
+        "insert": {
+          "id": "suggestion8497e46c95ba94ee",
+          "source": "d0",
+          "map": "canvas",
+          "type": "Point",
+          "name": "当前告警设备",
+          "where": "alarm_state",
+          "equals": "ALARM",
+          "color": "#dc2626",
+          "size": 10
+        }
+      },
+      {
+        "label": "在右侧添加饼图「当前告警状态设备台数」",
+        "detail": "园区设备清单（编号、名称、经纬度、当前告警状态） / 当前告警状态 · 按分类计数 · 全局联动",
+        "section": "nodes",
+        "insert": {
+          "id": "suggestioncde21fbbfa3654e6",
+          "name": "当前告警状态设备台数",
+          "source": "d0",
+          "component": "CartoPie",
+          "config": {
+            "dimension": "alarm_state",
+            "operation": "COUNT"
+          },
+          "side": "right"
+        },
+        "binding": {
+          "from": "suggestioncde21fbbfa3654e6",
+          "scope": "global"
+        }
+      }
+    ],
+    "model": "deepseek-flash",
+    "promptVersion": "spatial-edit-v1",
+    "traceId": "bb009742-20cd-5d6b-885a-4806ba54ac88",
+    "durationMs": 3488,
+    "completionRequests": 1,
+    "toolCalls": 0,
+    "retry": 0
+  },
+  "usageLimits": "主会话用量仅按返回的助手消息汇总，不含未提供的子任务费用。模型具体构建版本、采样参数、总费用及增量编辑的用量、缓存和结束原因 unknown，直接接口仅返回类型及正文。未新增模型供应商。",
+  "release": {
+    "appId": "app-spatial-377ae47839ae1d029daa41b5ee753aa8",
+    "path": "/applications/app-spatial-377ae47839ae1d029daa41b5ee753aa8/map",
+    "commit": "f56c1596ee61e52bad9bdebb5c46650e0e9222b3",
+    "standalone": true,
+    "entry": "admitted",
+    "revision": 4,
+    "title": "园区设备分布与巡检追踪 · 实时",
+    "layers": 2,
+    "widgets": 9,
+    "verified": {
+      "at": "2026-12-13T02:11:23.279Z",
+      "appId": "app-spatial-377ae47839ae1d029daa41b5ee753aa8",
+      "commit": "f56c1596ee61e52bad9bdebb5c46650e0e9222b3",
+      "revision": 4,
+      "definitionHash": "39d2db409c447b5664b5e6e90b71a68df4e9c9b5c37bc7ff67aaa189fb7dc593",
+      "counts": [
+        60,
+        385
+      ]
+    }
+  },
+  "permissionComparison": {
+    "members": 3,
+    "policyAssignments": 1,
+    "entryUsers": [
+      "admin1"
+    ],
+    "effectiveRolesAndGrantsUnchanged": true,
+    "writes": 0
+  },
+  "interaction": {
+    "metricOrder": [
+      "设备总数",
+      "巡检记录",
+      "当前告警设备",
+      "涉及设备"
+    ],
+    "timeWindow": "2026-12-11 09:00–10:00 Asia/Shanghai，左闭右开",
+    "stagesCompared": [
+      "核对后预览",
+      "草稿",
+      "正式入口",
+      "地图升级后正式入口"
+    ],
+    "all": [
+      60,
+      385,
+      8,
+      53
+    ],
+    "rectangle": [
+      10,
+      53,
+      3,
+      9
+    ],
+    "rectangleHour": [
+      4,
+      5,
+      1,
+      4
+    ],
+    "chosen": [
+      1,
+      2,
+      1,
+      1
+    ],
+    "order": {
+      "id": "WO-35796587-aee2-5580-b66c-e301e3a7ff6c",
+      "pump": "PUMP-22",
+      "route": "/#/browser/views?selected=pump_demo_order~WO-35796587-aee2-5580-b66c-e301e3a7ff6c",
+      "report": "IT-35796587-aee2-5580-b66c-e301e3a7ff6c",
+      "status": "DONE",
+      "statusVisible": true
+    },
+    "hourReportIds": [
+      "IT-0aa42789-460c-5abc-9809-587268fa78ad",
+      "IT-357f1046-59b5-54be-afe6-7e2daf10f7a3",
+      "IT-6788f886-7402-538b-a94a-93e0f7a6791b",
+      "IT-9de0147b-1e53-5177-9f33-22c7cd030a00",
+      "IT-35796587-aee2-5580-b66c-e301e3a7ff6c"
+    ],
+    "returned": [
+      1,
+      2,
+      1,
+      1
+    ],
+    "retained": true,
+    "reset": [
+      60,
+      385,
+      8,
+      53
+    ],
+    "hours": 141,
+    "others": 288,
+    "pie": {
+      "counts": {
+        "NORMAL": 38,
+        "CLEARED": 14,
+        "ALARM": 8
+      },
+      "values": [
+        8,
+        56,
+        8,
+        8
+      ]
+    },
+    "geometry": {
+      "center": 116.30438000000001,
+      "middle": 116.31425999999999,
+      "end": 1025.129149612955,
+      "left": 725,
+      "width": 1424,
+      "height": 692.46875
+    }
+  },
+  "standalone": {
+    "href": "/#/applications/app-spatial-377ae47839ae1d029daa41b5ee753aa8/map?standalone=1",
+    "errors": [],
+    "sessionOrWorkspaceRequests": [],
+    "counts": [
+      60,
+      385,
+      8,
+      53
+    ]
+  },
+  "packagesAtPublication": [
+    {
+      "name": "local-carto-lab",
+      "version": "0.34.2",
+      "digest": "0516f22b3e7204bed543edb970e9fa673707e9f7cc57b07a37491c300f988c67",
+      "zipSha256": "9392ff15716dd14f5c836f135f49c11a55aa2cc4ed9d95fbcbc7fe47d2ee85b6"
+    },
+    {
+      "name": "local-analysis-page",
+      "version": "1.5.0",
+      "digest": "c218ba34624d8a1fae044c711d7eabcb5cfedba3bc4f233be9beafaeab3b6030",
+      "zipSha256": "514f223751765bd8bfd1ceb366766e429df5ea4194bd6e995fdb8fc6e4450c09"
+    }
+  ],
+  "latestCheckedPackages": [
+    {
+      "name": "local-carto-lab",
+      "version": "0.34.3",
+      "digest": "8d469256b8bede169dad7ee72b71b573b14468bde3c12da80ddb33b7bb18c8df",
+      "zipSha256": "69e52d5749710722fff03fb982d315ab5dacb0671c8f23541a00761ec228e317"
+    },
+    {
+      "name": "local-analysis-page",
+      "version": "1.5.1",
+      "digest": "5c49f2e510493d9af3030d45f81c4a4c9eb3444e0b45ad89139cfcd5343ea195",
+      "zipSha256": "d5c885272009b9af0efebcc14b3912ef3bf1612e14226b5d7db507dcf8c0c5c7"
+    }
+  ],
+  "verification": {
+    "tests": {
+      "edit-pack3": 98,
+      "edit-builder-final": 53,
+      "edit-runtime-final": 47,
+      "access2": 11
+    },
+    "total": 209,
+    "typechecked": [
+      "agent-runtime",
+      "contracts",
+      "workbench-server"
+    ],
+    "lint": "相关 TypeScript 与 Vue 文件通过，宿主 node --check 通过",
+    "thematic": [
+      "Choropleth",
+      "Column",
+      "VectorTile",
+      "RasterTile"
+    ],
+    "nativeInputUnchanged": true,
+    "patchBase": "bbea0c5f0bb1e4ae2364394c5aabde09e90ec2c8",
+    "patchSha256AtCheck": "485055a115802fe782529235795a6d74f5fc41f8cb41b0db53e88c172a1d5914",
+    "patchFiles": 62,
+    "gitApplyCheck": [
+      "cached on base",
+      "reverse on working tree"
+    ]
+  },
+  "limitations": [
+    "历史原始附件缺少工单链接，修复后没有再问模型",
+    "未用其他账号实际登录此入口",
+    "未做生产部署、干净环境全量安装、跨服务中断恢复、跨实例限流、供应商替换或数据删除演练",
+    "错误与限流使用外部边界单测。未对真实模型实施故障注入。"
+  ],
+  "screenshots": {
+    "01-question.png": "597c3f803fbf1a754389abfddefd873526fb8e9b630065556b9219a9d6a6f745",
+    "02-answer.png": "1e349aab8c6ad5424ec6394a1d39cbdeecda060bd2847451a95971b20d3446fd",
+    "03-verify.png": "c87059230ac1655250b527d7d54d2f89c0d20212e796676e60bd6cef2885a8f2",
+    "04-update.png": "781b70ded8b20be083a359095763538b7dc2f4bb6e91954016011b54214b6e01",
+    "05-draft.png": "5c4a374466d16c1a553c9f481fb9d1f7cb663d1ba0ceeff9945be200a660100c",
+    "06-ai.png": "161769d9738aea44b344c082bd261eb6394dd918c9a09f3629b3a199c8343c3e",
+    "07-check.png": "f164f8f7be32adb3aeffd2ca70b7ce6dcc9060fef0d7e44e1d00d0459b77593c",
+    "08-applied.png": "bc18ca05781ad002c57541aa8585ccad4b2df43afdfb0cf22d0c17c9a53c8856",
+    "09-reopened.png": "7253d663d55a942047412e02c2108499843cddb99c26dcc36dc4ce7589fe1ca9",
+    "candidate-alarm.png": "061f0b6bd44bcaf6dd7ad60df78509f7f8cef5bf1c4ad078bd9bcfce840e48dc",
+    "candidate-app-all.png": "c7fd33aa548cb2b64b65d80c56ec83def9534be10d09bd0573c6042870b1a392",
+    "candidate-app-hour.png": "e0eb5afdf08d9729f0d61f276caf3630388e169630152b633653caf2cb8986a5",
+    "candidate-app-order.png": "4b5e0c437154277fd49035e5657628990e2450429e543341378b350b6d72f7b1",
+    "candidate-app-rectangle.png": "cfb11a19891fca2ba934001dbe066d2d0e8c3557cc4c35fd4dd6c4a23f6468e3",
+    "candidate-app-returned.png": "90bce5c923b767cca366ceae731b6f2156bd4aac3b31723b60452288d279cfb2",
+    "candidate-app-selected.png": "1192d74d5101bb502043b407b05d0bfc45f331613c6485affecdc23599c2c3c6",
+    "chat-all.png": "c601b00b89fa8f2fde1e89523c936714bca7c81602c2c9e2f339329bc79672c5",
+    "chat-hour.png": "4bdff4ca7c8d9dbdb11371f5ef8ee672983abd27872fe286c04c1fc41e7fa33d",
+    "chat-order.png": "00451ce5677d38b09ad5f777c76e229747f0d52bce360c4b26dbc7b711def0a1",
+    "chat-rectangle.png": "56883c78503b6535a6ffb2f61241d01d1871f715d187c7bb4012795dde27a7ed",
+    "chat-returned.png": "50f3c0b7fd4c55bbac680f188ec924eea7ab91b5d2955922a6bfdffdd321f0c8",
+    "chat-selected.png": "8e3fdd26c10c75be589a7946e7b8c83b7d8d088bbd6c802454969b243cd81a9a",
+    "latest-alarm.png": "fd1e0f89a4bb37313f9dac8b4da540cdcd9b6529ce126d94abb472c18ecd5042",
+    "latest-app-all.png": "1715cc145b4fc2a6ccea2fb88461b15cb606e157b1bf0e97491cbe55acda2bc3",
+    "latest-app-hour.png": "432585c3781ba329f6062283a560fb71d94f8078827d4e41c253ac78d05bda39",
+    "latest-app-order.png": "c1c17841feaad90dfb0543891db47e07916466677ee20cd758d6112b3190d390",
+    "latest-app-rectangle.png": "593e1e855e2a38d9a941b6c587fdf179f76ddbef4af40d2ffe04fe111c343c94",
+    "latest-app-returned.png": "a20f3b849df26f89903eff4aa01e916dd387002364287524864e0f2c0e6c4f1c",
+    "latest-app-selected.png": "c4c9d7b73da5a20b7f133c4ad61a47892ffeddeb12ea7e7e95b19d55d643cc8a",
+    "live-alarm.png": "06b3a1811d5b6b467755e85b115194f26556f3e79c0100e6252e3c0649cd7c80",
+    "live-app-all.png": "1715cc145b4fc2a6ccea2fb88461b15cb606e157b1bf0e97491cbe55acda2bc3",
+    "live-app-hour.png": "432585c3781ba329f6062283a560fb71d94f8078827d4e41c253ac78d05bda39",
+    "live-app-order.png": "522e2b5e1a4273a84c72761962c590344424b721ce28f7bfdb204d72df28a8d5",
+    "live-app-rectangle.png": "593e1e855e2a38d9a941b6c587fdf179f76ddbef4af40d2ffe04fe111c343c94",
+    "live-app-returned.png": "a20f3b849df26f89903eff4aa01e916dd387002364287524864e0f2c0e6c4f1c",
+    "live-app-selected.png": "c4c9d7b73da5a20b7f133c4ad61a47892ffeddeb12ea7e7e95b19d55d643cc8a",
+    "release-updated-form.png": "39b9808135b0811caf13f52dbe3afa318327dc7ed87d5883b5cc51fa7c9f8d47",
+    "release-updated-result.png": "82e093d4ba1344bec0c70e76b5b09a9d89009e1c8faadc54026d0f82ffd4237c"
+  }
+}

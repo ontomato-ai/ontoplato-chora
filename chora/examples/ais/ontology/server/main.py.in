@@ -1,0 +1,179 @@
+# ontomato-python:2
+"""Parameterless platform Action. No host path, user password or external callback."""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from typing import Optional
+import requests
+
+from fintraffic import ByShip, DAY_MS, MAX_ROWS, Row, frame, missing, plan, profiles, gap_reports, millis
+from query_runtime import delete, insert, query
+
+FIELDS = __FIELDS__
+PREVIEW = __PREVIEW__
+MAX_BYTES = 8 * 1024 * 1024  # Existing AIS batch budget
+# Leave room for ontology operations in a minute cycle. Retries apply only to public GETs.
+FETCH_BUDGET = 40.0
+GAP_MS = 90_000
+TRANSIENT = (408, 429, 500, 502, 503, 504)
+
+
+__FAILURE__
+
+class HTTPRejected(ValueError):
+    pass
+
+
+class Temporary(Exception):
+    pass
+
+
+def request_json(resource: str, params: dict[str, int], seconds: float, deadline: float) -> object:
+    if resource not in ("locations", "vessels"):
+        raise ValueError("invalid resource")
+    url = "https://meri.digitraffic.fi/api/ais/v1/" + resource
+    headers = {"Digitraffic-User": "Chora/AIS-map 1.0", "Accept-Encoding": "gzip"}
+    with requests.get(url, params=params, headers=headers, allow_redirects=False,
+                      timeout=seconds, stream=True) as response:
+        if response.status_code in TRANSIENT:
+            raise Temporary("HTTP " + str(response.status_code))
+        if response.status_code != 200:
+            raise HTTPRejected("unexpected HTTP status")
+        content = bytearray()
+        for piece in response.iter_content(65536):
+            if time.monotonic() > deadline:
+                raise Temporary("budget")
+            if len(content) + len(piece) > MAX_BYTES:
+                raise ValueError("oversized " + resource)
+            content.extend(piece)
+        return json.loads(content)
+
+
+def fetch(resource: str, params: dict[str, int], deadline: float, attempts: int, events: list[str]) -> object:
+    for attempt in range(attempts):
+        if attempt:
+            time.sleep(attempt)
+        remaining = deadline - time.monotonic()
+        if remaining < 1:
+            events.append(resource + ":budget-before")
+            break
+        try:
+            # The canonical URL has the same documented 24h default. Reuse the
+            # provider cache once after a timeout, never drop an interval bound.
+            fallback = attempt == 1 and set(params) == {"from"}
+            query_params = {} if fallback else params
+            window = (5.0, 9.0, 13.0)[min(attempt, 2)]
+            value = request_json(resource, query_params, min(window, remaining), deadline)
+            return value
+        except requests.exceptions.SSLError:
+            raise
+        except Temporary as exc:
+            events.append(resource + ":" + str(exc))
+            if str(exc) == "HTTP 429":
+                break
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError,
+                requests.exceptions.ChunkedEncodingError) as exc:
+            # requests may wrap a streaming read timeout in ConnectionError.
+            inner = exc.args[0] if exc.args else None
+            reason = "ReadTimeout" if type(inner).__name__ == "ReadTimeoutError" else type(exc).__name__
+            events.append(resource + ":" + reason)
+    raise Temporary("unavailable " + resource)
+
+
+def recover(previous: set[str], stamp: str, points: ByShip, deadline: float, events: list[str]) -> ByShip:
+    if not previous:
+        return {}
+    start, end = millis(max(previous)) + 1, millis(stamp)
+    if end - start < GAP_MS:
+        return {}
+    start = max(start, int(time.time() * 1000) - DAY_MS)
+    if start >= end:
+        return {}
+    try:
+        raw = fetch("locations", {"from": start, "to": end - 1}, deadline, 2, events)
+        recovered = gap_reports(raw, start, end, int(time.time() * 1000), points)
+        if not recovered:
+            events.append("recovery:no-earlier-report")
+        return recovered
+    except (Temporary, ValueError, KeyError, requests.exceptions.RequestException):
+        events.append("recovery:incomplete")
+        return {}
+
+
+def read_rows(name: str, keys: Optional[list[str]] = None) -> ByShip:
+    node: Row = {"idx": 0, "variable": "v", "class": name}
+    if keys is not None:
+        condition = {"field": "id", "operator": "in", "value": keys}
+        node["conditions"] = {"properties": {"operator": "logic", "and": [condition]}}
+    fields = FIELDS[name] if name != "__TRACK__" else ["id", "lon", "lat"]
+    step = {"graph": {"patterns": [{"objects": [node], "relationship": []}], "pattern_logic": "and"},
+            "output": {"to_user": True, "limit": {"count": MAX_ROWS + 1, "offset": 0},
+                       "fields": [{"variable": "v", "field": k, "as": "a_" + k} for k in fields]}}
+    rows = query({"problem": "AIS observation snapshot", "answer": {"steps": [step]}})
+    if len(rows) > MAX_ROWS or json.loads(Path("query-status.json").read_text()).get("truncated"):
+        raise RuntimeError("incomplete observation lookup")
+    result = {r["a_id"]: {k: r.get("a_" + k) for k in fields} for r in rows}
+    if len(result) != len(rows) or (keys is not None and result.keys() - set(keys)):
+        raise ValueError("unexpected results in " + name)
+    return result
+
+
+def run() -> Row:
+    since = int(time.time() * 1000) - DAY_MS
+    started = time.monotonic()
+    deadline = started + FETCH_BUDGET
+    events: list[str] = []
+    try:
+        raw = fetch("locations", {"from": since}, deadline, 3, events)
+    except Temporary:
+        raise feed_failure(events, time.monotonic() - started) from None
+    except (requests.exceptions.RequestException, ValueError) as exc:
+        reason = "transport"
+        if isinstance(exc, requests.exceptions.SSLError):
+            reason = "TLS"
+        elif isinstance(exc, HTTPRejected):
+            reason = "HTTP rejected"
+        elif isinstance(exc, ValueError):
+            reason = "payload"
+        events.append("source:" + reason)
+        raise feed_failure(events, time.monotonic() - started) from None
+    stamp, points = frame(raw, int(time.time() * 1000))
+    prior = read_rows("__POSITION__")
+    previous = {r["snapshot"] for r in prior.values()}
+    if len(previous) > 1:
+        raise ValueError("mixed previous snapshots")
+    if previous and stamp <= max(previous):
+        return {"state": "unchanged", "source": stamp, "snapshot": max(previous), "added": 0}
+    try:
+        # Leave a separate part of the deadline for missed reports.
+        gap = bool(previous and millis(stamp) - millis(max(previous)) >= GAP_MS)
+        info = profiles(fetch("vessels", {"from": since}, deadline - (10 if gap else 0), 2, events))
+    except (Temporary, ValueError, KeyError, requests.exceptions.RequestException):
+        info = {}
+        events.append("vessels:retained")
+    recovered = recover(previous, stamp, points, deadline, events)
+    extra = missing(recovered, read_rows("__TRACK__", list(recovered))) if recovered else []
+    known = read_rows("__VESSEL__", list(points))
+    changed, positions, fixes = plan(stamp, points, info, prior, known, PREVIEW)
+    additions = missing(fixes, read_rows("__TRACK__", list(fixes)))
+    if changed:
+        delete("__VESSEL__", {"field": "id", "operator": "in", "value": [r["id"] for r in changed]})
+        insert("__VESSEL__", changed)
+    if extra:
+        insert("__TRACK__", extra)
+    if additions:
+        insert("__TRACK__", additions)
+__COMMIT_SNAPSHOT__
+    # A latest-per-vessel API often returns the very same observation in
+    # the gap window. Count it only when the normal idempotent write added it.
+    covered = sum(1 for f in additions if previous and max(previous) < f["reported"] < stamp)
+    return {"state": "updated", "snapshot": stamp, "ships": len(positions),
+            "profiles": len(changed), "added": len(additions), "backfilled": len(extra),
+            "gapMs": millis(stamp) - millis(max(previous)) if previous else 0,
+            "coveredReports": covered, "gapReportsAdded": len(extra) + (covered if gap else 0),
+            "events": events}
+
+
+print(json.dumps({"answer": run()}))

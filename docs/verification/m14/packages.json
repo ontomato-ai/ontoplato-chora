@@ -1,0 +1,17 @@
+[
+  {
+    "name": "chora-history",
+    "version": "1.0.10-m1.0",
+    "digest": "4e9e6189da34f86a26b5d59bc3459f690d0f9234b70aa2aa10bad50f18ba64ac"
+  },
+  {
+    "name": "chora-workspace",
+    "version": "1.46.238-m1.0",
+    "digest": "90fc5f15a8c3ad8ef6571b6acaa795e092e9e6e630c68b6ae42f4bd5dc0e06b1"
+  },
+  {
+    "name": "chora-editor",
+    "version": "2.18.1-m1.0",
+    "digest": "7e9156bae56e2125696ad9b34cebac27c44cc8577f6c7df590bd09b8665f66ee"
+  }
+]

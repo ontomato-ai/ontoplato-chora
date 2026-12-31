@@ -1,0 +1,44 @@
+# ontomato-python:2
+"""Read one timestamp column. Never return row data or caller credentials."""
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from query_runtime import query
+
+LIMIT = __LIMIT__
+MAX_AGE = __AGE__
+
+
+def epoch(value: object) -> float:
+    if not isinstance(value, str):
+        raise ValueError("FRESHNESS_INVALID_TIME")
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("FRESHNESS_INVALID_TIME") from None
+    if stamp.tzinfo is None:
+        raise ValueError("FRESHNESS_TIMEZONE_REQUIRED")
+    return stamp.timestamp()
+
+
+def check() -> dict[str, object]:
+    node = {"idx": 0, "variable": "v", "class": "__SOURCE__"}
+    step = {"graph": {"patterns": [{"objects": [node], "relationship": []}], "pattern_logic": "and"},
+            "output": {"to_user": True, "limit": {"count": LIMIT + 1, "offset": 0},
+                       "fields": [{"variable": "v", "field": "__FIELD__", "as": "source_time"}]}}
+    rows = query({"problem": "Source freshness", "answer": {"steps": [step]}})
+    if len(rows) > LIMIT or json.loads(Path("query-status.json").read_text()).get("truncated"):
+        raise RuntimeError("FRESHNESS_INCOMPLETE")
+    if not rows:
+        raise RuntimeError("FRESHNESS_EMPTY")
+    latest = max(epoch(row.get("source_time")) for row in rows)
+    age = datetime.now(timezone.utc).timestamp() - latest
+    if age < 0:
+        raise RuntimeError("FRESHNESS_CLOCK")
+    if age > MAX_AGE:
+        raise RuntimeError("FRESHNESS_GAP age_s=%d limit_s=%d" % (age, MAX_AGE))
+    return {"state": "fresh", "ageSeconds": int(age), "limitSeconds": MAX_AGE,
+            "snapshot": datetime.fromtimestamp(latest, timezone.utc).isoformat()}
+
+
+print(json.dumps({"answer": check()}))

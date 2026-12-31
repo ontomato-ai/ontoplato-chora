@@ -1,0 +1,49 @@
+{
+  "id": "chora",
+  "platformRange": "~5.1.0",
+  "releases": [
+    {
+      "version": "1.0.0",
+      "history": "1.0.10-m1.1",
+      "editor": "2.18.1-m1.0",
+      "workspace": "1.46.238-m1.1",
+      "spatial": "1.0.0"
+    },
+    {
+      "version": "1.0.1",
+      "history": "1.0.10-m1.2",
+      "editor": "2.18.1-m1.2",
+      "workspace": "1.46.238-m1.2",
+      "spatial": "1.0.1"
+    },
+    {
+      "version": "1.1.0",
+      "history": "1.0.10",
+      "editor": "2.18.1",
+      "workspace": "1.46.238",
+      "spatial": "1.1.0"
+    },
+    {
+      "version": "1.2.0",
+      "history": "1.0.10",
+      "editor": "2.18.2",
+      "workspace": "1.46.248",
+      "spatial": "1.2.0"
+    },
+    {
+      "version": "1.2.1",
+      "history": "1.0.10",
+      "editor": "2.18.3",
+      "workspace": "1.46.249",
+      "spatial": "1.2.1"
+    },
+    {
+      "version": "1.2.2",
+      "history": "1.0.11",
+      "editor": "2.18.3",
+      "workspace": "1.46.250",
+      "spatial": "1.2.2"
+    }
+  ],
+  "publisher": "ontomato-ai"
+}

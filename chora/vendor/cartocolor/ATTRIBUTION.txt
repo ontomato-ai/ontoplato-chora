@@ -1,0 +1,4 @@
+CARTOColors by CARTO, cartocolor 5.0.2, CC BY 4.0.
+Source: https://github.com/CartoDB/CartoColor
+License: https://creativecommons.org/licenses/by/4.0/
+carto.mjs is the unmodified contents of src/carto.js in the official npm archive.

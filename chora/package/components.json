@@ -1,0 +1,1446 @@
+[
+  {
+    "componentId": "chora:ChoraFormula",
+    "module": "chora/official",
+    "exportName": "ChoraFormula",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 单值指标。按筛选后指标行展示单值聚合。",
+    "config": [
+      {
+        "name": "measure",
+        "type": "string",
+        "required": false,
+        "description": "数值列；COUNT 可省略"
+      },
+      {
+        "name": "operation",
+        "type": "string",
+        "required": false,
+        "description": "SUM、AVG、MIN、MAX 或 COUNT，默认 SUM"
+      },
+      {
+        "name": "category",
+        "type": "string",
+        "required": false,
+        "description": "分类字段"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": false,
+        "description": "与时间图相同的时段键字段"
+      }
+    ],
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {
+      "minimum": {
+        "kind": "scalar",
+        "type": "number"
+      },
+      "maximum": {
+        "kind": "scalar",
+        "type": "number"
+      },
+      "selectedCategories": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedBins": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedTimes": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedIds": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "outputs": {},
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraCategory",
+    "module": "chora/official",
+    "exportName": "ChoraCategory",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 分类排行。独立分类列表，点击分类输出稳定分类键。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "不重复的分类文本的指标列键"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "非负有限数值的指标列键，按数据源预先汇总"
+      },
+      {
+        "name": "replayTime",
+        "type": "string",
+        "required": false,
+        "description": "回放用 ISO 时间列"
+      }
+    ],
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "inputs": {
+      "selectedCategories": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "chartKind": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "palette": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedIds": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedTimes": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    }
+  },
+  {
+    "componentId": "chora:ChoraPie",
+    "module": "chora/official",
+    "exportName": "ChoraPie",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 饼图。独立饼图，点击扇区输出分类键。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "不重复的分类文本的指标列键"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "非负有限数值的指标列键，按数据源预先汇总"
+      },
+      {
+        "name": "replayTime",
+        "type": "string",
+        "required": false,
+        "description": "回放用 ISO 时间列"
+      }
+    ],
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "inputs": {
+      "selectedCategories": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "chartKind": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "palette": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedIds": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedTimes": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    }
+  },
+  {
+    "componentId": "chora:ChoraHistogram",
+    "module": "chora/official",
+    "exportName": "ChoraHistogram",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 直方图。等宽直方图，输出区间；最后一桶含最大值。",
+    "config": [
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "数值列"
+      },
+      {
+        "name": "bins",
+        "type": "string",
+        "required": false,
+        "description": "分桶数，1 到 100，默认 10"
+      }
+    ],
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {},
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraRange",
+    "module": "chora/official",
+    "exportName": "ChoraRange",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 数值区间。数值范围输入；两个端口分别输出含端点的下限及上限，清除为 null。",
+    "config": [
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "数值列"
+      }
+    ],
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {},
+    "outputs": {
+      "minimum": {
+        "kind": "scalar",
+        "type": "number"
+      },
+      "maximum": {
+        "kind": "scalar",
+        "type": "number"
+      }
+    },
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraTimeSeries",
+    "module": "chora/official",
+    "exportName": "ChoraTimeSeries",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 时序趋势。时间序列柱图。用于查看指标随时间的变化，每个时段一行，无需坐标。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "不重复的 ISO 日期或带时区时间文本的指标列键"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "非负有限数值的指标列键，按数据源预先汇总"
+      },
+      {
+        "name": "stepSize",
+        "type": "string",
+        "required": false,
+        "description": "官方时间刻度 second/minute/hour/day/week/month/year，默认 hour"
+      }
+    ],
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "inputs": {}
+  },
+  {
+    "componentId": "chora:ChoraTable",
+    "module": "chora/official",
+    "exportName": "ChoraTable",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 明细表。按字段顺序展示筛选后的记录，支持列标题、空值、时区和本体对象详情。",
+    "config": [
+      {
+        "name": "displayColumns",
+        "type": "string",
+        "required": false,
+        "description": "displayColumns 为 JSON 数组字符串。每项为列键或 {field,title?,empty?,type?}。text 显示文本，datetime 必填 timeZone，object 绑定 objectType 或 objectTypeField 二选一。字段和对象类型须来自授权查询。省略时沿用结果列元数据。"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": false,
+        "description": "与数值范围或直方图联动的数值列"
+      },
+      {
+        "name": "category",
+        "type": "string",
+        "required": false,
+        "description": "分类字段"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": false,
+        "description": "与时间图相同的时段键字段"
+      }
+    ],
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {
+      "minimum": {
+        "kind": "scalar",
+        "type": "number"
+      },
+      "maximum": {
+        "kind": "scalar",
+        "type": "number"
+      },
+      "selectedCategories": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedBins": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedTimes": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedIds": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "outputs": {},
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraBar",
+    "module": "chora/official",
+    "exportName": "ChoraBar",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 柱状图。按分类绘制柱形，可输出选中分类。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "分类文本列"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "有限数值列"
+      },
+      {
+        "name": "replayTime",
+        "type": "string",
+        "required": false,
+        "description": "回放用 ISO 时间列"
+      }
+    ],
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "inputs": {
+      "selectedCategories": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "chartKind": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "palette": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedIds": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedTimes": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    }
+  },
+  {
+    "componentId": "chora:ChoraScatterPlot",
+    "module": "chora/official",
+    "exportName": "ChoraScatterPlot",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 散点图。绘制两个数值字段。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "x",
+        "type": "string",
+        "required": true,
+        "description": "横坐标数值列"
+      },
+      {
+        "name": "y",
+        "type": "string",
+        "required": true,
+        "description": "纵坐标数值列"
+      }
+    ],
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    },
+    "outputs": {},
+    "inputs": {}
+  },
+  {
+    "componentId": "chora:ChoraComparativeCategory",
+    "module": "chora/official",
+    "exportName": "ChoraComparativeCategory",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 分类对比。按组比较同一组分类。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "分类文本列"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "有限数值列"
+      },
+      {
+        "name": "series",
+        "type": "string",
+        "required": true,
+        "description": "比较组文本列"
+      }
+    ],
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "inputs": {
+      "selectedCategories": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    }
+  },
+  {
+    "componentId": "chora:ChoraComparativeFormula",
+    "module": "chora/official",
+    "exportName": "ChoraComparativeFormula",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 指标对比。并列展示各项指标。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "分类文本列"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "有限数值列"
+      }
+    ],
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    },
+    "outputs": {},
+    "inputs": {}
+  },
+  {
+    "componentId": "chora:ChoraComparativePie",
+    "module": "chora/official",
+    "exportName": "ChoraComparativePie",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 占比对比。多组分类占比对比。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "分类文本列"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "有限数值列"
+      },
+      {
+        "name": "series",
+        "type": "string",
+        "required": true,
+        "description": "比较组文本列"
+      }
+    ],
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "inputs": {
+      "selectedCategories": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    }
+  },
+  {
+    "componentId": "chora:ChoraInfoCard",
+    "module": "chora/map-widgets",
+    "exportName": "ChoraInfoCard",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 对象信息卡。展示选中对象的指标属性。selectedDevice 接地图 activeId，或 selectedCategories 接分类图单选数组。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {
+      "selectedDevice": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedCategories": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "config": [
+      {
+        "name": "device",
+        "type": "string",
+        "required": true,
+        "description": "对象主键列"
+      },
+      {
+        "name": "infoTitle",
+        "type": "string",
+        "required": false,
+        "description": "信息卡标题列，默认对象编号"
+      },
+      {
+        "name": "infoFields",
+        "type": "string",
+        "required": false,
+        "description": "展示属性 JSON 数组字符串。列键或 {\"field\":\"value\",\"label\":\"流量\",\"format\":\"number\"}，格式 text、number、percent"
+      },
+      {
+        "name": "infoTheme",
+        "type": "string",
+        "required": false,
+        "description": "信息卡主题 light 或 dark"
+      }
+    ],
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraPlayback",
+    "module": "chora/official",
+    "exportName": "ChoraPlayback",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 时间回放。Torque 历史回放，输出时间区间 JSON",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "period",
+        "type": "string",
+        "required": true,
+        "description": "ISO 时间列"
+      }
+    ],
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "inputs": {}
+  },
+  {
+    "componentId": "chora:ChoraMap",
+    "module": "chora/multi",
+    "exportName": "ChoraMap",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 多图层地图。声明格式见 multi-map.json。多层同时显示，支持字段和空间关联、编辑与保存。",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": false
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "*": {
+        "results": [
+          "panelRecordQuery"
+        ],
+        "required": false,
+        "runtimeParams": [
+          "size",
+          "filters",
+          "cursor"
+        ]
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": [
+        {
+          "name": "layers",
+          "type": "slot",
+          "description": "共享地图的多图层成员"
+        }
+      ]
+    }
+  },
+  {
+    "componentId": "chora:ChoraPointLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraPointLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 点图层。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraLineLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraLineLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 线图层。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraPolygonLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraPolygonLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 面图层。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraHeatmapLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraHeatmapLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 热力图层。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraClusterLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraClusterLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 点聚合图层。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraH3Layer",
+    "module": "chora/multi",
+    "exportName": "ChoraH3Layer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · H3六边形网格。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraQuadbinLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraQuadbinLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · Quadbin四边形网格。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraColumnLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraColumnLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 三维柱状图层。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraArcLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraArcLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 飞线图层。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraChoroplethLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraChoroplethLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 分区设色图层。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraVectorTileLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraVectorTileLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 矢量瓦片图层。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraRasterTileLayer",
+    "module": "chora/multi",
+    "exportName": "ChoraRasterTileLayer",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 栅格瓦片图层。所属地图、数据源、样式和交互见 multi-map.json",
+    "config": [
+      {
+        "name": "definition",
+        "type": "string",
+        "description": "chora-map-v1 JSON，见 multi-map.json",
+        "required": true
+      }
+    ],
+    "inputs": {},
+    "outputs": {},
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": false
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraLayerManager",
+    "module": "chora/multi",
+    "exportName": "ChoraLayerManager",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 图层管理",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraLayerStyleEditor",
+    "module": "chora/multi",
+    "exportName": "ChoraLayerStyleEditor",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 图层样式",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraInteractionEditor",
+    "module": "chora/multi",
+    "exportName": "ChoraInteractionEditor",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 交互配置",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraFilterControl",
+    "module": "chora/multi",
+    "exportName": "ChoraFilterControl",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 统一筛选",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraLinkEditor",
+    "module": "chora/multi",
+    "exportName": "ChoraLinkEditor",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 联动配置",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraMapControls",
+    "module": "chora/multi",
+    "exportName": "ChoraMapControls",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 地图控件",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraMapLegend",
+    "module": "chora/multi",
+    "exportName": "ChoraMapLegend",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 图例",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraTextControl",
+    "module": "chora/multi",
+    "exportName": "ChoraTextControl",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 文本搜索。nodes 数据节点",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraCategoryControl",
+    "module": "chora/multi",
+    "exportName": "ChoraCategoryControl",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 分类选择。nodes 数据节点",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraDateControl",
+    "module": "chora/multi",
+    "exportName": "ChoraDateControl",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 日期。nodes 数据节点",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraDateRangeControl",
+    "module": "chora/multi",
+    "exportName": "ChoraDateRangeControl",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 起止日期。nodes 数据节点",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraNumericControl",
+    "module": "chora/multi",
+    "exportName": "ChoraNumericControl",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 数值范围。nodes 数据节点",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraDockPanel",
+    "module": "chora/multi",
+    "exportName": "ChoraDockPanel",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 停靠面板。panels 布局面板",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraFloatingPanel",
+    "module": "chora/multi",
+    "exportName": "ChoraFloatingPanel",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 地图浮窗。panels 布局面板",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraControlBar",
+    "module": "chora/multi",
+    "exportName": "ChoraControlBar",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 横向控件栏。panels 布局面板",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraWidgetPanel",
+    "module": "chora/multi",
+    "exportName": "ChoraWidgetPanel",
+    "role": "presentation",
+    "group": "地图",
+    "meaning": "Chora · 图表网格。panels 布局面板",
+    "config": [],
+    "inputs": {},
+    "outputs": {},
+    "data": {},
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    }
+  }
+]

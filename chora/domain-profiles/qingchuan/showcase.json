@@ -1,0 +1,820 @@
+{
+  "domainId": "sample_qingchuan",
+  "version": 1,
+  "label": "晴川",
+  "sources": {
+    "zone": {
+      "type": "atlas_zone",
+      "fields": {
+        "id": "varchar",
+        "name": "varchar",
+        "geometry": "text",
+        "longitude": "double",
+        "latitude": "double",
+        "people": "int",
+        "orders": "int",
+        "services": "int"
+      },
+      "rows": 100
+    },
+    "demand": {
+      "type": "atlas_demand",
+      "fields": {
+        "id": "varchar",
+        "longitude": "double",
+        "latitude": "double",
+        "zone_id": "varchar",
+        "orders": "int",
+        "people": "int",
+        "nearest_m": "double",
+        "second_m": "double"
+      },
+      "rows": 20000
+    },
+    "store": {
+      "type": "atlas_store",
+      "fields": {
+        "id": "varchar",
+        "name": "varchar",
+        "longitude": "double",
+        "latitude": "double",
+        "zone_id": "varchar",
+        "category": "varchar",
+        "brand": "varchar",
+        "status": "varchar",
+        "rent": "int",
+        "visits": "int"
+      },
+      "rows": 2000
+    },
+    "facility": {
+      "type": "atlas_facility",
+      "fields": {
+        "id": "varchar",
+        "longitude": "double",
+        "latitude": "double",
+        "zone_id": "varchar",
+        "category": "varchar",
+        "status": "varchar",
+        "capacity": "int"
+      },
+      "rows": 1000
+    },
+    "road": {
+      "type": "atlas_road",
+      "fields": {
+        "id": "varchar",
+        "start_node": "varchar",
+        "end_node": "varchar",
+        "kind": "varchar",
+        "geometry": "text",
+        "meters": "double",
+        "morning_s": "int",
+        "day_s": "int",
+        "evening_s": "int",
+        "night_s": "int"
+      },
+      "rows": 5000
+    },
+    "vehicle": {
+      "type": "atlas_vehicle",
+      "fields": {
+        "id": "varchar",
+        "hub": "varchar",
+        "kind": "varchar",
+        "unload_s": "int",
+        "delay_s": "int",
+        "longitude": "double",
+        "latitude": "double"
+      },
+      "rows": 200
+    },
+    "track": {
+      "type": "atlas_track",
+      "fields": {
+        "id": "varchar",
+        "longitude": "double",
+        "latitude": "double",
+        "vehicle_id": "varchar",
+        "observed_at": "varchar",
+        "state": "varchar",
+        "frame": "int"
+      },
+      "rows": 100000
+    },
+    "device": {
+      "type": "atlas_device",
+      "fields": {
+        "id": "varchar",
+        "longitude": "double",
+        "latitude": "double",
+        "building": "varchar",
+        "kind": "varchar",
+        "status": "varchar",
+        "load_pct": "int"
+      },
+      "rows": 3000
+    },
+    "eventLog": {
+      "type": "atlas_inspection",
+      "fields": {
+        "id": "varchar",
+        "asset_id": "varchar",
+        "observed_at": "varchar",
+        "result": "varchar",
+        "minutes": "int"
+      },
+      "rows": 10000
+    },
+    "hub": {
+      "type": "atlas_hub",
+      "fields": {
+        "id": "varchar",
+        "name": "varchar",
+        "region": "varchar",
+        "longitude": "double",
+        "latitude": "double",
+        "throughput": "int"
+      },
+      "rows": 300
+    },
+    "flow": {
+      "type": "atlas_flow",
+      "fields": {
+        "id": "varchar",
+        "origin": "varchar",
+        "dest": "varchar",
+        "tons": "int",
+        "mode": "varchar",
+        "geometry": "text"
+      },
+      "rows": 5000
+    },
+    "monitor": {
+      "type": "atlas_monitor",
+      "fields": {
+        "id": "varchar",
+        "longitude": "double",
+        "latitude": "double",
+        "kind": "varchar"
+      },
+      "rows": 500
+    },
+    "air": {
+      "type": "atlas_air",
+      "fields": {
+        "id": "varchar",
+        "site_id": "varchar",
+        "observed_at": "varchar",
+        "pm25": "int",
+        "event": "varchar"
+      },
+      "rows": 360000
+    },
+    "power": {
+      "type": "atlas_power",
+      "fields": {
+        "id": "varchar",
+        "longitude": "double",
+        "latitude": "double",
+        "kind": "varchar",
+        "load_kw": "int",
+        "status": "varchar"
+      },
+      "rows": 2000
+    },
+    "line": {
+      "type": "atlas_line",
+      "fields": {
+        "id": "varchar",
+        "origin": "varchar",
+        "dest": "varchar",
+        "geometry": "text",
+        "kind": "varchar",
+        "length_m": "double"
+      },
+      "rows": 3000
+    },
+    "outline": {
+      "type": "atlas_outline",
+      "fields": {
+        "id": "varchar",
+        "name": "varchar",
+        "geometry": "text"
+      },
+      "rows": 1
+    }
+  },
+  "network": {
+    "start": "N0572",
+    "end": "N1878",
+    "stops": [
+      "N2173",
+      "N1749",
+      "N1111",
+      "N1142",
+      "N0444",
+      "N1930"
+    ],
+    "origin": "N1351"
+  },
+  "brand": "晴川",
+  "views": [
+    {
+      "title": "空间数据发现",
+      "scene": "公共服务",
+      "terms": [
+        "空间数据发现",
+        "空间数据导览",
+        "三层导览"
+      ]
+    },
+    {
+      "title": "多图层网点分布",
+      "scene": "商业服务",
+      "terms": [
+        "多图层网点",
+        "品牌布点",
+        "门店分布",
+        "网点分布",
+        "门店叠加"
+      ]
+    },
+    {
+      "title": "条件筛选与盲区清单",
+      "scene": "商业服务",
+      "terms": [
+        "盲区清单",
+        "未覆盖清单",
+        "未覆盖需求点"
+      ]
+    },
+    {
+      "title": "矩形圈选",
+      "scene": "园区运维",
+      "terms": [
+        "矩形圈选",
+        "框选设备"
+      ]
+    },
+    {
+      "title": "需求热力图",
+      "scene": "商业服务",
+      "terms": [
+        "需求热力",
+        "热力图",
+        "热点需求",
+        "订单热力",
+        "热力分布"
+      ]
+    },
+    {
+      "title": "H3 六边形聚合",
+      "scene": "商业服务",
+      "terms": [
+        "H3",
+        "六边形",
+        "六角网格"
+      ]
+    },
+    {
+      "title": "Quadbin 方格聚合",
+      "scene": "商业服务",
+      "terms": [
+        "Quadbin",
+        "方格聚合",
+        "方形网格"
+      ]
+    },
+    {
+      "title": "缩放聚类",
+      "scene": "商业服务",
+      "terms": [
+        "缩放聚类",
+        "门店聚类",
+        "网点聚类"
+      ]
+    },
+    {
+      "title": "三维需求柱",
+      "scene": "商业服务",
+      "terms": [
+        "三维需求柱",
+        "三维柱",
+        "立体柱",
+        "3D柱",
+        "三维网格",
+        "三维需求",
+        "3D需求柱",
+        "3D网格",
+        "3D六边形",
+        "三维六边形"
+      ]
+    },
+    {
+      "title": "分区排行联动",
+      "scene": "公共服务",
+      "terms": [
+        "分区排行",
+        "社区排行",
+        "设施排行"
+      ]
+    },
+    {
+      "title": "覆盖占比联动",
+      "scene": "商业服务",
+      "terms": [
+        "覆盖占比联动",
+        "需求覆盖率"
+      ]
+    },
+    {
+      "title": "租金区间筛选",
+      "scene": "商业服务",
+      "terms": [
+        "租金区间",
+        "租金筛选",
+        "月租筛选"
+      ]
+    },
+    {
+      "title": "名称搜索定位",
+      "scene": "商业服务",
+      "terms": [
+        "搜索定位",
+        "名称搜索"
+      ]
+    },
+    {
+      "title": "服务流向飞线",
+      "scene": "供应网络",
+      "terms": [
+        "飞线",
+        "货运流向",
+        "供应链",
+        "货运走廊",
+        "运输网络"
+      ]
+    },
+    {
+      "title": "双图独立切换",
+      "scene": "商业服务",
+      "terms": [
+        "双图独立切换",
+        "双图对比",
+        "双图比较",
+        "左右方案",
+        "双地图"
+      ]
+    },
+    {
+      "title": "预算约束选址",
+      "scene": "商业服务",
+      "terms": [
+        "预算约束",
+        "预算选址",
+        "选址方案",
+        "预算内",
+        "比较选址"
+      ]
+    },
+    {
+      "title": "球面测距",
+      "scene": "商业服务",
+      "terms": [
+        "球面测距",
+        "两店测距",
+        "两点距离"
+      ]
+    },
+    {
+      "title": "逐点最近邻",
+      "scene": "商业服务",
+      "terms": [
+        "逐点最近邻",
+        "逐店最近邻",
+        "每个候选",
+        "候选店最近"
+      ]
+    },
+    {
+      "title": "半径内查询",
+      "scene": "商业服务",
+      "terms": [
+        "半径内查询",
+        "单店半径",
+        "单店范围"
+      ]
+    },
+    {
+      "title": "服务缓冲区",
+      "scene": "商业服务",
+      "terms": [
+        "服务缓冲",
+        "服务圈",
+        "服务半径",
+        "多级覆盖",
+        "多档覆盖",
+        "重叠覆盖",
+        "重叠区",
+        "服务覆盖",
+        "覆盖分析",
+        "多档半径",
+        "服务范围",
+        "覆盖缺口"
+      ]
+    },
+    {
+      "title": "面积覆盖率",
+      "scene": "商业服务",
+      "terms": [
+        "面积覆盖",
+        "覆盖面积"
+      ]
+    },
+    {
+      "title": "剩余盲区提取",
+      "scene": "商业服务",
+      "terms": [
+        "盲区提取",
+        "盲区面积",
+        "剩余盲区"
+      ]
+    },
+    {
+      "title": "多边形测面",
+      "scene": "公共服务",
+      "terms": [
+        "多边形测面",
+        "社区测面",
+        "社区面积"
+      ]
+    },
+    {
+      "title": "面相交分析",
+      "scene": "公共服务",
+      "terms": [
+        "面相交",
+        "交集面积",
+        "服务区相交"
+      ]
+    },
+    {
+      "title": "相邻面合并",
+      "scene": "公共服务",
+      "terms": [
+        "相邻面合并",
+        "相邻社区合并",
+        "合并社区"
+      ]
+    },
+    {
+      "title": "点落区统计",
+      "scene": "公共服务",
+      "terms": [
+        "点落区",
+        "落区统计",
+        "设施归属"
+      ]
+    },
+    {
+      "title": "多边形范围查询",
+      "scene": "公共服务",
+      "terms": [
+        "多边形范围",
+        "社区范围查询"
+      ]
+    },
+    {
+      "title": "局部热点 Gi*",
+      "scene": "园区运维",
+      "terms": [
+        "局部热点",
+        "Gi*",
+        "负载热点"
+      ]
+    },
+    {
+      "title": "密度聚类 DBSCAN",
+      "scene": "公共服务",
+      "terms": [
+        "密度聚类",
+        "DBSCAN"
+      ]
+    },
+    {
+      "title": "贪心选址",
+      "scene": "商业服务",
+      "terms": [
+        "贪心选址",
+        "逐轮选址",
+        "逐步选址"
+      ]
+    },
+    {
+      "title": "路网线图层",
+      "scene": "城市路网",
+      "terms": [
+        "路网线图层",
+        "交通路网",
+        "分时路网",
+        "路网速度",
+        "路段速度"
+      ]
+    },
+    {
+      "title": "最快路径",
+      "scene": "城市路网",
+      "terms": [
+        "最快路径",
+        "最快路线",
+        "最短时间",
+        "最短距离",
+        "时间最短",
+        "距离最短",
+        "最短路径",
+        "路径对比",
+        "路径比较",
+        "路线对比",
+        "路线比较",
+        "路径优化",
+        "最省时",
+        "最短路",
+        "耗时最短"
+      ]
+    },
+    {
+      "title": "多点巡回优化",
+      "scene": "城市路网",
+      "terms": [
+        "巡回优化",
+        "多点巡回",
+        "巡回路线",
+        "多点路线",
+        "多点配送"
+      ]
+    },
+    {
+      "title": "等时可达路段",
+      "scene": "城市路网",
+      "terms": [
+        "等时可达",
+        "等时圈",
+        "可达路段",
+        "分钟可达",
+        "分钟内能到"
+      ]
+    },
+    {
+      "title": "日期筛选",
+      "scene": "环境监测",
+      "terms": [
+        "日期筛选",
+        "观测日期"
+      ]
+    },
+    {
+      "title": "时序趋势",
+      "scene": "环境监测",
+      "terms": [
+        "时序趋势",
+        "环境监测",
+        "空气质量",
+        "PM2.5",
+        "扬尘",
+        "监测趋势"
+      ]
+    },
+    {
+      "title": "轨迹回放",
+      "scene": "配送追踪",
+      "terms": [
+        "轨迹回放",
+        "配送轨迹",
+        "车辆轨迹",
+        "车队回放",
+        "多车回放",
+        "车辆回放",
+        "晨间车队",
+        "配送回放",
+        "轨迹播放",
+        "异常停留",
+        "车队轨迹"
+      ]
+    },
+    {
+      "title": "分区分级设色",
+      "scene": "公共服务",
+      "terms": [
+        "分级设色",
+        "社区设色",
+        "社区分布",
+        "分区设色",
+        "社区分级",
+        "公共服务分布"
+      ]
+    },
+    {
+      "title": "单对象聚焦",
+      "scene": "商业服务",
+      "terms": [
+        "单店聚焦",
+        "单对象聚焦"
+      ]
+    },
+    {
+      "title": "关联明细下钻",
+      "scene": "园区运维",
+      "terms": [
+        "关联明细",
+        "设备巡检",
+        "巡检下钻",
+        "巡检记录",
+        "园区运维"
+      ]
+    },
+    {
+      "title": "分类过滤",
+      "scene": "园区运维",
+      "terms": [
+        "分类过滤",
+        "状态筛选",
+        "状态过滤"
+      ]
+    },
+    {
+      "title": "设施改色对照",
+      "scene": "能源设施",
+      "terms": [
+        "改色对比",
+        "改图对照"
+      ]
+    },
+    {
+      "title": "直方图联动",
+      "scene": "商业服务",
+      "terms": [
+        "直方图",
+        "需求分段"
+      ]
+    },
+    {
+      "title": "散点图联动",
+      "scene": "商业服务",
+      "terms": [
+        "散点图",
+        "散点分析"
+      ]
+    },
+    {
+      "title": "多边形圈选",
+      "scene": "园区运维",
+      "terms": [
+        "多边形圈选",
+        "手绘圈选",
+        "自由圈选"
+      ]
+    },
+    {
+      "title": "按小时统计",
+      "scene": "环境监测",
+      "terms": [
+        "按小时统计",
+        "小时均值",
+        "小时监测",
+        "逐小时"
+      ]
+    },
+    {
+      "title": "单点最近邻",
+      "scene": "能源设施",
+      "terms": [
+        "单点最近邻",
+        "最近能源设施",
+        "最近邻"
+      ]
+    },
+    {
+      "title": "候选门店租金核对",
+      "scene": "商业服务",
+      "terms": [
+        "草稿效果",
+        "草稿示例"
+      ]
+    },
+    {
+      "title": "社区服务设施分布",
+      "scene": "公共服务",
+      "terms": [
+        "孪生应用示例",
+        "应用效果"
+      ]
+    },
+    {
+      "title": "四时段通行路线",
+      "scene": "城市路网",
+      "terms": [
+        "四时段路线",
+        "分时路线",
+        "分时路径"
+      ]
+    },
+    {
+      "title": "公共服务容量",
+      "scene": "公共服务",
+      "terms": [
+        "设施容量",
+        "社区服务容量",
+        "容量仪表盘"
+      ]
+    },
+    {
+      "title": "双图独立圈选",
+      "scene": "商业服务",
+      "terms": [
+        "双图独立圈选",
+        "双图圈选",
+        "左右圈选"
+      ]
+    },
+    {
+      "title": "比较指标联动",
+      "scene": "园区运维",
+      "terms": [
+        "比较指标",
+        "圈选前后"
+      ]
+    },
+    {
+      "title": "筛选与分区统计",
+      "scene": "商业服务",
+      "terms": [
+        "多步分析",
+        "多步空间",
+        "筛选后落区"
+      ]
+    },
+    {
+      "title": "坐标转换",
+      "scene": "能源设施",
+      "terms": [
+        "坐标转换",
+        "投影转换",
+        "EPSG:3857"
+      ]
+    },
+    {
+      "title": "点集凹包",
+      "scene": "商业服务",
+      "terms": [
+        "点集凹包",
+        "凹包"
+      ]
+    },
+    {
+      "title": "几何简化",
+      "scene": "商业服务",
+      "terms": [
+        "几何简化",
+        "边界简化"
+      ]
+    },
+    {
+      "title": "区域网格填充",
+      "scene": "商业服务",
+      "terms": [
+        "网格填充",
+        "区域填充",
+        "H3填充"
+      ]
+    },
+    {
+      "title": "分类对比",
+      "scene": "商业服务",
+      "terms": [
+        "分类对比",
+        "各区单量"
+      ]
+    },
+    {
+      "title": "占比对比",
+      "scene": "商业服务",
+      "terms": [
+        "占比对比",
+        "各区占比"
+      ]
+    }
+  ],
+  "assets": {
+    "label": "设备",
+    "history": "巡检",
+    "group": "厂区",
+    "states": [
+      "在线",
+      "告警",
+      "检修",
+      "离线"
+    ],
+    "attention": "告警"
+  }
+}

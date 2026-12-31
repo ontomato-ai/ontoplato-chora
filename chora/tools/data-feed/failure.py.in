@@ -1,0 +1,45 @@
+# Keep the stage even in runners which retain only an exception class.
+class FeedReadTimeout(RuntimeError):
+    pass
+
+
+class FeedConnectTimeout(RuntimeError):
+    pass
+
+
+class FeedTransport(RuntimeError):
+    pass
+
+
+class FeedRateLimit(RuntimeError):
+    pass
+
+
+class FeedHTTP(RuntimeError):
+    pass
+
+
+class FeedTLS(RuntimeError):
+    pass
+
+
+class FeedBudget(RuntimeError):
+    pass
+
+
+class FeedPayload(RuntimeError):
+    pass
+
+
+def feed_failure(events: list[str], elapsed: float) -> RuntimeError:
+    reasons = [event.partition(":")[2] for event in events]
+    last = reasons[-1]
+    kind: type[RuntimeError] = {
+        "ReadTimeout": FeedReadTimeout, "ConnectTimeout": FeedConnectTimeout,
+        "HTTP 429": FeedRateLimit, "budget": FeedBudget, "TLS": FeedTLS,
+        "payload": FeedPayload,
+    }.get(last, FeedHTTP if last.startswith("HTTP ") else FeedTransport)
+    count = len(reasons) - int(last == "budget-before")
+    if last == "budget-before":
+        kind = FeedBudget
+    return kind(f"feed/v1 {kind.__name__} attempts={count} elapsedMs={int(elapsed * 1000)}")

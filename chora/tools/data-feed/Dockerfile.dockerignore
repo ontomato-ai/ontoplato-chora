@@ -1,0 +1,10 @@
+**
+!tools/
+!tools/data-feed/
+!tools/data-feed/store.mjs
+!tools/data-feed/run.mjs
+!examples/
+!examples/ais/
+!examples/ais/ais.mjs
+!examples/ais/archive.mjs
+!examples/ais/feed.mjs

@@ -1,0 +1,992 @@
+[
+  {
+    "componentId": "chora:CategoryShare",
+    "module": "chora/metrics",
+    "exportName": "CategoryShare",
+    "role": "presentation",
+    "meaning": "分类占比饼图。可按上游时段展示各设备或分类的计数占比；选中扇区发布原始分类编号。",
+    "effects": "选择时向共享面板状态输出 selection（维度原值，清除时为 null）。其他组件可以将类型相同的输入绑定到这个状态；selectedKey 用于只读观察。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "不重复的分类文本的指标列键"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "非负有限数值的指标列键，按数据源预先汇总"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": false,
+        "description": "时段分布联动时绑定完整时段键。每行是该时段该分类的可加计数，按选中时段汇总；dimension 使用稳定分类编号，供其他视图筛选。"
+      }
+    ],
+    "readOnlyOutputs": {
+      "selectedKey": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [
+        {
+          "name": "select",
+          "type": "string | null",
+          "description": "选中维度原值，清除时为 null"
+        }
+      ],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "inputs": {
+      "selectedPeriod": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedCategory": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    }
+  },
+  {
+    "componentId": "chora:TimeDistribution",
+    "module": "chora/metrics",
+    "exportName": "TimeDistribution",
+    "role": "presentation",
+    "meaning": "时间序列柱图。用于查看指标随时间的变化，每个时段一行，无需坐标。",
+    "effects": "选择时向共享面板状态输出 selection（维度原值，清除时为 null）。其他组件可以将类型相同的输入绑定到这个状态；selectedKey 用于只读观察。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "不重复的 ISO 日期或带时区时间文本的指标列键"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "非负有限数值的指标列键，按数据源预先汇总"
+      }
+    ],
+    "readOnlyOutputs": {
+      "selectedKey": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [
+        {
+          "name": "select",
+          "type": "string | null",
+          "description": "选中维度原值，清除时为 null"
+        }
+      ],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    }
+  },
+  {
+    "componentId": "chora:DevicePoints",
+    "module": "chora/points",
+    "exportName": "DevicePoints",
+    "role": "presentation",
+    "meaning": "地图点图层。按设备编号绘制本体指标中的 WGS84 位置。可用时间图选中的原始时段键筛选，只显示该时段有记录的设备。 支持对象悬停、点击高亮、地图信息卡与右侧面板。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {
+      "selectedPeriod": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedDevice": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "config": [
+      {
+        "name": "device",
+        "type": "string",
+        "required": true,
+        "description": "设备编号列"
+      },
+      {
+        "name": "longitude",
+        "type": "string",
+        "required": true,
+        "description": "经度列（度）"
+      },
+      {
+        "name": "latitude",
+        "type": "string",
+        "required": true,
+        "description": "纬度列（度）"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": false,
+        "description": "与时间分布组件 selectedKey 相同粒度、格式的时段列，联动时需要"
+      },
+      {
+        "name": "infoTitle",
+        "type": "string",
+        "required": false,
+        "description": "信息卡标题列，默认对象编号"
+      },
+      {
+        "name": "infoFields",
+        "type": "string",
+        "required": false,
+        "description": "展示属性 JSON 数组字符串。列键或 {\"field\":\"value\",\"label\":\"流量\",\"format\":\"number\"}，格式 text、number、percent"
+      },
+      {
+        "name": "infoTheme",
+        "type": "string",
+        "required": false,
+        "description": "信息卡主题 light 或 dark"
+      },
+      {
+        "name": "infoMode",
+        "type": "string",
+        "required": false,
+        "description": "点击显示形式 popup 或 panel"
+      },
+      {
+        "name": "infoHover",
+        "type": "string",
+        "required": false,
+        "description": "悬停提示 on 或 off"
+      }
+    ],
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    },
+    "effects": "可同时接收 selectedPeriod（完整时段键）与 selectedDevice（分类图选中的设备编号）。取交集后按设备去重。"
+  },
+  {
+    "componentId": "chora:FlowArcs",
+    "module": "chora/flows",
+    "exportName": "FlowArcs",
+    "role": "presentation",
+    "meaning": "动态流向飞线。每条线路一行，线路主键连接分类图的维度，起终点使用 WGS84 经纬度。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {
+      "selectedRoute": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "ports": {
+      "props": [],
+      "slots": [],
+      "events": [
+        {
+          "name": "select",
+          "type": "string | null",
+          "description": "选择或清除线路"
+        }
+      ]
+    },
+    "config": [
+      {
+        "name": "route",
+        "type": "string",
+        "required": true,
+        "description": "唯一线路主键"
+      },
+      {
+        "name": "sourceLongitude",
+        "type": "string",
+        "required": true,
+        "description": "起点经度"
+      },
+      {
+        "name": "sourceLatitude",
+        "type": "string",
+        "required": true,
+        "description": "起点纬度"
+      },
+      {
+        "name": "targetLongitude",
+        "type": "string",
+        "required": true,
+        "description": "终点经度"
+      },
+      {
+        "name": "targetLatitude",
+        "type": "string",
+        "required": true,
+        "description": "终点纬度"
+      }
+    ]
+  },
+  {
+    "componentId": "chora:CategoryList",
+    "module": "chora/metrics",
+    "exportName": "CategoryList",
+    "role": "presentation",
+    "meaning": "独立分类列表，点击分类输出稳定分类键。",
+    "effects": "选择时向共享面板状态输出 selection（维度原值，清除时为 null）。其他组件可以将类型相同的输入绑定到这个状态；selectedKey 用于只读观察。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "不重复的分类文本的指标列键"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "非负有限数值的指标列键，按数据源预先汇总"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": false,
+        "description": "时段分布联动时绑定完整时段键。每行是该时段该分类的可加计数，按选中时段汇总；dimension 使用稳定分类编号，供其他视图筛选。"
+      }
+    ],
+    "readOnlyOutputs": {
+      "selectedKey": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [
+        {
+          "name": "select",
+          "type": "string | null",
+          "description": "选中维度原值，清除时为 null"
+        }
+      ],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "inputs": {
+      "selectedPeriod": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedCategory": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    }
+  },
+  {
+    "componentId": "chora:PieChart",
+    "module": "chora/metrics",
+    "exportName": "PieChart",
+    "role": "presentation",
+    "meaning": "独立饼图，点击扇区输出分类键。",
+    "effects": "选择时向共享面板状态输出 selection（维度原值，清除时为 null）。其他组件可以将类型相同的输入绑定到这个状态；selectedKey 用于只读观察。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "config": [
+      {
+        "name": "dimension",
+        "type": "string",
+        "required": true,
+        "description": "不重复的分类文本的指标列键"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "非负有限数值的指标列键，按数据源预先汇总"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": false,
+        "description": "时段分布联动时绑定完整时段键。每行是该时段该分类的可加计数，按选中时段汇总；dimension 使用稳定分类编号，供其他视图筛选。"
+      }
+    ],
+    "readOnlyOutputs": {
+      "selectedKey": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [
+        {
+          "name": "select",
+          "type": "string | null",
+          "description": "选中维度原值，清除时为 null"
+        }
+      ],
+      "slots": []
+    },
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "inputs": {
+      "selectedPeriod": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedCategory": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    }
+  },
+  {
+    "componentId": "chora:Formula",
+    "module": "chora/widgets",
+    "exportName": "Formula",
+    "role": "presentation",
+    "meaning": "按筛选后指标行展示单值聚合。",
+    "config": [
+      {
+        "name": "measure",
+        "type": "string",
+        "required": false,
+        "description": "数值列；COUNT 可省略"
+      },
+      {
+        "name": "operation",
+        "type": "string",
+        "required": false,
+        "description": "SUM、AVG、MIN、MAX 或 COUNT，默认 SUM"
+      },
+      {
+        "name": "category",
+        "type": "string",
+        "required": false,
+        "description": "分类字段"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": false,
+        "description": "与时间图相同的时段键字段"
+      }
+    ],
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {
+      "minimum": {
+        "kind": "scalar",
+        "type": "number"
+      },
+      "maximum": {
+        "kind": "scalar",
+        "type": "number"
+      },
+      "selectedBin": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedCategory": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedPeriod": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "outputs": {},
+    "ports": {
+      "props": [],
+      "slots": [],
+      "events": []
+    }
+  },
+  {
+    "componentId": "chora:DataTable",
+    "module": "chora/widgets",
+    "exportName": "DataTable",
+    "role": "presentation",
+    "meaning": "通用分页表；按配置列和顺序展示筛选后的记录。",
+    "config": [
+      {
+        "name": "displayColumns",
+        "type": "string",
+        "required": false,
+        "description": "展示列键 JSON 数组字符串，可省略以显示全部列"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": false,
+        "description": "与数值范围或直方图联动的数值列"
+      },
+      {
+        "name": "category",
+        "type": "string",
+        "required": false,
+        "description": "分类字段"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": false,
+        "description": "与时间图相同的时段键字段"
+      }
+    ],
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {
+      "minimum": {
+        "kind": "scalar",
+        "type": "number"
+      },
+      "maximum": {
+        "kind": "scalar",
+        "type": "number"
+      },
+      "selectedBin": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedCategory": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedPeriod": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "outputs": {},
+    "ports": {
+      "props": [],
+      "slots": [],
+      "events": []
+    }
+  },
+  {
+    "componentId": "chora:Histogram",
+    "module": "chora/widgets",
+    "exportName": "Histogram",
+    "role": "presentation",
+    "meaning": "等宽直方图，输出区间；最后一桶含最大值。",
+    "config": [
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "数值列"
+      },
+      {
+        "name": "bins",
+        "type": "string",
+        "required": false,
+        "description": "分桶数，1 到 100，默认 10"
+      }
+    ],
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {},
+    "outputs": {
+      "selection": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "ports": {
+      "props": [],
+      "slots": [],
+      "events": []
+    }
+  },
+  {
+    "componentId": "chora:NumericRange",
+    "module": "chora/widgets",
+    "exportName": "NumericRange",
+    "role": "presentation",
+    "meaning": "数值范围输入；两个端口分别输出含端点的下限及上限，清除为 null。",
+    "config": [
+      {
+        "name": "measure",
+        "type": "string",
+        "required": true,
+        "description": "数值列"
+      }
+    ],
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {},
+    "outputs": {
+      "minimum": {
+        "kind": "scalar",
+        "type": "number"
+      },
+      "maximum": {
+        "kind": "scalar",
+        "type": "number"
+      }
+    },
+    "ports": {
+      "props": [],
+      "slots": [],
+      "events": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraFeatureSelection",
+    "module": "chora/map-widgets",
+    "exportName": "ChoraFeatureSelection",
+    "role": "presentation",
+    "meaning": "官方 FeatureSelectionWidgetUI。地图成员，矩形或多边形圈选输出 geometry 与 selection（主键 JSON 数组；空选 []，清除为 null）。 支持 points、heat、grid、hex、column、arcs、regions。picked 输出点选主键 JSON 数组，接分类图 selectedCategories。 支持对象悬停、点击高亮、地图信息卡与右侧面板。 activeId 输出点选对象的单个主键，连接 ChoraInfoCard.selectedDevice。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {
+      "selectedPeriod": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedDevice": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedCategories": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedTimes": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "mapKind": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "palette": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "background": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "effects": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "camera": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "config": [
+      {
+        "name": "device",
+        "type": "string",
+        "required": true,
+        "description": "设备编号列"
+      },
+      {
+        "name": "longitude",
+        "type": "string",
+        "required": true,
+        "description": "经度列（度）"
+      },
+      {
+        "name": "latitude",
+        "type": "string",
+        "required": true,
+        "description": "纬度列（度）"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": false,
+        "description": "与时间分布组件 selectedKey 相同粒度、格式的时段列，联动时需要"
+      },
+      {
+        "name": "targetLongitude",
+        "type": "string",
+        "required": false,
+        "description": "飞线终点经度列"
+      },
+      {
+        "name": "targetLatitude",
+        "type": "string",
+        "required": false,
+        "description": "飞线终点纬度列"
+      },
+      {
+        "name": "measure",
+        "type": "string",
+        "required": false,
+        "description": "三维柱高非负指标列，未绑定按每对象一单位"
+      },
+      {
+        "name": "boundaries",
+        "type": "string",
+        "required": false,
+        "description": "区域边界 GeoJSON FeatureCollection 文本列，全表一份"
+      },
+      {
+        "name": "infoTitle",
+        "type": "string",
+        "required": false,
+        "description": "信息卡标题列，默认对象编号"
+      },
+      {
+        "name": "infoFields",
+        "type": "string",
+        "required": false,
+        "description": "展示属性 JSON 数组字符串。列键或 {\"field\":\"value\",\"label\":\"流量\",\"format\":\"number\"}，格式 text、number、percent"
+      },
+      {
+        "name": "infoTheme",
+        "type": "string",
+        "required": false,
+        "description": "信息卡主题 light 或 dark"
+      },
+      {
+        "name": "infoMode",
+        "type": "string",
+        "required": false,
+        "description": "点击显示形式 popup 或 panel"
+      },
+      {
+        "name": "infoHover",
+        "type": "string",
+        "required": false,
+        "description": "悬停提示 on 或 off"
+      },
+      {
+        "name": "replayTime",
+        "type": "string",
+        "required": false,
+        "description": "回放用 ISO 时间列"
+      }
+    ],
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    },
+    "outputs": {
+      "geometry": {
+        "type": "string",
+        "kind": "scalar"
+      },
+      "selection": {
+        "type": "string",
+        "kind": "scalar"
+      },
+      "picked": {
+        "type": "string",
+        "kind": "scalar"
+      },
+      "activeId": {
+        "type": "string",
+        "kind": "scalar"
+      }
+    }
+  },
+  {
+    "componentId": "chora:ChoraLegend",
+    "module": "chora/map-widgets",
+    "exportName": "ChoraLegend",
+    "role": "presentation",
+    "meaning": "官方 LegendWidgetUI。可单独放置的颜色图例，绑定标签与颜色列。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {},
+    "config": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true,
+        "description": "标签列"
+      },
+      {
+        "name": "color",
+        "type": "string",
+        "required": true,
+        "description": "六位十六进制颜色列"
+      }
+    ],
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    },
+    "outputs": {}
+  },
+  {
+    "componentId": "chora:ChoraStyleControl",
+    "module": "chora/official",
+    "exportName": "ChoraStyleControl",
+    "role": "presentation",
+    "meaning": "OntoPlato 显示样式控制器。输出图表类型、CARTOColors 色板、地图图层和离线底图配色。",
+    "inputs": {
+      "deckState": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "data": {},
+    "config": [],
+    "outputs": {
+      "chartKind": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "palette": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "mapKind": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "background": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "effects": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "camera": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:ChoraTileMap",
+    "module": "chora/tiles",
+    "exportName": "ChoraTileMap",
+    "role": "presentation",
+    "meaning": "同源动态矢量瓦片，视野空间查询和服务端聚合",
+    "inputs": {
+      "palette": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "outputs": {},
+    "data": {},
+    "config": [
+      {
+        "name": "source",
+        "type": "string",
+        "required": true,
+        "description": "同源已授权瓦片源标识"
+      }
+    ],
+    "ports": {
+      "events": [],
+      "props": [],
+      "slots": []
+    }
+  },
+  {
+    "componentId": "chora:InspectionReports",
+    "module": "chora/reports",
+    "exportName": "InspectionReports",
+    "role": "presentation",
+    "meaning": "【业务组件 · 巡检】逐条巡检上报明细表。每条上报一行，接受时段、设备双筛选；可从上报的真实关联对象编号打开本体检修工单。",
+    "data": {
+      "metric": {
+        "results": [
+          "platform:MetricView/Output"
+        ],
+        "required": true
+      }
+    },
+    "inputs": {
+      "selectedPeriod": {
+        "kind": "scalar",
+        "type": "string"
+      },
+      "selectedDevice": {
+        "kind": "scalar",
+        "type": "string"
+      }
+    },
+    "ports": {
+      "props": [],
+      "events": [],
+      "slots": []
+    },
+    "config": [
+      {
+        "name": "report",
+        "type": "string",
+        "required": true,
+        "description": "上报唯一编号列，禁止使用聚合记录"
+      },
+      {
+        "name": "time",
+        "type": "string",
+        "required": true,
+        "description": "上报时间原值或本地时间列"
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": true,
+        "description": "完整且带时区的时段键列"
+      },
+      {
+        "name": "device",
+        "type": "string",
+        "required": true,
+        "description": "稳定设备编号列"
+      },
+      {
+        "name": "note",
+        "type": "string",
+        "required": false,
+        "description": "上报说明列"
+      },
+      {
+        "name": "order",
+        "type": "string",
+        "required": false,
+        "description": "该上报关联的检修工单对象主键列，缺失保留 null"
+      },
+      {
+        "name": "orderType",
+        "type": "string",
+        "required": false,
+        "description": "关联工单的本体类型 API 名列，来自授权查询的 Schema，同一类型可为常量列"
+      }
+    ],
+    "choraMapV1": {
+      "section": "nodes",
+      "kind": "InspectionReports",
+      "requiredConfig": [
+        "report",
+        "time",
+        "device"
+      ]
+    }
+  }
+]

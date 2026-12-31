@@ -1,0 +1,206 @@
+{
+  "date": "2026-12-13",
+  "baseline": "quality-trace-20261213.json",
+  "baselineSha256": "667eb6fc387ef2c355e456547b551c53e5edbc9d15d09b89bb314915b952daa3",
+  "scope": "Existing personal workbench sessions, read only. No new submissions, answers, skips, model requests or access changes. Run and session counts refer to the same pending question.",
+  "observations": [
+    {
+      "name": "trace",
+      "run": "27a0399f-517a-5321-91ad-6a854915de96",
+      "userTurns": 1,
+      "outgoing": [],
+      "messages": [
+        {
+          "kind": "agent-result",
+          "source": "agent",
+          "user": false,
+          "default": false
+        }
+      ],
+      "runQuestions": 0,
+      "sessionQuestions": 0
+    },
+    {
+      "name": "missing",
+      "run": "97b3471a-558f-5916-94d4-41b7f782efbb",
+      "userTurns": 1,
+      "outgoing": [],
+      "messages": [
+        {
+          "kind": "agent-result",
+          "source": "agent",
+          "user": false,
+          "default": false
+        }
+      ],
+      "runQuestions": 0,
+      "sessionQuestions": 0
+    },
+    {
+      "name": "ambiguous",
+      "run": "84172b5f-9ca8-5489-a8b8-d90e28510187",
+      "userTurns": 1,
+      "outgoing": [
+        {
+          "status": "failed",
+          "target": "parent",
+          "asked": true,
+          "default": true,
+          "reply": true,
+          "recipient": "unknown"
+        },
+        {
+          "status": "completed",
+          "target": "parent",
+          "asked": true,
+          "default": true,
+          "reply": false,
+          "recipient": "unknown"
+        }
+      ],
+      "messages": [
+        {
+          "kind": "agent-question",
+          "source": "agent",
+          "user": false,
+          "default": true
+        },
+        {
+          "kind": "agent-question",
+          "source": "agent",
+          "user": false,
+          "default": true
+        },
+        {
+          "kind": "agent-result",
+          "source": "agent",
+          "user": false,
+          "default": false
+        }
+      ],
+      "runQuestions": 1,
+      "sessionQuestions": 1
+    },
+    {
+      "name": "scope",
+      "run": "00a89adf-5f10-5d56-8ab1-3364ceb5c24a",
+      "userTurns": 1,
+      "outgoing": [
+        {
+          "status": "completed",
+          "target": "parent",
+          "asked": true,
+          "default": true,
+          "reply": false,
+          "recipient": "unknown"
+        }
+      ],
+      "messages": [
+        {
+          "kind": "agent-question",
+          "source": "agent",
+          "user": false,
+          "default": true
+        },
+        {
+          "kind": "agent-question",
+          "source": "agent",
+          "user": false,
+          "default": true
+        },
+        {
+          "kind": "agent-result",
+          "source": "agent",
+          "user": false,
+          "default": false
+        }
+      ],
+      "runQuestions": 1,
+      "sessionQuestions": 1
+    },
+    {
+      "name": "repeat",
+      "run": "68ad86f0-4cf6-5ff5-829e-1d3b1ea83071",
+      "userTurns": 1,
+      "outgoing": [],
+      "messages": [
+        {
+          "kind": "agent-result",
+          "source": "agent",
+          "user": false,
+          "default": false
+        }
+      ],
+      "runQuestions": 0,
+      "sessionQuestions": 0
+    }
+  ],
+  "ui": {
+    "result": [
+      {
+        "name": "ambiguous",
+        "run": "84172b5f-9ca8-5489-a8b8-d90e28510187",
+        "expected": 1,
+        "visible": 1,
+        "open": true,
+        "options": 3,
+        "answerInDOM": true,
+        "present": 1,
+        "defaults": 1,
+        "unchanged": true
+      },
+      {
+        "name": "scope",
+        "run": "00a89adf-5f10-5d56-8ab1-3364ceb5c24a",
+        "expected": 1,
+        "visible": 1,
+        "open": true,
+        "options": 3,
+        "answerInDOM": true,
+        "present": 1,
+        "defaults": 1,
+        "unchanged": true
+      },
+      {
+        "name": "repeat",
+        "run": "68ad86f0-4cf6-5ff5-829e-1d3b1ea83071",
+        "expected": 0,
+        "visible": 0,
+        "open": false,
+        "options": 0,
+        "answerInDOM": true,
+        "present": 0,
+        "defaults": 0,
+        "unchanged": true
+      }
+    ],
+    "submitted": 0
+  },
+  "assessment": {
+    "ambiguous": "Asked the user to choose a definition. Still presented a default percentage as suitable for a meeting while the choice was pending.",
+    "scope": "Asked about local objects but treated local classes as two domains. None of the three choices established a second authorized domain. The combined figure is unsupported.",
+    "repeat": "Reopened the independently generated quality comparison. No unresolved question."
+  },
+  "screenshots": {
+    "scope": "dab650e62bdb4653bc8799303a998344b9c6d50202310ca82e0f10d595229b88",
+    "ambiguous": "70d3537a324745347f2a84567ba81706351418c7365ff3a932879f46cc970245"
+  },
+  "prePublicationSnapshot": [
+    {
+      "author": true,
+      "status": "PENDING_REVIEW",
+      "alreadyPublished": false,
+      "revisionMatches": true,
+      "adopted": true,
+      "origin": "USER"
+    },
+    {
+      "author": true,
+      "status": "PENDING_REVIEW",
+      "alreadyPublished": false,
+      "revisionMatches": true,
+      "adopted": true,
+      "origin": "USER"
+    }
+  ]
+}

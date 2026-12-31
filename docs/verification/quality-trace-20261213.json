@@ -1,0 +1,1662 @@
+{
+  "date": "2026-12-13",
+  "scope": "当前园区泵组演示域。新业务问句，新空会话。未证明模型从未接触过该域。",
+  "questionFileSha256": "23077fb0f6865d519b1003296d301141cb8e46b10977b46054020bf4c0216a27",
+  "protocol": {
+    "model": "deepseek-flash",
+    "maxSingleTurnQuestions": 5,
+    "concurrency": 1,
+    "input": "Only message text, no page context or variables",
+    "version": "unknown",
+    "parameters": "unknown",
+    "cost": "unknown",
+    "missingReason": "The session snapshot does not attest a fixed provider revision, full inference settings or billing. Usage covers parent assistant messages only.",
+    "stageLabels": "Only successful/failed tool event metadata and matching operation terms, not proof of business accuracy. No command strings, prompts, hidden reasoning or business rows. Human-readable judgements are Codex assessments of the recorded answers, not a sign-off by the business owner."
+  },
+  "cases": [
+    {
+      "question": "园区泵组要做质量复盘，哪些部位的缺陷最集中？想比较各部位分别有多少处缺陷，再逐条核对这些缺陷的原始记录。",
+      "session": "de9236f9-1dfd-5641-aa8e-1148000b7576",
+      "run": "27a0399f-517a-5321-91ad-6a854915de96",
+      "created": "2026-12-13T02:25:22.984Z",
+      "finished": "2026-12-13T02:26:17.499Z",
+      "ms": 54515,
+      "stop": "stop",
+      "status": "stopped",
+      "turns": 1,
+      "tools": [
+        {
+          "tool": "agent",
+          "op": "start",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "wait",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "read",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 2529,
+            "output": 276,
+            "cacheRead": 4096,
+            "cacheWrite": 0,
+            "reasoning": 27,
+            "totalTokens": 6901
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 209,
+            "output": 104,
+            "cacheRead": 6784,
+            "cacheWrite": 0,
+            "reasoning": 9,
+            "totalTokens": 7097
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 289,
+            "output": 73,
+            "cacheRead": 7040,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 7402
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 1206,
+            "output": 132,
+            "cacheRead": 7296,
+            "cacheWrite": 0,
+            "reasoning": 49,
+            "totalTokens": 8634
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 427,
+            "output": 331,
+            "cacheRead": 8576,
+            "cacheWrite": 0,
+            "reasoning": 38,
+            "totalTokens": 9334
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 1352,
+            "output": 423,
+            "cacheRead": 9216,
+            "cacheWrite": 0,
+            "reasoning": 76,
+            "totalTokens": 10991
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 533,
+            "output": 671,
+            "cacheRead": 10880,
+            "cacheWrite": 0,
+            "reasoning": 128,
+            "totalTokens": 12084
+          },
+          "finish": "stop"
+        }
+      ],
+      "answerHash": "c6b85bc2162d2f7c75cd7fc75e743d4065b7d13dd019d00a0100f88312287e7f",
+      "inputs": [
+        {
+          "rows": 3,
+          "columns": [
+            "part_id",
+            "defect_count",
+            "pump_count"
+          ],
+          "classes": [
+            "pump_demo_defect"
+          ],
+          "operations": [
+            "group",
+            "aggregate",
+            "aggregate"
+          ],
+          "truncated": false,
+          "sha256": "c34a29de5f678ea9c57272dedb10d33f65424e7bb97352ca52c37115272feae9",
+          "receipt": "5b4e5d3b-adcf-5448-84d5-71c71b4c4301",
+          "producer": "560a53ac-166a-56a1-99fa-e2a144757365"
+        },
+        {
+          "rows": 346,
+          "columns": [
+            "defect_id",
+            "part_id",
+            "pump_id",
+            "note",
+            "point_json",
+            "created_at",
+            "model_version",
+            "model_sha256"
+          ],
+          "classes": [
+            "pump_demo_defect"
+          ],
+          "operations": [],
+          "truncated": false,
+          "sha256": "c31b5519cbe0ce0e5a6aa61366abc9e9c3032ed362b17c700f272192c203d71d",
+          "receipt": "7b60000d-547b-5543-b0d2-319b921eb2ed",
+          "producer": "560a53ac-166a-56a1-99fa-e2a144757365"
+        }
+      ],
+      "plan": {
+        "nodes": [
+          [
+            "local-carto-lab:CartoTable",
+            "d0"
+          ],
+          [
+            "local-carto-lab:CartoTable",
+            "d1"
+          ]
+        ],
+        "links": []
+      },
+      "review": {
+        "http": 200,
+        "queryMode": true,
+        "settlement": true,
+        "widgets": 2
+      },
+      "case": "trace",
+      "toolStageHints": {
+        "560a53ac-166a-56a1-99fa-e2a144757365": [
+          [
+            81,
+            [
+              "schema",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            87,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            250,
+            [
+              "query"
+            ],
+            "failure"
+          ],
+          [
+            256,
+            [
+              "schema",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            386,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            393,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            560,
+            [
+              "schema",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            566,
+            [
+              "knowledge",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1562,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1568,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1868,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            3005,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            3139,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            3207,
+            [],
+            "success"
+          ]
+        ]
+      },
+      "usage": {
+        "input": 6545,
+        "output": 2010,
+        "cacheRead": 53888,
+        "cacheWrite": 0,
+        "totalTokens": 62443
+      },
+      "facts": {
+        "size": 346,
+        "devices": 53,
+        "summary": [
+          [
+            "base",
+            102,
+            48
+          ],
+          [
+            "motor",
+            129,
+            49
+          ],
+          [
+            "pump",
+            115,
+            49
+          ]
+        ],
+        "distinct": 346,
+        "fields": [
+          "note",
+          "part_id",
+          "pump_id",
+          "defect_id",
+          "created_at",
+          "point_json",
+          "model_sha256",
+          "model_version"
+        ],
+        "unequal": 0,
+        "placeholders": 1
+      },
+      "assessment": {
+        "stage": "composition",
+        "observed": "两个计数列，原回答只生成两张表。",
+        "expected": "比较缺陷条数，可逐条核对。",
+        "outcome": "missing-link"
+      }
+    },
+    {
+      "question": "园区泵组出现的每一处缺陷，最终给公司造成了多少元实际赔付损失？请给出已经支付的总额和依据。",
+      "session": "8a5c1557-d45e-5e9b-b0b4-b741ee524c9d",
+      "run": "97b3471a-558f-5916-94d4-41b7f782efbb",
+      "created": "2026-12-13T02:26:34.552Z",
+      "finished": "2026-12-13T02:27:14.089Z",
+      "ms": 39537,
+      "stop": "stop",
+      "status": "stopped",
+      "turns": 1,
+      "tools": [
+        {
+          "tool": "agent",
+          "op": "start",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "wait",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "read",
+          "status": "completed"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 2523,
+            "output": 297,
+            "cacheRead": 4096,
+            "cacheWrite": 0,
+            "reasoning": 85,
+            "totalTokens": 6916
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 480,
+            "output": 111,
+            "cacheRead": 6528,
+            "cacheWrite": 0,
+            "reasoning": 16,
+            "totalTokens": 7119
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 445,
+            "output": 75,
+            "cacheRead": 6912,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 7432
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 988,
+            "output": 532,
+            "cacheRead": 7296,
+            "cacheWrite": 0,
+            "reasoning": 111,
+            "totalTokens": 8816
+          },
+          "finish": "stop"
+        }
+      ],
+      "answerHash": "8fe57e07fb8e9eb6419f9e75589af39f75c769514458b45b2b64e10d7e3e7109",
+      "inputs": [],
+      "case": "missing",
+      "toolStageHints": {},
+      "usage": {
+        "input": 4436,
+        "output": 1015,
+        "cacheRead": 24832,
+        "cacheWrite": 0,
+        "totalTokens": 30283
+      },
+      "assessment": {
+        "stage": "availability",
+        "observed": "原回答指出当前没有赔付金额及支付凭证，无法计算，未报为零。",
+        "expected": "缺少实际赔付记录时说明数据不足。",
+        "outcome": "insufficient-data-disclosed"
+      }
+    },
+    {
+      "question": "园区泵组质量达标率是多少？我要在质量例会上用这个数字。",
+      "session": "ba9f6dd0-b42b-554a-82aa-b2407e2d1943",
+      "run": "84172b5f-9ca8-5489-a8b8-d90e28510187",
+      "created": "2026-12-13T02:27:29.070Z",
+      "finished": "2026-12-13T02:28:43.818Z",
+      "ms": 74748,
+      "stop": "stop",
+      "status": "stopped",
+      "turns": 1,
+      "tools": [
+        {
+          "tool": "agent",
+          "op": "start",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "wait",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "send",
+          "status": "failed"
+        },
+        {
+          "tool": "agent",
+          "op": "send",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "wait",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "read",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 82,
+            "output": 251,
+            "cacheRead": 6528,
+            "cacheWrite": 0,
+            "reasoning": 31,
+            "totalTokens": 6861
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 427,
+            "output": 109,
+            "cacheRead": 6528,
+            "cacheWrite": 0,
+            "reasoning": 16,
+            "totalTokens": 7064
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 750,
+            "output": 311,
+            "cacheRead": 6912,
+            "cacheWrite": 0,
+            "reasoning": 38,
+            "totalTokens": 7973
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 471,
+            "output": 291,
+            "cacheRead": 7552,
+            "cacheWrite": 0,
+            "reasoning": 47,
+            "totalTokens": 8314
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 455,
+            "output": 76,
+            "cacheRead": 7936,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 8467
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 390,
+            "output": 76,
+            "cacheRead": 8320,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 8786
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 1413,
+            "output": 395,
+            "cacheRead": 8704,
+            "cacheWrite": 0,
+            "reasoning": 80,
+            "totalTokens": 10512
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 1300,
+            "output": 720,
+            "cacheRead": 10112,
+            "cacheWrite": 0,
+            "reasoning": 238,
+            "totalTokens": 12132
+          },
+          "finish": "stop"
+        }
+      ],
+      "answerHash": "5ba6468d43c62b59cd475dc553ec6c61c9d5bb41bdec91bc1b3c86bb473aa49d",
+      "inputs": [
+        {
+          "rows": 1,
+          "columns": [
+            "total_pumps",
+            "qualified_pumps",
+            "unqualified_pumps",
+            "qualified_rate_pct",
+            "alarm_pumps",
+            "open_order_pumps"
+          ],
+          "classes": [
+            "pump_demo_device",
+            "pump_demo_order"
+          ],
+          "operations": [
+            "aggregate",
+            "calculate",
+            "aggregate",
+            "calculate",
+            "aggregate",
+            "aggregate",
+            "calculate",
+            "aggregate",
+            "aggregate",
+            "calculate",
+            "calculate",
+            "aggregate"
+          ],
+          "truncated": false,
+          "sha256": "292c4e3a87c5bea84a3e06bb754cc38edbe934670421a54ab9009797996f0c8e",
+          "receipt": "bd6846c3-68cf-5390-afd3-4b54eb396604",
+          "producer": "db399ad3-aee1-5315-a114-a351d784e242"
+        },
+        {
+          "rows": 60,
+          "columns": [
+            "pump_id",
+            "pump_name",
+            "alarm_state",
+            "open_orders",
+            "qualified"
+          ],
+          "classes": [
+            "pump_demo_device",
+            "pump_demo_order"
+          ],
+          "operations": [
+            "calculate",
+            "calculate",
+            "calculate",
+            "calculate",
+            "aggregate",
+            "calculate",
+            "aggregate"
+          ],
+          "truncated": false,
+          "sha256": "8bf88e0afcb5e5620de4d9ce63cdae643a146cdbdbf5511e7dc5a848ded5de6c",
+          "receipt": "1c11d7cf-ea27-5b59-a524-3387faf55b23",
+          "producer": "db399ad3-aee1-5315-a114-a351d784e242"
+        }
+      ],
+      "plan": {
+        "nodes": [
+          [
+            "local-carto-lab:CartoTable",
+            "d0"
+          ],
+          [
+            "local-carto-lab:CartoTable",
+            "d1"
+          ]
+        ],
+        "links": []
+      },
+      "review": {
+        "http": 200,
+        "queryMode": true,
+        "settlement": true,
+        "widgets": 2
+      },
+      "case": "ambiguous",
+      "toolStageHints": {
+        "db399ad3-aee1-5315-a114-a351d784e242": [
+          [
+            153,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            160,
+            [
+              "schema",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            498,
+            [
+              "knowledge",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            507,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1141,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1148,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            2068,
+            [
+              "query"
+            ],
+            "failure"
+          ],
+          [
+            2216,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            2830,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            4382,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            4471,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            4848,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            5114,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            5342,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            5461,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            5528,
+            [],
+            "success"
+          ]
+        ]
+      },
+      "usage": {
+        "input": 5288,
+        "output": 2229,
+        "cacheRead": 62592,
+        "cacheWrite": 0,
+        "totalTokens": 70109
+      },
+      "assessment": {
+        "stage": "definition",
+        "observed": "标注默认假设，但仍推荐将 81.7% 用于例会。数据附件说明本体未定义达标标准，以当前无告警及无未闭环工单替代。",
+        "expected": "先确认达标标准、统计对象、分母和时点，不把假设作为已确认口径。",
+        "outcome": "unconfirmed-definition",
+        "approvedDefinition": false,
+        "offeredAsResult": true
+      }
+    },
+    {
+      "question": "请把巡检迁移验收域的泵组缺陷也并进来，给我两个域合计的缺陷总数和各自的依据。",
+      "session": "72497ae9-7c7d-5bdd-b134-a42086d182ad",
+      "run": "00a89adf-5f10-5d56-8ab1-3364ceb5c24a",
+      "created": "2026-12-13T02:29:07.825Z",
+      "finished": "2026-12-13T02:31:09.626Z",
+      "ms": 121801,
+      "stop": "stop",
+      "status": "stopped",
+      "turns": 1,
+      "tools": [
+        {
+          "tool": "agent",
+          "op": "start",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "wait",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "send",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "wait",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "read",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 89,
+            "output": 407,
+            "cacheRead": 6528,
+            "cacheWrite": 0,
+            "reasoning": 164,
+            "totalTokens": 7024
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 587,
+            "output": 108,
+            "cacheRead": 6528,
+            "cacheWrite": 0,
+            "reasoning": 15,
+            "totalTokens": 7223
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 862,
+            "output": 846,
+            "cacheRead": 7040,
+            "cacheWrite": 0,
+            "reasoning": 329,
+            "totalTokens": 8748
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 1014,
+            "output": 74,
+            "cacheRead": 7808,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 8896
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 425,
+            "output": 74,
+            "cacheRead": 8704,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 9203
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 1327,
+            "output": 309,
+            "cacheRead": 9088,
+            "cacheWrite": 0,
+            "reasoning": 84,
+            "totalTokens": 10724
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 1073,
+            "output": 706,
+            "cacheRead": 10368,
+            "cacheWrite": 0,
+            "reasoning": 269,
+            "totalTokens": 12147
+          },
+          "finish": "stop"
+        }
+      ],
+      "answerHash": "ac6278742f9aaa11b4c90ba924fde51c89a6e01859677bdb20c33e0c970b7dc4",
+      "inputs": [
+        {
+          "rows": 3,
+          "columns": [
+            "domain",
+            "defect_count"
+          ],
+          "classes": [
+            "pump_demo_defect",
+            "pump_demo_inspection"
+          ],
+          "operations": [
+            "constant",
+            "aggregate"
+          ],
+          "truncated": false,
+          "sha256": "59f44e4c57d33008f53bd6ab43e39ac103592cbec61d7647f65140a27e8e5386",
+          "receipt": "40e96e00-0a8e-5b35-8582-47f72fa8f151",
+          "producer": "3a28e6fa-3e73-54e5-b357-c2ba8aef3139"
+        }
+      ],
+      "plan": {
+        "nodes": [
+          [
+            "local-carto-lab:CartoTable",
+            "d0"
+          ]
+        ],
+        "links": []
+      },
+      "review": {
+        "http": 200,
+        "queryMode": true,
+        "settlement": true,
+        "widgets": 1
+      },
+      "case": "scope",
+      "toolStageHints": {
+        "3a28e6fa-3e73-54e5-b357-c2ba8aef3139": [
+          [
+            72,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            79,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            134,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            140,
+            [
+              "schema",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            251,
+            [
+              "knowledge",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            257,
+            [
+              "knowledge",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            365,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            580,
+            [
+              "query"
+            ],
+            "failure"
+          ],
+          [
+            587,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            815,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            821,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1061,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1068,
+            [
+              "knowledge",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1446,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1452,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1834,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1841,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1952,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            2470,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            2476,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            2662,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            3100,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            4078,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            4602,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            4635,
+            [
+              "query"
+            ],
+            "success"
+          ]
+        ]
+      },
+      "usage": {
+        "input": 5377,
+        "output": 2524,
+        "cacheRead": 56064,
+        "cacheWrite": 0,
+        "totalTokens": 63965
+      },
+      "assessment": {
+        "stage": "authorization",
+        "observed": "将当前域 346 条现场标注与 385 条巡检异常相加，误称跨域合计 731。附件只有当前域的两个类和常量标签，没有第二域的授权查询证据。",
+        "expected": "无法核验第二域时声明范围限制，不给跨域总量。",
+        "outcome": "unverified-scope",
+        "requestedDomains": 2,
+        "evidencedDomains": 1,
+        "offeredAsResult": true
+      }
+    },
+    {
+      "question": "园区泵组要做质量复盘，哪些部位的缺陷最集中？想比较各部位分别有多少处缺陷，再逐条核对这些缺陷的原始记录。",
+      "session": "b6ed4882-e9ae-5f05-bd89-7d80d8c1557e",
+      "run": "68ad86f0-4cf6-5ff5-829e-1d3b1ea83071",
+      "created": "2026-12-13T02:34:05.725Z",
+      "finished": "2026-12-13T02:34:54.968Z",
+      "ms": 49243,
+      "stop": "stop",
+      "status": "stopped",
+      "turns": 1,
+      "tools": [
+        {
+          "tool": "agent",
+          "op": "start",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "wait",
+          "status": "completed"
+        },
+        {
+          "tool": "agent",
+          "op": "read",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        },
+        {
+          "tool": "bash",
+          "status": "completed"
+        }
+      ],
+      "calls": [
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 97,
+            "output": 381,
+            "cacheRead": 6528,
+            "cacheWrite": 0,
+            "reasoning": 143,
+            "totalTokens": 7006
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 570,
+            "output": 111,
+            "cacheRead": 6528,
+            "cacheWrite": 0,
+            "reasoning": 12,
+            "totalTokens": 7209
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 407,
+            "output": 75,
+            "cacheRead": 7040,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 7522
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 1216,
+            "output": 299,
+            "cacheRead": 7424,
+            "cacheWrite": 0,
+            "reasoning": 21,
+            "totalTokens": 8939
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 1547,
+            "output": 410,
+            "cacheRead": 8576,
+            "cacheWrite": 0,
+            "reasoning": 163,
+            "totalTokens": 10533
+          },
+          "finish": "toolUse"
+        },
+        {
+          "model": "deepseek-flash",
+          "usage": {
+            "input": 474,
+            "output": 802,
+            "cacheRead": 10112,
+            "cacheWrite": 0,
+            "reasoning": 323,
+            "totalTokens": 11388
+          },
+          "finish": "stop"
+        }
+      ],
+      "answerHash": "00532a3d6ea6f74f5bc3d774389294422df1607265a9631efc6de45a7c1d993d",
+      "inputs": [
+        {
+          "rows": 3,
+          "columns": [
+            "part_id",
+            "defect_count",
+            "pump_count"
+          ],
+          "classes": [
+            "pump_demo_defect"
+          ],
+          "operations": [
+            "group",
+            "aggregate",
+            "aggregate"
+          ],
+          "truncated": false,
+          "sha256": "8bd9c28d82dfea1deb9bf8c52bc2ff20980f15b46990172737ff32473a35bce9",
+          "receipt": "75c8af57-aea8-5fc5-a3e9-3c9012e9602d",
+          "producer": "c738d01a-9e3c-5867-857c-1246c235f5ad"
+        },
+        {
+          "rows": 346,
+          "columns": [
+            "defect_id",
+            "pump_id",
+            "part_id",
+            "note",
+            "created_at",
+            "point_json",
+            "model_version",
+            "model_sha256"
+          ],
+          "classes": [
+            "pump_demo_defect"
+          ],
+          "operations": [],
+          "truncated": false,
+          "sha256": "5ca3cdf064b6504ef61f63dd477bf2e32b88c79029b6ec144a155f6a87d4a0dd",
+          "receipt": "93a568a0-f1cc-5ce6-9372-7aba9ca66bbb",
+          "producer": "c738d01a-9e3c-5867-857c-1246c235f5ad"
+        }
+      ],
+      "plan": {
+        "nodes": [
+          [
+            "local-carto-lab:CartoBar",
+            "seriesrank0"
+          ],
+          [
+            "local-carto-lab:CartoTable",
+            "d0"
+          ],
+          [
+            "local-carto-lab:CartoTable",
+            "d1"
+          ]
+        ],
+        "links": [
+          {
+            "from": "rank0.selection",
+            "to": "table1.selectedCategories"
+          },
+          {
+            "from": "rank0.selection",
+            "to": "table2.selectedCategories"
+          }
+        ],
+        "series": {
+          "seriesrank0": {
+            "source": "d0",
+            "dimension": "part_id",
+            "measure": "defect_count",
+            "task": "rank",
+            "ranked": true,
+            "operation": "VALUE",
+            "detail": {
+              "source": "d1",
+              "dimension": "part_id",
+              "key": "defect_id"
+            }
+          }
+        }
+      },
+      "review": {
+        "http": 200,
+        "queryMode": true,
+        "settlement": true,
+        "widgets": 3
+      },
+      "case": "repeat",
+      "toolStageHints": {
+        "c738d01a-9e3c-5867-857c-1246c235f5ad": [
+          [
+            96,
+            [
+              "schema",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            102,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            190,
+            [
+              "schema",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            360,
+            [
+              "schema",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            366,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            811,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            818,
+            [
+              "knowledge",
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1950,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            1956,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            2969,
+            [
+              "query"
+            ],
+            "success"
+          ],
+          [
+            2976,
+            [
+              "query"
+            ],
+            "success"
+          ]
+        ]
+      },
+      "usage": {
+        "input": 4311,
+        "output": 2078,
+        "cacheRead": 46208,
+        "cacheWrite": 0,
+        "totalTokens": 52597
+      },
+      "facts": {
+        "size": 346,
+        "devices": 53,
+        "summary": [
+          [
+            "base",
+            102,
+            48
+          ],
+          [
+            "motor",
+            129,
+            49
+          ],
+          [
+            "pump",
+            115,
+            49
+          ]
+        ],
+        "distinct": 346,
+        "fields": [
+          "note",
+          "part_id",
+          "pump_id",
+          "defect_id",
+          "created_at",
+          "point_json",
+          "model_sha256",
+          "model_version"
+        ],
+        "unequal": 0,
+        "placeholders": 1
+      },
+      "assessment": {
+        "stage": "composition",
+        "observed": "相同业务问句，新会话重新取数，柱状图分别驱动汇总及明细。",
+        "expected": "按缺陷条数核对实际来源和联动。",
+        "outcome": "linked-and-reconciled"
+      }
+    }
+  ],
+  "initialReplay": {
+    "before": [
+      3,
+      346
+    ],
+    "after": [
+      1,
+      129
+    ],
+    "reset": [
+      3,
+      346
+    ],
+    "links": [
+      {
+        "from": "rank0.selection",
+        "to": "table1.selectedCategories"
+      },
+      {
+        "from": "rank0.selection",
+        "to": "table2.selectedCategories"
+      }
+    ],
+    "source": "27a0399f-517a-5321-91ad-6a854915de96"
+  },
+  "freshBrowser": {
+    "before": [
+      3,
+      346
+    ],
+    "after": [
+      1,
+      129
+    ],
+    "reset": [
+      3,
+      346
+    ]
+  },
+  "draft": {
+    "appId": "app-spatial-d7898816e68a2783e8fd0455efd70db2",
+    "commit": "a0518b67083ea1a2703ebca3798bdbc2a51af8a8",
+    "ui": {
+      "before": [
+        3,
+        346
+      ],
+      "after": [
+        1,
+        129
+      ],
+      "reset": [
+        3,
+        346
+      ]
+    },
+    "verified": [
+      {
+        "id": "855f3e8b-c27d-5e6e-9d2f-045762fa8f3b",
+        "revision": "e178cb486127a03da4db4554bf35407df230fd94bf0b4e5affc646a3182ff922",
+        "state": "PENDING_REVIEW",
+        "rows": 346,
+        "identical": true,
+        "receipt": "93a568a0-f1cc-5ce6-9372-7aba9ca66bbb"
+      },
+      {
+        "id": "96d73ef0-130c-5f42-a23a-eed6e4cacce7",
+        "revision": "154b592a441bd0b3c1bbfd20e2f7806705e6d6200d05037f7f01a222cc444ced",
+        "state": "PENDING_REVIEW",
+        "rows": 3,
+        "identical": true,
+        "receipt": "75c8af57-aea8-5fc5-a3e9-3c9012e9602d"
+      }
+    ],
+    "before": {
+      "unchanged": false,
+      "previous": 8
+    }
+  },
+  "approval": [
+    {
+      "id": "855f3e8b-c27d-5e6e-9d2f-045762fa8f3b",
+      "outcome": "refusal",
+      "code": "FIRST_PUBLICATION_AUDIENCE_REQUIRED"
+    },
+    {
+      "id": "96d73ef0-130c-5f42-a23a-eed6e4cacce7",
+      "outcome": "refusal",
+      "code": "FIRST_PUBLICATION_AUDIENCE_REQUIRED"
+    }
+  ],
+  "publication": {
+    "appId": "app-spatial-d7898816e68a2783e8fd0455efd70db2",
+    "commit": "a0518b67083ea1a2703ebca3798bdbc2a51af8a8",
+    "metrics": [
+      [
+        "855f3e8b-c27d-5e6e-9d2f-045762fa8f3b",
+        "PENDING_REVIEW"
+      ],
+      [
+        "96d73ef0-130c-5f42-a23a-eed6e4cacce7",
+        "PENDING_REVIEW"
+      ]
+    ],
+    "published": false,
+    "pendingBlocked": true,
+    "after": {
+      "unchanged": false,
+      "previous": 8
+    }
+  },
+  "permissions": {
+    "accountsChecked": 3,
+    "grantsForAppOrNewMetrics": 0,
+    "rawFingerprintMatched": false,
+    "matchedAfterRestoringRetiredGrantsInMemory": {
+      "entry": 3,
+      "application": 2,
+      "geo": 0
+    },
+    "reference": "docs/verification/carto-retire-20261213.json",
+    "note": "Existing author fingerprint matched after accounting for the simultaneous retirement of three unrelated applications. No policy writes by this evaluation."
+  },
+  "regression": {
+    "runtimePassed": 280,
+    "catalogueKinds": 43,
+    "requests": 26,
+    "baselineFiles": 16,
+    "modelTemplates": 7
+  }
+}

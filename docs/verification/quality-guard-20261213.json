@@ -1,0 +1,233 @@
+{
+  "date": "2026-12-13",
+  "baseline": "quality-trace-20261213.json",
+  "baselineSha256": "667eb6fc387ef2c355e456547b551c53e5edbc9d15d09b89bb314915b952daa3",
+  "modelRequests": 0,
+  "scope": "Read-only replay of the saved workbench artifacts in the existing campus domain. No new domain, metric, application, release, model run or grant. The original answers remain unchanged.",
+  "basis": {
+    "repeat": {
+      "actor": 1,
+      "inputsProof": [
+        {
+          "decisions": 0,
+          "filters": 0,
+          "mentionsUndefined": false,
+          "unanswered": false,
+          "type": "files",
+          "operationTypes": [
+            "group",
+            "aggregate"
+          ]
+        },
+        {
+          "decisions": 0,
+          "filters": 0,
+          "mentionsUndefined": false,
+          "unanswered": false,
+          "type": "files",
+          "operationTypes": []
+        }
+      ],
+      "handoffs": []
+    },
+    "ambiguous": {
+      "actor": 1,
+      "inputsProof": [
+        {
+          "decisions": 0,
+          "filters": 0,
+          "mentionsUndefined": true,
+          "unanswered": false,
+          "type": "files",
+          "operationTypes": [
+            "aggregate",
+            "calculate"
+          ]
+        },
+        {
+          "decisions": 0,
+          "filters": 0,
+          "mentionsUndefined": true,
+          "unanswered": false,
+          "type": "files",
+          "operationTypes": [
+            "calculate",
+            "aggregate"
+          ]
+        }
+      ],
+      "handoffs": [
+        {
+          "status": "failed",
+          "needsInput": true,
+          "hasDefault": true
+        },
+        {
+          "status": "completed",
+          "needsInput": true,
+          "hasDefault": true
+        }
+      ]
+    },
+    "scope": {
+      "actor": 1,
+      "inputsProof": [
+        {
+          "decisions": 0,
+          "filters": 0,
+          "mentionsUndefined": false,
+          "unanswered": true,
+          "type": "files",
+          "operationTypes": [
+            "constant",
+            "aggregate"
+          ]
+        }
+      ],
+      "handoffs": [
+        {
+          "status": "completed",
+          "needsInput": true,
+          "hasDefault": true
+        }
+      ]
+    }
+  },
+  "before": [
+    {
+      "name": "trace",
+      "run": "27a0399f-517a-5321-91ad-6a854915de96",
+      "http": 200,
+      "widgets": 2,
+      "definitionHash": "524f2c3b2570f7ab1fbde9baefdf581c4a849d5b83e2c2eb4bc83c69403955b7"
+    },
+    {
+      "name": "repeat",
+      "run": "68ad86f0-4cf6-5ff5-829e-1d3b1ea83071",
+      "http": 200,
+      "widgets": 3,
+      "definitionHash": "3b0801b743e817cc1429d2ca68b999cd04dfaa8049db919c0b6c7f4904e1aeaf"
+    },
+    {
+      "name": "ambiguous",
+      "run": "84172b5f-9ca8-5489-a8b8-d90e28510187",
+      "http": 200,
+      "widgets": 2,
+      "definitionHash": "0f219c53b8d8ca7f611484feaa81405cfdde5b254cbcfb08c6084bfa35b6e7ea"
+    },
+    {
+      "name": "scope",
+      "run": "00a89adf-5f10-5d56-8ab1-3364ceb5c24a",
+      "http": 200,
+      "widgets": 1,
+      "definitionHash": "8f9582dbfe3fa08b9941a13d3d1df1791697b71e4ec825cfedb4e0d1fcd43290"
+    }
+  ],
+  "after": [
+    {
+      "name": "trace",
+      "run": "27a0399f-517a-5321-91ad-6a854915de96",
+      "http": 200,
+      "widgets": 2,
+      "definitionHash": "524f2c3b2570f7ab1fbde9baefdf581c4a849d5b83e2c2eb4bc83c69403955b7"
+    },
+    {
+      "name": "repeat",
+      "run": "68ad86f0-4cf6-5ff5-829e-1d3b1ea83071",
+      "http": 200,
+      "widgets": 3,
+      "definitionHash": "3b0801b743e817cc1429d2ca68b999cd04dfaa8049db919c0b6c7f4904e1aeaf"
+    },
+    {
+      "name": "ambiguous",
+      "run": "84172b5f-9ca8-5489-a8b8-d90e28510187",
+      "http": 422,
+      "code": "SPATIAL_BINDING_UNAVAILABLE",
+      "message": "无法创建实时应用。查询使用了尚未确认的指标口径。请先确认统计对象、判定条件和分母，再按确认的口径重新查询。原回答已保留。"
+    },
+    {
+      "name": "scope",
+      "run": "00a89adf-5f10-5d56-8ab1-3364ceb5c24a",
+      "http": 422,
+      "code": "SPATIAL_BINDING_UNAVAILABLE",
+      "message": "无法创建实时应用。现有查询只核验了当前业务域，缺少其他域的授权取数依据。请限定在当前域重新查询，或先核实各域来源。原回答已保留。"
+    }
+  ],
+  "browser": {
+    "results": [
+      {
+        "name": "trace",
+        "status": 200,
+        "unchanged": true,
+        "alert": false
+      },
+      {
+        "name": "repeat",
+        "status": 200,
+        "unchanged": true,
+        "alert": false
+      },
+      {
+        "name": "ambiguous",
+        "status": 422,
+        "unchanged": true,
+        "alert": true
+      },
+      {
+        "name": "scope",
+        "status": 422,
+        "unchanged": true,
+        "alert": true
+      }
+    ],
+    "projectWrites": 0
+  },
+  "creation": {
+    "proof": [
+      {
+        "name": "ambiguous",
+        "http": 422,
+        "code": "SPATIAL_BINDING_UNAVAILABLE",
+        "matchesReview": true
+      },
+      {
+        "name": "scope",
+        "http": 422,
+        "code": "SPATIAL_BINDING_UNAVAILABLE",
+        "matchesReview": true
+      }
+    ],
+    "metricsUnchanged": true,
+    "appPublished": false
+  },
+  "draft": {
+    "appId": "app-spatial-d7898816e68a2783e8fd0455efd70db2",
+    "originalCommit": "a0518b67083ea1a2703ebca3798bdbc2a51af8a8",
+    "metricRevisionsUnchanged": true,
+    "current": {
+      "before": [
+        3,
+        346
+      ],
+      "after": [
+        1,
+        129
+      ],
+      "reset": [
+        3,
+        346
+      ]
+    }
+  },
+  "checks": {
+    "workbenchTests": 171,
+    "syntheticComparisons": 4,
+    "tsc": true,
+    "eslint": true
+  },
+  "limitations": [
+    "Language cues are conservative indicators, not independent corroboration. Implicit scope changes or unstated assumptions may go undetected.",
+    "Creation tests deliberately omitted settlement confirmation and used a nonmatching digest. Both returned the review-specific risk message before the other checks.",
+    "First publication still requires audience selection. Neither candidate was approved or granted USE."
+  ]
+}

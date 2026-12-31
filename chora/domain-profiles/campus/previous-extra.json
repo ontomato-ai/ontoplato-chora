@@ -1,0 +1,30 @@
+{
+  "focus": {
+    "anchor":"pump_demo_device",
+    "technicalFields":{
+      "pump_demo_device":["map_icon","model_manifest"],
+      "pump_demo_defect":["model_sha256","point_json"]
+    },
+    "terms":{
+      "pump_demo_device":["设备","泵","点位","资产总览","值守总览"],
+      "pump_demo_inspection":["巡检","点检","巡查","巡逻检查","巡了","巡过","异常上报","上报异常","报了多少次异常","上报记录","上报过","上报次数"],
+      "pump_demo_order":["维修","工单","报修","检修","修理单","修了","修过","派单","开单"],
+      "pump_demo_defect":["缺陷","质量分析","质量追溯","质量问题","质量复盘","现场标注"]
+    },
+    "dates":{
+      "pump_demo_order":["开单日","开单时间","工单日期","开单日期"],
+      "pump_demo_inspection":["上报时间","巡检日期","上报日"],
+      "pump_demo_defect":["标注日期","标注时间"]
+    }
+  },
+  "sources": [
+    {"type":"pump_demo_defect","name":"现场缺陷标注","key":"id","time":"created_at","categories":{"part_id":"部位"}}
+  ],
+  "independent": [
+    {"type":"pump_demo_order","time":"created_at","name":"开单时间","via":"pump_demo_inspection"}
+  ],
+  "relations": [
+    {"parent":{"type":"pump_demo_device","field":"id"},"child":{"type":"pump_demo_order","field":"pump_id"},"via":"pump_demo_inspection"},
+    {"parent":{"type":"pump_demo_device","field":"id"},"child":{"type":"pump_demo_defect","field":"pump_id"}}
+  ]
+}

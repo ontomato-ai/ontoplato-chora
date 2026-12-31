@@ -1,0 +1,145 @@
+<main class="ais" @keydown.esc="esc">
+  <header class="mast">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="m6 24 16-19 11 19-12-5z" fill="#57dfc6"/><path d="M3 27q4 4 9 1t9 0 9 0 7-1M6 33q4 3 8 0t8 0 8 0" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <strong>Chora</strong><h1>船舶动态</h1>
+    </div>
+    <nav aria-label="切换视图">
+      <button :aria-pressed="!analysis" @click="tab(false)">船位地图</button>
+      <button :aria-pressed="analysis" @click="tab(true)" :disabled="!rows.length">Chora 分析</button>
+    </nav>
+    <div class="feed"><span class="signal" :class="{on:connected}"></span>
+      <span>{{ connected ? (loading?'正在获取':network) : (playing?'快照回放':frame.online?'更新已暂停':'AIS 快照') }}</span>
+      <time>{{day(frame.time)}}　{{clock(frame.time)}} UTC</time>
+    </div>
+    <button v-if="!analysis" class="connect" @click="connect" :aria-pressed="connected" title="从 Digitraffic 每分钟获取最新船位和资料">
+      <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6"/></svg>
+      {{connected?'停止更新':'在线更新'}}
+    </button>
+    <button v-else class="connect" @click="tab(false)">返回地图</button>
+    <button class="about" aria-label="数据来源和图例说明" title="数据来源和图例说明" @click="info.showModal()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.8"/></svg>
+    </button>
+  </header>
+  <div v-if="analysis" class="analysis"><Composer v-bind="native" :preview-editing="false"/></div>
+  <section v-else class="work">
+    <button v-if="drawer" class="shade" aria-label="关闭船舶列表" @click="drawer=false"></button>
+    <aside class="catalog" :class="{drawer}">
+      <div class="search-area">
+        <div class="row between">
+          <h2>船舶列表 <span>{{list.length}}</span></h2>
+          <button class="link" v-if="active" @click="clear">清除筛选</button>
+          <button class="mobile" @click="drawer=false" aria-label="收起列表">✕</button>
+        </div>
+        <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+          <input v-model="query" type="search" placeholder="搜索船名或 MMSI" aria-label="搜索船名或 MMSI" @keydown.enter="list.length&&select(list[0].mmsi,true)">
+        </label>
+        <div class="choices">
+          <select v-model="status" aria-label="航行状态">
+            <option value="">全部状态</option><option v-for="option in options" :key="option">{{option}}</option>
+          </select>
+          <select v-model="age" aria-label="船位时间范围">
+            <option value="">全部时效</option><option value="5">近 5 分钟</option><option value="30">近 30 分钟</option>
+            <option value="60">近 1 小时</option><option value="360">近 6 小时</option>
+          </select>
+        </div>
+        <div class="row between scope">
+          <label v-if="!query.trim()"><input type="checkbox" v-model="local"> 仅列出视野内</label>
+          <span v-else>跨视野搜索</span><span>符合 {{rows.length}} / {{frame.rows.length}} 艘</span>
+        </div>
+      </div>
+      <div class="rows" ref="scroll">
+        <button v-for="r in sorted" :key="r.mmsi" class="vessel" :class="{current:r.mmsi===selected}" @click="select(r.mmsi,true)">
+          <svg viewBox="0 0 24 24" :style="{color:types[r.category]}" aria-hidden="true"><path d="m3 13 9-4 9 4-2 6-7-2-7 2z" fill="currentColor" stroke="none"/><path d="M6 10V6h12v4m-6-4V3M3 21q2 1 4 0t5 0 5 0 4 0"/></svg>
+          <span class="vname"><b>{{r.name||'船名未知'}}</b><small>{{r.category}} · {{r.mmsi}}</small></span>
+          <span class="vvalue"><b>{{speedText(r.sog)}} <em>kn</em></b><small>{{r.status}}</small></span>
+        </button>
+        <button class="more" v-if="sorted.length<list.length" @click="limit+=60">查看更多船舶</button>
+        <div v-if="!list.length" class="empty">
+          <p>{{rows.length?'当前视野内没有符合条件的船舶':'没有符合条件的船舶'}}</p>
+          <button class="link" @click="rows.length?go('全部船位'):clear()">{{rows.length?'定位全部结果':'清除筛选'}}</button>
+        </div>
+      </div>
+      <div class="footer">
+        <span>按对地航速降序 · 选中置顶</span>
+        <button class="link" :disabled="!rows.length" @click="save(frame,rows)" title="导出所有符合筛选条件的船位">导出 GeoJSON</button>
+      </div>
+    </aside>
+    <div class="surface">
+      <div class="chart">
+        <div class="map" ref="host"></div>
+        <div class="toptools">
+          <button class="mobile" @click="drawer=true">列表 {{list.length}}</button>
+          <div class="areas">
+            <button v-for="(_,name) in regions" :key="name" :aria-pressed="region===name" @click="go(name)">{{name}}</button>
+          </div>
+        </div>
+        <div class="scale">
+          <button aria-label="放大地图" @click="zoom(1)">+</button><button aria-label="缩小地图" @click="zoom(-1)">−</button>
+          <button aria-label="定位全部筛选结果" title="定位全部筛选结果" @click="go('全部船位')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
+        </div>
+        <div class="notice" role="alert" v-if="renderError||error||failure">
+          {{renderError||error||failure}}
+          <button class="link" v-if="error" @click="retry">重试地图</button>
+          <template v-else-if="failure"><button class="link" @click="connect">重试</button><button aria-label="关闭提示" @click="failure=''">✕</button></template>
+        </div>
+        <article v-if="ship" class="detail" :class="{expanded:detail}">
+          <div class="row between">
+            <span class="type"><i :style="{background:types[ship.category]}"></i>{{ship.category}}<span>·</span>{{ship.status}}</span>
+            <button aria-label="关闭船舶详情" @click="select(null)"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+          </div>
+          <h2>{{ship.name||'船名未知'}}</h2>
+          <p class="mmsi">MMSI {{ship.mmsi}}<span v-if="ship.imo">IMO {{ship.imo}}</span></p>
+          <div class="metrics">
+            <div>对地航速<strong>{{speedText(ship.sog)}} <em>节</em></strong></div>
+            <div>对地航向<strong>{{heading(ship.cog)}}</strong></div>
+            <div>船艏向<strong>{{heading(ship.heading)}}</strong></div>
+          </div>
+          <dl class="details">
+            <dt>自报目的地</dt><dd>{{ship.destination||'未知'}}</dd>
+            <dt>船位时间</dt><dd :title="day(ship.reported)+' '+clock(ship.reported)+' UTC'">{{clock(ship.reported)}} UTC</dd>
+            <dt>距快照</dt><dd>{{lag(frame.time-ship.reported)}}</dd>
+            <dt>采样航迹</dt><dd>{{track.error|| (track.fixes.length>1?track.fixes.length+' 个观测点':'仅一个观测点')}}</dd>
+            <template v-if="detail">
+              <dt>船位坐标</dt><dd>{{Math.abs(ship.lat).toFixed(5)}}° {{ship.lat<0?'S':'N'}}<br>{{Math.abs(ship.lon).toFixed(5)}}° {{ship.lon<0?'W':'E'}}</dd>
+              <dt>呼号</dt><dd>{{ship.callSign||'未知'}}</dd>
+              <dt>静态资料</dt><dd>{{ship.metaTime?day(ship.metaTime)+' '+clock(ship.metaTime)+' UTC':'未匹配'}}</dd>
+            </template>
+          </dl>
+          <div class="row between detail-controls">
+            <button class="link" @click="detail=!detail">{{detail?'收起资料':'更多资料'}} {{detail?'⌃':'⌄'}}</button>
+            <button class="primary" @click="focus">{{track.paths.length?'放大航迹':'定位船舶'}}</button>
+          </div>
+        </article>
+        <div class="legend" aria-label="按船型筛选">
+          <button :aria-pressed="!kind" @click="kind=''">全部</button>
+          <button v-for="(color,name) in types" :key="name" @click="kind=kind===name?'':name" :aria-pressed="kind===name"><i :style="{background:color}"></i>{{name}}</button>
+        </div>
+      </div>
+      <section class="player" aria-label="按采集快照回放">
+        <button class="play" :aria-label="playing?'暂停回放':'播放快照'" @click="play" :disabled="frames.length<2">
+          <svg viewBox="0 0 24 24"><path :d="playing?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 4v16l13-8z'" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <div class="now"><b>{{clock(frame.time)}} <em>UTC</em></b><small>{{day(frame.time)}}</small></div>
+        <div class="scrub">
+          <input type="range" min="0" :max="frames.length-1" :value="index" step="1" @input="seek($event.target.value)" aria-label="选择快照" :aria-valuetext="clock(frame.time)+' UTC'" :style="{'--pct':(index/Math.max(1,frames.length-1))*100+'%'}">
+          <div class="row between"><span>{{clock(frames[0].time)}}</span><span>快照 {{index+1}} / {{frames.length}}</span><span>{{clock(frames.at(-1).time)}}</span></div>
+        </div>
+        <button class="latest" @click="seek(frames.length-1)" :disabled="index===frames.length-1">末帧 ⇥</button>
+      </section>
+    </div>
+  </section>
+  <footer class="credits">
+    <span><a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener">Fintraffic / digitraffic.fi</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 已关联、筛选与分组</span>
+    <span><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></span>
+    <span>采样连线，仅供展示</span>
+  </footer>
+  <dialog ref="info" aria-labelledby="aboutTitle">
+    <div class="row between"><h2 id="aboutTitle">数据来源与读图说明</h2><button aria-label="关闭说明" @click="info.close()">✕</button></div>
+    <p>芬兰 <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noopener">Fintraffic / Digitraffic</a> AIS 快照。按 MMSI 关联船位和静态资料，保留常规船台编号，按船型分组。船名和状态由来源提供，可能缺失或与航速不符。单船资料缺失时保留船位，静态资料的时刻可能与船位不同。</p>
+    <p>本帧收到 {{frame.stats.raw}} 条记录，排除 {{frame.stats.nonShip}} 条非常规船台编号、{{frame.stats.invalid}} 条无效记录和 {{frame.stats.duplicates}} 条重复记录。保留 {{frame.rows.length}} 艘，其中 {{frame.stats.matched}} 艘匹配到资料。</p>
+    <p>颜色代表船型。箭头优先使用对地航向，缺失时使用船艏向。圆点表示自报锚泊或系泊，菱形表示缺少方向。kn 表示节。所有时间均为 UTC，筛选时效以当前快照时间为基准。</p>
+    <p>每帧显示接口当次返回的最后船位。播放按采样顺序逐帧推进，间隔不等。轨迹只连接同一 MMSI 已报告的不同时间点。在线更新每分钟请求一次近 24 小时报告，切换页面或回放时停止。更新航迹与内置样本分开。</p>
+    <p>点船查看详情，点图例筛选，列表搜索跨视野生效。两个视图各自配色，船型以当前图例为准。“Chora 分析”和导出使用当前时刻全部符合筛选的船位。离线底图在芬兰湾局部更详细，放大不增加实测精度。数据按现状提供，未经独立核验，不用于航行或避碰。</p>
+  </dialog>
+</main>

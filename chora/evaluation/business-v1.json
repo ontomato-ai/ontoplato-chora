@@ -1,0 +1,33 @@
+[
+  {
+    "id":"sales", "question":"比较各片区的实收，逐笔核对明细", "object":"Sale",
+    "dimension":["zone","销售区域","片区"], "measure":["net","净销售额","实收","元","SUM"],
+    "other":["gross","订单总额"], "grain":"每笔实收交易",
+    "rows":[["N",100,120],["N",20,30],["S",75,80],["S",-10,10],["W",0,0]],
+    "oracle":"SELECT zone AS key, SUM(net) AS value FROM visible GROUP BY zone ORDER BY value DESC",
+    "numbers":[120,65,0]
+  },
+  {
+    "id":"logistics", "question":"比较各站点的在途时长，逐项核对明细", "object":"Shipment",
+    "dimension":["hub","发运站","站点"],"measure":["elapsed","运输耗时","在途时长","分钟","AVG"],
+    "other":["distance","里程"], "grain":"每次已签收配送",
+    "rows":[["W",40,180],["W",20,90],["E",25,70],["S",10,3],["S",0,2]],
+    "oracle":"SELECT hub AS key, AVG(elapsed) AS value FROM visible GROUP BY hub ORDER BY value DESC",
+    "numbers":[30,25,5]
+  },
+  {
+    "id":"warehouse", "question":"比较各库房的可用量，逐项核对明细", "object":"Stock",
+    "dimension":["depot","仓库","库房"],"measure":["available","可用库存","可用量","件","SUM"],
+    "other":["held","已锁定量"], "grain":"同日同一货品每个库位一行",
+    "rows":[["W",0,5],["E",20,1],["E",15,0],["W",7,14],["S",2,0]],
+    "oracle":"SELECT depot AS key, SUM(available) AS value FROM visible GROUP BY depot ORDER BY value DESC",
+    "numbers":[35,7,2]
+  },
+  {
+    "id":"assets", "question":"比较各园区在册资产的数量，逐台核对明细", "object":"Asset",
+    "dimension":["site","所属园区","园区"],"other":["age","使用年限"],"grain":"每台资产一行",
+    "rows":[["A",4],["B",3],["B",6],["C",1],["B",2],["A",1]],
+    "oracle":"SELECT site AS key, COUNT(*) AS value FROM visible GROUP BY site ORDER BY value DESC",
+    "numbers":[3,2,1]
+  }
+]
