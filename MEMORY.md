@@ -58,6 +58,7 @@ ADR-001 固定本地构建资产，保留原平台和现网。
 ADR-002 在导出前按目标域构建，不改平台，不重写市场归档。
 ADR-009 保留被引用依赖，应用重装的恢复脚本限本机专用样本。
 ## 坑点清单
+2026-12-31 首次 1.2.6 CI 在 npm ci 失败。本地已有 node_modules 时构建可通过，但 @deck.gl/mesh-layers 声明 9.4.3 与锁文件实际 9.4.2 不一致。按实测版本统一为 9.4.2 后两套 npm ci --dry-run 通过，见 dist/stockarm/ci-{check,corrected}.log。
 对话有正文无地图先查 conversationMap 投影，不能只看 historyReader 或正式地图可用性。普通成员权限清单查询的 403 会使截图降级，和会话投影 403 分开判断。展开后无三维控件再查 explore-design.mjs 的 boardPreview 是否跳过 map.mjs 中的 earth.attach。见 ADR-030。
 当前 MapLibre 监听注册返回订阅对象，不可链式调用 map.on(...).on(...)。本地 orbit5.log 报错后改用单独注册并在销毁时逐项解绑，见 globe/surface.mjs 与 voyage.test.mjs。
 同页打开地图目录只卸载 MapCanvas，Composer 中的回放时钟和临时镜头仍存活。src/multi/map-surface.mjs 在目录收起地图时经 layer-clocks.mjs 暂停并恢复已保存的回放参数，重挂按原计划取景。详见 dist/ais-local/reopen4.log。
