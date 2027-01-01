@@ -1,4 +1,5 @@
-import {binding as appBinding} from './catalog.mjs';
+import {startRoles} from './role-service.mjs';
+import {verifyRoles,syncRoles} from './role-plan.mjs';
 import {adopt,legacyService} from './adoption.mjs';
 import {randomUUID,verify} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -12,7 +13,7 @@ import {componentAccess} from './component-access.mjs';
 import {cleanup} from './component-cleanup.mjs';
 import {compatibleUpgrade,permissions,resolved} from './compatible-upgrade.mjs';
 import {openNative} from './native.mjs';
-import {ensure,validate,select,matches,same} from './plan.mjs';
+import {ensure,validate,select,matches} from './plan.mjs';
 import {slot,hash,materialize,settings} from './instance.mjs';
 
 const read=p=>JSON.parse(readFileSync(p));
@@ -77,24 +78,16 @@ async function maintain(api,folder,rows,mode){
    const source={row,archive:readFileSync(join(folder,row.file))};
    const target=resolved(source,receipt).row;
    const {aliases,ids}=receipt;
-   const access=componentAccess(api,ids.appId,permissions(source,aliases,Object.keys(aliases)));
-   tasks.push({access,target,ids,installed:receipt.installed});
+   const mapping=permissions(source,aliases,Object.keys(aliases));
+   tasks.push({mapping,target,ids,installed:receipt.installed});
    for(const [i,p] of target.products.entries())if(receipt.installed)known.push({...p,instanceId:receipt.installed[i]});
  }
  if(!tasks.length)return {mode,managed:0};
- const {access,target,ids,installed}=tasks.at(-1);
- const active=select(inventory,target);
- ensure(target.version===rows.at(-1).version&&active.every((r,i)=>matches(r,target.products[i])&&
-   (!installed||installed[i]===r.instanceId))&&same(appBinding(active[0]),ids)&&active.slice(1).every(r=>
-   Object.values(active[0].inputs).some(i=>i.inputType==='PACKAGE'&&i.installationId===r.instanceId)),'当前应用或依赖变化');
- if(mode==='sync'){
-   const policies=await access.sync(target.version);
-   for(const old of tasks.slice(0,-1)){
-     ensure(same(old.ids,ids),'历史授权归属变化');
-     await old.access.sync(old.target.version,true);
-   }
-   return {mode,policies};
- }
+ const {mapping,target,ids}=tasks.at(-1);
+ ensure(target.version===rows.at(-1).version,'缺少当前版本凭据');
+ verifyRoles(tasks,inventory);
+ if(mode==='sync')return {mode:'sync',policies:await syncRoles(api,tasks,inventory),tasks};
+ const access=componentAccess(api,ids.appId,mapping);
  const legacy=join(folder,'adoption.json');
  if(existsSync(legacy))known.push(...read(legacy).row.products);
  return cleanup(api,access,target,known,mode==='cleanup');
@@ -118,7 +111,9 @@ export async function deploy(api,root,config,mode='install'){
    const rows=existsSync(catalog)?read(catalog):[];
    if(mode!=='install'){
      validate(rows,domain);
-     return await maintain(api,folder,rows,mode);
+     const result=await maintain(api,folder,rows,mode);
+     delete result.tasks;
+     return result;
    }
    const [template]=read(join(root,'catalog.json'));
    validate([template],slot);
@@ -156,7 +151,9 @@ export async function deploy(api,root,config,mode='install'){
    const ids=await compatibleUpgrade(api,{row,archive},prior,load(prev),load(row),value=>save(receipt(row),value))
      ??await install(api,folder,origin,domain,row);
    service.bind({domain,origin,appId:ids.appId});
-   if(load(row))await maintain(api,folder,rows,'sync');
+   const tasks=load(row)?(await maintain(api,folder,rows,'sync')).tasks:
+     [{target:row,ids,mapping:{},installed:select((await api('/api/market/installations')).installations,row).map(r=>r.instanceId)}];
+   await startRoles(api,root,folder,key,config,tasks);
    return {...ids,domainId:domain,version:row.version,endpoint:url};
  }finally{unlinkSync(lock)}
 }

@@ -22,9 +22,10 @@ try{
  ensure(row.domainId===slot&&(!accepted||row.sha256===digest),'目标域占位或验收组合包摘要不符');
  auditArchive(row,read(row.file));
  await build({entryPoints:['plugin/deploy.mjs'],bundle:true,platform:'node',format:'esm',outfile:join(temp,'install.mjs'),minify:true,legalComments:'eof'});
- const files={'LICENSE':readFileSync('../LICENSE'),'README.md':readFileSync('scene-service/README.md')};
+ await build({entryPoints:['plugin/role-worker.mjs'],bundle:true,platform:'node',format:'esm',outfile:join(temp,'worker.mjs'),minify:true,legalComments:'eof'});
+ const files={'scene-service/worker.mjs':read('worker.mjs'),'LICENSE':readFileSync('../LICENSE'),'README.md':readFileSync('scene-service/README.md')};
  for(const file of ['install.mjs','catalog.json',row.file])files[file]=read(file);
- for(const file of ['Dockerfile','server.mjs','compose.yaml'])files['scene-service/'+file]=readFileSync('scene-service/'+file);
+ for(const file of ['Dockerfile','server.mjs','compose.yaml','roles.yaml','Dockerfile.roles'])files['scene-service/'+file]=readFileSync('scene-service/'+file);
  files.SHA256SUMS=Buffer.from(Object.entries(files).map(([k,b])=>hash(b)+'  '+k+'\n').join(''));
  const bytes=zip(files),check=unzipSync(bytes);
  ensure(Object.keys(files).every(k=>hash(check[k])===hash(files[k])),'安装包回读失败');

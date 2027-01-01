@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [Installation and compatibility](README.md)
 
+## 1.2.12-rc.1 · Unreleased
+
+- The complete installer starts an isolated role reconciler and checks its health. The workspace supports linked playback in an expanded globe.
+
 ## 1.2.11-rc.1 · Unreleased
 
 - The full installer can adopt a legacy workspace, reconcile role access to versioned components, and audit old dependencies before explicit cleanup.

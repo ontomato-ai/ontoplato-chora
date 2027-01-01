@@ -146,7 +146,8 @@ const SessionMap=defineComponent({props:['item','styleText','services'],setup(pr
    return toolsFor(root,state,tools,reset,item,show,services,basic);
  }
  const initial=()=>item.local?.plan??item.restored??item.plan;
- const interactiveGlobe=()=>services.interactive&&(initial().maps.some(m=>m.globe)||initial().layers.some(l=>l.voyage));
+ const interactiveGlobe=()=>services.interactive&&(initial().maps.some(m=>m.globe)||initial().layers.some(l=>l.voyage)||
+   initial().nodes.some(n=>n.component==='ChoraPlayback'&&n.config?.track&&n.config.targetLayer));
 
  return ()=>h('div',{ref:root,class:['ce-root ce-map-view xp-design',props.item.pending&&'xp-opening'],'aria-busy':!!props.item.pending},[
    h('style',props.styleText),

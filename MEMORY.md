@@ -10,6 +10,10 @@ M1.11 三组件卸载预检 403，Skill 为 OBJECT_IN_USE。独立通用补丁�
 本地测试服务保留，未操作线上环境。本轮按用户要求不调用模型。
 ## 已完成／变化
 
+- 1.2.12 lumen 已按授权迁入 DeepSeek Flash。lumenAnalyst 和 admin 在同一业务问句下实际各 1 次选中 tour，856 条 AIS 记录复算、历史刷新、会话隔离、场景授权回放与撤权通过。见 docs/verification/conversation-globe。
+
+- 4a3f86d 的 1.2.11 完整包复现 SHA-256 7c423ddce01172d65d1cd0b355fda92fee66f0a4b400f4fbcf5629685e899824。1.2.12 同步服务使用镜像和独立卷，见 ADR-050。原版 lumen 重试及 opal 空域一次安装均通过，双普通账号完成 AIS 场景保存、授权播放与撤权。
+
 - 1.2.11 安装器接管、组件授权同步和清理见 ADR-048、docs/verification/conversation-globe。fjord 普通账号升级前后 46 条非空会话一致，15 个旧包均有策略引用并被官方拒绝卸载，保留。
 
 - ADR-045。auris 官方原版从 1.2.8 升至 1.2.9，三组件自动版本化、应用及 Skill 原位升级。普通账号实测非空历史会话、发布地图、场景回放和授权，复打包同版核验后仍为 8 项。见 docs/verification/conversation-globe/README.md。
