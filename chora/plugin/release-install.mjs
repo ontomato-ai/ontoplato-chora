@@ -13,10 +13,13 @@ const temp=mkdtempSync(join(out,'export-'));
 const run=args=>execFileSync(process.execPath,args,{timeout:180000,encoding:'utf8'}).trim();
 const read=path=>readFileSync(join(temp,path));
 try{
- const kit=run(['applications/chora/market.mjs',slot]);
+ const [accepted,digest,...extra]=process.argv.slice(2);
+ ensure(!extra.length&&(!accepted||/^[a-f0-9]{64}$/.test(digest)),'复打包需要验收构建目录和原组合包 SHA-256');
+ const kit=accepted?resolve(accepted):run(['applications/chora/market.mjs',slot]);
  const loader=process.env.CHORA_TSX||join(process.env.OP,'packages/contracts/node_modules/tsx/dist/loader.mjs');
  run(['--import',loader,'plugin/package.mjs',kit,temp,'ontomato-ai']);
  const [row]=JSON.parse(read('catalog.json'));
+ ensure(row.domainId===slot&&(!accepted||row.sha256===digest),'目标域占位或验收组合包摘要不符');
  auditArchive(row,read(row.file));
  await build({entryPoints:['plugin/deploy.mjs'],bundle:true,platform:'node',format:'esm',outfile:join(temp,'install.mjs'),minify:true,legalComments:'eof'});
  const files={'LICENSE':readFileSync('../LICENSE'),'README.md':readFileSync('scene-service/README.md')};

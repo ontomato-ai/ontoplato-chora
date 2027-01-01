@@ -24,7 +24,7 @@ async function createAgent(api,files,key){
  ensure(!(await form(input)).errors?.length,'智能体配置预检失败');
  return (await api(definitions,{...post(input),key})).id;
 }
-async function submit(api,p,bytes,from,agent,domainId,preview,verify){
+export async function submit(api,p,bytes,from,agent,domainId,preview,verify){
  const artifact={id:p.id,version:p.version};
  const send=(path,request)=>{
    const body=new FormData();
@@ -54,7 +54,7 @@ async function submit(api,p,bytes,from,agent,domainId,preview,verify){
  ensure(same(now,from?[from]:[]),'预检期间安装状态变化');
  await send('apply',request);
 }
-function binding(app){
+export function binding(app){
  const agents=Object.values(app.inputs).filter(i=>i.inputType==='AGENT');
  const apps=app.products.filter(p=>p.kind==='APPLICATION');
  ensure(agents.length===1&&apps.length===1&&agents[0].scope.domainId===app.scope.domainId,'绑定不唯一或跨域');

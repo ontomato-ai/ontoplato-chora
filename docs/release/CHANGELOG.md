@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [Installation and compatibility](README.md)
 
+## 1.2.9-rc.1 · Unreleased
+
+- Try in-place upgrades first. When the market denies a managed component during preflight with OBJECT_FORBIDDEN, the full installer uses a versioned component and retains prior references.
+
 ## 1.2.8-rc.1 · Unreleased
 
 - Includes globe playback and scene management. Use the full installer for domain binding and the authorization service.

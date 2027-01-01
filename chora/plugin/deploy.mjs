@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {setTimeout as wait} from 'node:timers/promises';
 import {connect} from '../portable/connection.mjs';
 import {bindMarketAgent} from '../applications/chora/market-agent.mjs';
+import {compatibleUpgrade} from './compatible-upgrade.mjs';
 import {openNative} from './native.mjs';
 import {ensure,validate,select,matches} from './plan.mjs';
 import {slot,hash,materialize,settings} from './instance.mjs';
@@ -101,7 +102,12 @@ export async function deploy(api,root,config){
      writeFileSync(join(folder,row.file),archive);
      save(catalog,rows);
    }
-   const ids=await install(api,folder,origin,domain,row);
+   const receipt=r=>join(folder,'components-'+r.version+'.json');
+   const load=r=>r&&existsSync(receipt(r))?read(receipt(r)):null;
+   const prev=rows.at(-2);
+   const prior=prev&&{row:prev,archive:readFileSync(join(folder,prev.file))};
+   const ids=await compatibleUpgrade(api,{row,archive},prior,load(prev),load(row),value=>save(receipt(row),value))
+     ??await install(api,folder,origin,domain,row);
    service.bind({domain,origin,appId:ids.appId});
    return {...ids,domainId:domain,version:row.version,endpoint:url};
  }finally{unlinkSync(lock)}

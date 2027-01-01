@@ -9,6 +9,7 @@ M1.11 三组件卸载预检 403，Skill 为 OBJECT_IN_USE。独立通用补丁�
 ## 进行中
 本地测试服务保留，未操作线上环境。本轮按用户要求不调用模型。
 ## 已完成／变化
+- ADR-045。auris 官方原版从 1.2.8 升至 1.2.9，三组件自动版本化、应用及 Skill 原位升级。普通账号实测非空历史会话、发布地图、场景回放和授权，复打包同版核验后仍为 8 项。见 docs/verification/conversation-globe/README.md。
 - ADR-043。官方原版新域 solis 从零安装 1.2.7，工作区等三个组件不变，应用与 Skill 升至 1.2.8，成员场景与角色授权保留。最终完整 ZIP 在另一空域 auris 经 node install.mjs 安装并同版复核，两个普通账号实测 V1 保存重开、授权回放及撤销。见 docs/verification/conversation-globe/README.md。
 - ADR-041，19315 fjord 应用 1.2.7-assets.4，chora-workspace-synced，本地 chora15-scene-acl 19316。普通账号保存 AIS V2、公开历史事件 V4、双源 V1；新对话修改、快照切换、双源定时读 2 次、用户与角色授权及撤权实测。用户授权跨服务重启仍有效。原 37 个会话核验通过，包含调试共新增 5 个。证据 dist/stockarm/upgrade/{durable,dynamicui,fusionedit,syncededit,syncedfinal,syncedpack}.log。chora 内 package、test 358 和 1010 通过。
 - ADR-039，19315 fjord 应用 1.2.7-assets.1，工作区 chora-workspace-assets。左栏我的场景、个人版本文件、示意缩略图、编辑事件、按本体字段生成、限时只读授权。原 35 个会话和 6 个投影回读一致，新增两次 DeepSeek Flash 分析。阻断会话详情读取后两个独立资产均可播放。历史示例 V1 增加备注事件到 V2、恢复后为 V3。单版本资源读取 200，撤销后 403。chora 内构建和两组测试 358、1005 通过。证据 dist/stockarm/upgrade/{assetsui,assetslive,assetsafter,sharecheck2,assetfinaltest}.log 及 asset-versions.jpg（仅本地）。
@@ -66,6 +67,7 @@ ADR-001 固定本地构建资产，保留原平台和现网。
 ADR-002 在导出前按目标域构建，不改平台，不重写市场归档。
 ADR-009 保留被引用依赖，应用重装的恢复脚本限本机专用样本。
 ## 坑点清单
+- 并行构建可改变共享 dist/m1 组件，导致同一版本产品摘要漂移。复打包使用原验收构建目录和组合包摘要，见 plugin/release-install.mjs。
 - 场景授权面板需要先初始化版本引用。旧事件版本可能缺少 tour，按已有关闭语义处理。DeepSeek 可能在唯一 JSON 代码块后追加说明，scene-revision.mjs 只解析单个候选并校验，多个候选拒绝。
 - 首帧 RAF 时戳可能早于初始化 performance.now()，负偏移会导致采样索引越界并中断播放。scene-replay.mjs 限制帧差下界，scene-data.mjs 限制时钟范围，scene-store.test.mjs 覆盖首尾越界。
 DeepSeek Flash 曾把 scene、presentation 或 fleet 放进 view，导致 configureLayer 通用校验失败。新工具入口按 ADR-031 处理可确定归位并保留更正记录。新会话若在 fields 后以 Connection error 停止且无 design 调用，应单列连接失败，不能据此判断选图。
