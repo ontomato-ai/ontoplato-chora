@@ -13,7 +13,7 @@ const stock=async api=>(await api('/api/market/installations')).installations;
 export function refusedComponent(error){
  return error.status===403&&(error.reason??error.code)==='OBJECT_FORBIDDEN'&&error.stage==='/api/market/preflight';
 }
-function resolved(source,record){
+export function resolved(source,record){
  if(!record){auditArchive(source.row,source.archive);return source;}
  const result=parallel(source.row,source.archive,record.aliases,record.fresh);
  ensure(result.row.sha256===record.digest,'本地兼容包摘要变化');
@@ -47,7 +47,7 @@ async function joint(api,target,files,app,missing){
    s.artifact.id===item.id&&s.artifact.version===item.version&&s.scope.kind==='domain'&&
    s.scope.domainId===target.domainId&&!s.issues.length&&!s.impacts?.length)),'联合预检未通过');
 }
-function permissions(source,aliases,fresh){
+export function permissions(source,aliases,fresh){
  const targets={};
  for(const {meta} of auditArchive(source.row,source.archive).products.slice(1,4)){
    const key=name(meta);
@@ -119,13 +119,14 @@ export async function compatibleUpgrade(api,source,old,prior,saved,save){
  if(saved?.complete)return ready(api,resolved(source,saved).row,saved.ids);
  if(!old)return null;
  ensure(!prior||prior.complete,'请先完成前一版本的组件切换');
- const previous=resolved(old,prior).row;
+ const previous=old.adoption?.row??resolved(old,prior).row;
  const rows=select(await stock(api),previous);
+ if(old.adoption)ensure(rows.every((r,i)=>r?.instanceId===previous.products[i].instanceId)&&same(binding(rows[0]),old.adoption.ids),'接管实例变化');
  if(!saved&&!rows.every((r,i)=>matches(r,previous.products[i]))){
-   ensure(!prior,'原组件库存与记录不符');
+   ensure(!prior&&!old.adoption,'原组件库存与记录不符');
    return null;
  }
- const record=saved??await prepare(api,source,prior,previous,rows);
+ const record=saved??await prepare(api,source,prior??old.adoption,previous,rows);
  if(!record)return null;
  ensure(record.before===previous.sha256,'原版本摘要变化');
  const {row,archive}=resolved(source,record);
@@ -152,6 +153,7 @@ export async function compatibleUpgrade(api,source,old,prior,saved,save){
  };
  await transition(api,previous,row,unzipSync(archive),record,verify,()=>save(record));
  const result=await ready(api,row,record.ids);
- save({...record,complete:true});
+ const installed=select(await stock(api),row);
+ save({...record,complete:true,installed:installed.map(r=>r.instanceId)});
  return result;
 }

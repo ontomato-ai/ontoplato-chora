@@ -9,6 +9,9 @@ M1.11 三组件卸载预检 403，Skill 为 OBJECT_IN_USE。独立通用补丁�
 ## 进行中
 本地测试服务保留，未操作线上环境。本轮按用户要求不调用模型。
 ## 已完成／变化
+
+- 1.2.11 安装器接管、组件授权同步和清理见 ADR-048、docs/verification/conversation-globe。fjord 普通账号升级前后 46 条非空会话一致，15 个旧包均有策略引用并被官方拒绝卸载，保留。
+
 - ADR-045。auris 官方原版从 1.2.8 升至 1.2.9，三组件自动版本化、应用及 Skill 原位升级。普通账号实测非空历史会话、发布地图、场景回放和授权，复打包同版核验后仍为 8 项。见 docs/verification/conversation-globe/README.md。
 - ADR-043。官方原版新域 solis 从零安装 1.2.7，工作区等三个组件不变，应用与 Skill 升至 1.2.8，成员场景与角色授权保留。最终完整 ZIP 在另一空域 auris 经 node install.mjs 安装并同版复核，两个普通账号实测 V1 保存重开、授权回放及撤销。见 docs/verification/conversation-globe/README.md。
 - ADR-041，19315 fjord 应用 1.2.7-assets.4，chora-workspace-synced，本地 chora15-scene-acl 19316。普通账号保存 AIS V2、公开历史事件 V4、双源 V1；新对话修改、快照切换、双源定时读 2 次、用户与角色授权及撤权实测。用户授权跨服务重启仍有效。原 37 个会话核验通过，包含调试共新增 5 个。证据 dist/stockarm/upgrade/{durable,dynamicui,fusionedit,syncededit,syncedfinal,syncedpack}.log。chora 内 package、test 358 和 1010 通过。

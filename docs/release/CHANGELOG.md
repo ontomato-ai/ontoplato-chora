@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [Installation and compatibility](README.md)
 
+## 1.2.11-rc.1 · Unreleased
+
+- The full installer can adopt a legacy workspace, reconcile role access to versioned components, and audit old dependencies before explicit cleanup.
+
 ## 1.2.9-rc.1 · Unreleased
 
 - Try in-place upgrades first. When the market denies a managed component during preflight with OBJECT_FORBIDDEN, the full installer uses a versioned component and retains prior references.

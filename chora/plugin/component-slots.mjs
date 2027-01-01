@@ -55,7 +55,7 @@ export function parallel(source,archive,aliases,fresh){
    const name=pack.meta.id.split(':').at(-1);
    if(!Object.hasOwn(aliases,name))continue;
    const alias=aliases[name];
-   ensure(alias.startsWith(name+'-v')&&/^\d+-\d+-\d+$/.test(alias.slice(name.length+2)),'版本组件标识无效');
+   ensure(name==='chora-workspace'&&/^chora-workspace-[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(alias)||alias.startsWith(name+'-v')&&/^\d+-\d+-\d+$/.test(alias.slice(name.length+2)),'版本组件标识无效');
    names.set(name,alias);
    relocate(pack,name,alias);
  }

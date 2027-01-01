@@ -33,7 +33,7 @@ function bindApp(body,domain){
  file.sha256=hash(body[file.path]);
  body[index]=encode(pkg);
 }
-export function materialize(template,bytes,domain,binding,previous=null){
+export function materialize(template,bytes,domain,binding,previous=null,legacy){
  validate([template],slot);
  ensure(/^[\w-]+$/.test(domain)&&domain!==slot,'目标域标识无效');
  const {products}=auditArchive(template,bytes);
@@ -43,7 +43,14 @@ export function materialize(template,bytes,domain,binding,previous=null){
  const files={'agent.md':unzipSync(bytes)['agent.md']};
  products.forEach(({meta,body},i)=>{
    const p=manifest.products[i];
-   if(i===0)bindApp(body,domain);
+   if(i===0){
+     bindApp(body,domain);
+     if(legacy)for(const input of meta.inputs.filter(v=>v.type==='package')){
+       const dep=legacy.products.find(v=>v.id===input.id||(input.id.endsWith(':chora-workspace')&&v===legacy.products[3]));
+       ensure(dep,'接管依赖不符');
+       input.versionRange=dep.version+' || '+input.versionRange.split(' || ').at(-1);
+     }
+   }
    if(i===3)substitute(body,'dist/editor.mjs','CHORA_SERVICE_BINDING_V1',binding,1);
    if(i===4)for(const key of ['geo.cjs','tiles.cjs']){
      substitute(body,key,slot,domain,2);

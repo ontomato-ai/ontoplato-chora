@@ -6,7 +6,7 @@ Chora brings geographic questions, spatial analysis, map editing and session rep
 
 **[Full installation and upgrade](chora/scene-service/README.md)** · [Build instructions](docs/adr/ADR-043-按域安装场景服务与工作台.md)
 
-**[1.2.9-rc.1 offline candidate and installation guide](docs/release/README.md)** · [Changelog](docs/release/CHANGELOG.md)
+**[1.2.11-rc.1 offline candidate and installation guide](docs/release/README.md)** · [Changelog](docs/release/CHANGELOG.md)
 
 This candidate is for offline evaluation. [1.2.1](docs/verification/m113/README.md) passed fresh installation and controlled application reinstalls on one unmodified ARM64 development build. Live installation of 1.2.2 is pending. Keep existing installations in place. Component preflights can block upgrades and full removal.
 

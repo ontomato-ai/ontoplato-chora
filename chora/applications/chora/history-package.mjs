@@ -20,7 +20,7 @@ export const historyGrid={name:'history-grid',setup(builder){
 export async function bundleHistory(folder){
  const dest=await mkdtemp(join(folder,'history-'));
  const entry='dist/history.mjs';
- const manifest={name,version:'1.0.15',author:'Chora',type:'module',
+ const manifest={name,version:'1.0.16',author:'Chora',type:'module',
    ontomato:{components:'components.json',entries:{[name]:entry}}};
  const member={module:name,componentId:id,exportName,role:'presentation',meaning:'Chora 分析记录与会话归属核验',
    config:[],ports:{props:[],events:[],slots:[]},inputs:{},outputs:{},data:{}};

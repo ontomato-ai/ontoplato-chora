@@ -56,5 +56,39 @@ export function componentAccess(api,app,aliases){
    }
    ensure(same((await usage(id)).roles.map(r=>r.id).sort(),roles),'组件角色回读失败');
  }
- return {sources,apply};
+ async function sync(version,retired=false){
+   const wanted=await sources();
+   const prefix='Chora · 组件使用 · '+version+' · ';
+   const owned=(await directory()).filter(p=>p.postDesc==='Chora component USE · '+app&&p.postName.startsWith(prefix));
+   ensure(new Set(owned.map(p=>p.postName)).size===owned.length,'重复的组件授权策略');
+   for(const item of owned){
+     const source=item.postName.slice(prefix.length);
+     const target=wanted.find(r=>String(r.source)===source);
+     const active=await usage(item.id);
+     const rules=await grants(item.id);
+     ensure(source&&item.postType===3&&active.roles.length===active.roleCount&&
+       rules.every(g=>g.verb==='USE'&&g.target.kind==='COMPONENT'&&Object.values(aliases).includes(g.target.id)),
+       '组件授权归属异常，停止同步');
+     const ids=rules.map(g=>g.target.id).sort();
+     const change=target&&!same(target.ids,ids);
+     for(const role of active.roles){
+       if(!change&&target?.roles.includes(role.id))continue;
+       ensure(same(await sources(),wanted),'同步期间来源变化');
+       await post('panel/governance/roles/remove-policies',{id:role.id,policyIds:[item.id]});
+       ensure(!(await usage(item.id)).roles.some(r=>r.id===role.id),'组件撤权回读失败');
+     }
+     if(change&&!retired){
+       const now=await usage(item.id);
+       ensure(!now.roleCount&&!now.userCount&&same(await grants(item.id),rules),'授权策略使用中或内容变化');
+       await post('panel/governance/policies/save',{id:item.id,values:{componentGrants:Object.fromEntries(target.ids.map(k=>[k,'use']))}});
+     }
+   }
+   if(!retired)for(const row of wanted){
+     ensure(same(await sources(),wanted),'授权来源已改变');
+     await apply(row,version);
+   }
+   ensure(same(await sources(),wanted),'同步后授权来源变化');
+   return wanted.length;
+ }
+ return {sources,apply,sync,directory,grants};
 }
