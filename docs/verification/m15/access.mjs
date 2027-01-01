@@ -5,7 +5,7 @@ import './domain-viewer.mjs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {readFileSync} from 'node:fs';
-import {domain,post,lab,password,login,dq,origin} from './local.mjs';
+import {domain,post,lab,password,login,dq,stock} from './local.mjs';
 import {readMap} from '../../../chora/portable/data.mjs';
 import {sharing} from '../../../chora/applications/chora/sharing.mjs';
 import {mapAccess} from '../../../chora/applications/chora/access.mjs';
@@ -13,7 +13,7 @@ export async function exercise(verify,profile='east'){
 assert(['east','analyst','viewer','retain'].includes(profile));
 const side=profile==='retain'?'retain':profile==='east'?'east':'blank';
 const {api,domainId}=await domain(side);
-const {api:other}=await domain(origin==='http://127.0.0.1:19327'?'east':side==='east'?'west':'clean');
+const {api:other}=await domain(stock?'east':side==='east'?'west':'clean');
 const kit=readFileSync(join(lab,side+'.kit'),'utf8');
 const {appId,agentId}=JSON.parse(readFileSync(join(kit,'installed.json')));
 const key=readFileSync(join(kit,'map.key'),'utf8'),ref='live-'+key;

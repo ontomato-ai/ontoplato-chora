@@ -1,16 +1,15 @@
 # M1
 ## 待办
-等相关开发结束并确认官方同构建兼容后，按 ADR-014 重新停写备份、切换并完整验收。通过且确认无依赖后才清理 chorastock12 和 chora12arm。迁移前保留现有验证资源。
 待平台评审 ADR-005 至 ADR-007 涉及的三份独立补丁。后续单独验证原生仪表盘、定时任务和联网底图。
 M1.12 后续需验证多地图、组织与多人文件、修订号连续性、中断恢复，以及正式商店保留数据入口。
 ## 阻塞
-2026-12-31 chora15 尚未切换。隔离恢复中，官方 ARM64 dffdf34b9849 在 6 个域读取历史会话详情返回 HTTP 400。官方 AMD64 e4a707320d3a 在本机沙箱网络桥预检 clone 失败。GHCR 的 6fcc16a3f453 ARM64 除工作台外三个服务仅查到 dirty 标签，未作为原版验收。不得跳过沙箱检查或重写会话。
 M1.13 同构建原版三个组件卸载预检均为 403，Skill 被引用，1.2.0 到 1.2.1 工作区与编辑器升级预检为 403。尚无原版整组升级回退、完整卸载重装及多人非空会话恢复通过证据。
 按域构建已在两个本地业务域验证。未打补丁的 e4a7073 上三个域组件包升级预检均返回 403 OBJECT_FORBIDDEN。独立副本已解除此阻塞。DomainComponentPackageService.prepare 以空实例检查现有成员，市场托管写入要求原实例，见 ADR-004。
 M1.11 三组件卸载预检 403，Skill 为 OBJECT_IN_USE。独立通用补丁仅在临时副本测试，未部署。
 ## 进行中
 本地测试服务保留，未操作线上环境。本轮按用户要求不调用模型。
 ## 已完成／变化
+2027-01-01 已完成官方原版环境迁移。chora15 使用官方 ARM64 dffdf34b9849 同构建摘要及 restore15-jan1-* 正式外部卷。保留原版 61 个会话、342 条消息、51 个产物、5 个停用触发器；旧库 10 个会话归档，未导入。vault 新装、两份 AIS 数据、三张地图和普通成员权限复验通过。聊天及向量配置回读，未调用模型，语音转写仅归档。旧主库、原版、混合版已分别备份和恢复核验，仓库外的备份目录中有恢复说明和浏览器证据。清理后健康接口 200、六域各五项安装、样本编辑保存重开通过，fjord 三维刷新已验证。移除旧部署和临时自动任务，工作记录任务保持 ACTIVE。arm12-health、arm12-fixture、chora-mapqa 仍被 31 份配置引用，保留在主网络并维持停用。验证入口见 docs/verification/m15/local.mjs、access.mjs。
 2026-12-31 Chora 1.2.6 新域五项安装完成，普通成员按已有真实方案复算 856 艘、刷新已发布地图通过。新域真实会话受 HTTP 422 MODEL_NOT_CONFIGURED 阻塞。原开发域两个历史会话展开、收起、刷新缩略图复验通过。npm test 353 + 979 项通过，架构检查 565 模块无违规，离线包核对 11 个成员。分项证据与限制见 docs/verification/conversation-globe/README.md。
 2026-12-31 ADR-030，chora15 本地 vault 域原实例升级至 workspace 1.46.252-ais.18、editor 2.18.4-ais.18、history 1.0.12-ais.15、spatial 1.2.1-ais.15，应用仍为 1.2.1。admin 单独补会话地图使用权。DeepSeek Flash 新会话选择全天 856 艘、tour 与 immersive，原始入参与附件及复算摘要一致。首次提交的浏览器监听超时，后续用同一原会话实测自动展开、跟随、环绕、切船、浮窗、收起再开和刷新恢复，无另存地图。见 dist/ais-local/member/{check-artifact,tour-check,tour-accept}.log。npm run package、npm test 353 + 978 项通过，565 模块架构检查无违规；npm run market -- check-conversation 已核四个归档和应用源码摘要。见 dist/ais-local/agent/{test18,market18}.log、docs/verification/conversation-globe。未在全新平台安装，未发布。
 2026-12-31 ADR-026。vault 原实例升级 editor、workspace、history、spatial 至 ais.14，见 dist/ais-local/agent/{install14,history14}.log。测试脚本 make.mjs 指定目录检索词，以原话走 sceneChoices、discoverFields、design、choose，saveNew 写入新私有地图“芬兰湾 · 船队航迹巡游”并更新至 v2，旧图仍为 v4。实测自动飞入、跟随、环绕、切换目标、全船和二维往返，见 revise.log、ui14.log、step5-14.jpg。npm run package、npm test 通过（351 + 971，无架构违规）。本次用户授权的 DeepSeek Flash 真实会话仍未验证，当前环境没有 OPENAI_API_KEY，测试域只有 fixture，未更改模型配置。
@@ -46,7 +45,7 @@ ADR-017 将投影和回放整合到同一地图，保留原图层与筛选链路
 ADR-010 只允许专用样本保留数据重装，原智能体和会话留在平台，保护快照不入库。
 2026-12-31 用户确认所有会话只用当前 Chora 工程，避免代码分叉和重复部署。OntoPlato 源码只读参考，不修改、不提交到 GitHub。本机快照在 `.local-reference/OntoPlato/`，已用 `git check-ignore -v .local-reference/OntoPlato/README.md` 核实本地排除规则。参考快照与 `dist/m15/host.path` 指向的验证副本用途不同，见 AGENTS.md 和 ADR-001。
 
-统一复用 `colima-chora-m15` 上的 `chora15` 和当前仓库，入口为 `http://127.0.0.1:19315/`。目标为官方同构建、无平台补丁，避免补丁掩盖兼容性问题。优先使用隔离域，例外按 AGENTS.md 和 ADR-014 处理。历史独立检出及临时环境仅供追溯，不按会话重复建工程。
+统一复用当前仓库和 colima-chora-m15 上的 chora15（http://127.0.0.1:19315/）。官方原版不打补丁，优先隔离域，不另建常驻环境。旧测试数据完整备份后按价值选择迁移。
 
 ADR-008 限单次展开、同账号同域同资源共享，不改 OntoPlato。未推进需要平台改造的 P1。
 ADR-007 采用独立目录和手动保存恢复单，公共清单不含域标识或私有 ZIP。

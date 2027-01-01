@@ -2,11 +2,11 @@
 import {readFileSync} from 'node:fs';
 import {constants,publicEncrypt,createHmac} from 'node:crypto';
 import {resolve} from 'node:path';
-const stock=process.argv[1]===resolve(import.meta.dirname,'../m113/cycle.mjs');
-export const origin=stock?'http://127.0.0.1:19327':'http://127.0.0.1:19315';
+export const stock=process.argv[1]===resolve(import.meta.dirname,'../m113/cycle.mjs');
+export const origin='http://127.0.0.1:19315';
 export const lab=resolve(import.meta.dirname,stock?'../../../dist/stockarm':'../../../dist/m15');
-const config=Object.fromEntries(readFileSync(resolve(lab,'deploy/.env'),'utf8').split('\n').filter(s=>s.includes('=')).map(s=>[s.slice(0,s.indexOf('=')),s.slice(s.indexOf('=')+1)]));
-if(config.COMPOSE_PROJECT_NAME!==(stock?'chora12arm':'chora15')||config.PORT!==new URL(origin).host||!config.ONTOMATO_INITIAL_SUPER_ADMIN_PASSWORD)throw Error('请先创建隔离环境');
+const config=Object.fromEntries(readFileSync(resolve(import.meta.dirname,'../../../dist/m15/deploy/.env'),'utf8').split('\n').filter(s=>s.includes('=')).map(s=>[s.slice(0,s.indexOf('=')),s.slice(s.indexOf('=')+1)]));
+if(config.COMPOSE_PROJECT_NAME!=='chora15'||config.PORT!==new URL(origin).host||!config.ONTOMATO_INITIAL_SUPER_ADMIN_PASSWORD)throw Error('请先创建隔离环境');
 export function password(user){
  const root=config.ONTOMATO_INITIAL_SUPER_ADMIN_PASSWORD;
  return user==='superAdmin'?root:'Aa1!'+createHmac('sha256',root).update(user).digest('hex').slice(0,24);

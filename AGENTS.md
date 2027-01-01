@@ -33,11 +33,11 @@ workbench/build.mjs 生成目录，src/compatibility 保存旧契约，applicati
 命令在 chora 运行。dist 是本地输出，站点登记保存在仓库外。
 ## 启动顺序
 M1.14 在 chora 内运行 npm run release:offline 和 node plugin/check-release.mjs。候选以对应提交的 CI 产物为准。详见 ADR-013。
-M1.13 在 chora 内运行 npm run package、npm test 和 npm run release:offline。仅 docs/verification/m113/cycle.mjs 使用现有 chora12arm 专用域，默认只读核对。见 ADR-011 与 docs/verification/m113/verification.md。
+M1.13 在 chora 内运行 npm run package、npm test 和 npm run release:offline。仅 docs/verification/m113/cycle.mjs 使用已由 chora15 接管的原版专用域，默认只读核对。见 ADR-011 与 docs/verification/m113/verification.md。
 本地集成验证优先复用现有环境。从仓库根目录进入 `dist/m15/deploy/`，执行 `docker --context colima-chora-m15 compose -p chora15 ps`，再检查 `http://127.0.0.1:19315/api/health`。环境不可用时先查现有配置和服务状态，不默认新建环境。验证脚本需要 `OP` 时，按对应验收说明核对仓库根目录的 `dist/m15/host.path`，不要指向只读参考快照。
 
 统一使用 `chora15` 开发验证，目标为同一构建的官方原版 OntoPlato，固定镜像摘要，不打平台补丁。迁移状态见 MEMORY.md，验收前不得把旧环境作为原版通过证据。日常验证复用现有域，恢复演练或破坏性测试确需隔离时才使用临时资源，记录用途和清理范围，不另建工程或常驻环境。
 
-按 ADR-014 执行迁移，等相关开发任务结束后再切换。保留现有数据、卷和配置，先备份并实测恢复与回滚。完整业务验证通过且确认无人使用后才清理其他临时环境。失败或证据不足时保留环境，已切换且出现回归时回滚。
+`chora15` 已切换到官方原版 OntoPlato。统一使用 19315 和数据库 19432。实际挂载的 `restore15-jan1-*` 是正式外部卷，禁止按名称当作临时卷清理。保留 dist/stockarm 内的域登记、验证脚本与证据，禁止另起旧部署。
 
 按 README.md 安装两套锁定依赖，npm run package 后运行 npm test。官方兼容性验证另见 docs/verification/m1。本地集成验证见 docs/verification/m15、docs/verification/m16、docs/verification/m17、docs/verification/m18、docs/verification/m19 和 docs/verification/m110。
