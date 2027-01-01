@@ -31,3 +31,22 @@ test('overview reader rejects other providers, invalid zoom, parameters and canc
    await assert.rejects(read({url},new AbortController()),/瓦片/);
  await assert.rejects(read({url:'choraoverview://world/0/0/0'},{signal:AbortSignal.abort()}),{name:'AbortError'});
 });
+
+import {readerAtlas} from './history-package.mjs';
+test('轻量概览逐瓦片保留全部陆地湖泊的几何、顺序和坐标精度',async()=>{
+ const compact=readerAtlas(atlas);
+ assert.equal(compact.maxzoom,atlas.maxzoom);
+ assert.deepEqual(Object.keys(compact.tiles),Object.keys(atlas.tiles));
+ const reduced=overviewReader(compact);
+ for(const key of Object.keys(atlas.tiles)){
+   const tile=async get=>new VectorTile(new Pbf(new Uint8Array((await get({url:'choraoverview://world/'+key},new AbortController())).data)));
+   const [a,b]=await Promise.all([tile(read),tile(reduced)]);
+   assert.deepEqual(Object.keys(b.layers),Object.keys(a.layers).filter(k=>['land','lakes'].includes(k)));
+   for(const [name,layer] of Object.entries(b.layers)){
+     const src=a.layers[name];
+     assert.equal(layer.extent,src.extent);
+     assert.equal(layer.length,src.length);
+     for(let i=0;i<layer.length;i++)assert.deepEqual(layer.feature(i).loadGeometry(),src.feature(i).loadGeometry());
+   }
+ }
+});

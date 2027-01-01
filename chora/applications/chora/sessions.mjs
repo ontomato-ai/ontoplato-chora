@@ -71,6 +71,9 @@ export function sessionDirectory({deletionInfo,instance,data,session,change,stan
     preference?.forget?.(id);
   }
   let lookup,earlySelection,firstDirectory;
+  // A direct session can authorize its body without the sidebar. Never delay
+  // restoring a session from the directory, a search, or a user refresh.
+  let directEntry=session.value;
   // Give live authorization the network until it settles. The body target caps this
   // scheduling pause only. Neither timeout nor cancellation confers access.
   function deferClassification(id,signal){
@@ -193,7 +196,7 @@ export function sessionDirectory({deletionInfo,instance,data,session,change,stan
     const position=saved?.selected===id?saved:{selected:id,first:null,offset:0,top:0,pages:1};
     persist({...position,workspace:view});
   }
-  async function openPreference(signal){
+  async function openPreference(signal,direct){
     try{
       const store=await positionStore();
       if(signal.aborted)return;
@@ -204,6 +207,9 @@ export function sessionDirectory({deletionInfo,instance,data,session,change,stan
       if(session.value&&saved?.selected===session.value&&saved?.workspace)
         workspace.value={...saved.workspace,id:saved.selected};
       if(saved&&!query.value&&(!session.value||session.value===saved.selected))resuming=saved;
+      // Keep the account-change subscription and workspace restoration early.
+      // Avoid mounting a second sidebar tree while the direct view is pending.
+      if(direct&&direct===session.value&&checkingHistory?.())return;
       if(!query.value&&!rows.value.length){
         const items=preference.readPreview?.()?.filter(row=>!unnamed(row));
         if(!items?.length)return;
@@ -364,7 +370,13 @@ export function sessionDirectory({deletionInfo,instance,data,session,change,stan
     loading.value=true;failure.value='';
     try{
       const drafts={};
-      if(reader.value&&positionStore&&!preference)opening=openPreference(signal);
+      const direct=directEntry;
+      if(reader.value&&positionStore&&!preference)opening=openPreference(signal,direct);
+      directEntry=undefined;
+      if(direct&&direct===session.value&&!more&&!params.search&&checkingHistory?.()){
+        await deferClassification(direct,signal);
+        signal.throwIfAborted();
+      }
       const member=await bounded(instance.memberContext('history'),signal);
       const initial=firstDirectory;
       firstDirectory=undefined;
@@ -554,7 +566,7 @@ export function sessionDirectory({deletionInfo,instance,data,session,change,stan
     else{
       loading.value=true;
       // Only start the first directory request. Rendering still waits for identity and classification.
-      if(!standalone.value&&!query.value)firstDirectory=nextTick().then(()=>instance.memberContext('history'))
+      if(!standalone.value&&!query.value&&!directEntry)firstDirectory=nextTick().then(()=>instance.memberContext('history'))
         .then(member=>member.data.read('rows',{})).then(value=>({value}),error=>({error}));
       fallback=setTimeout(()=>{if(!reader.value){enablePreview?.();void load()}},5000);
     }

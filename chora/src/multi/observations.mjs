@@ -57,6 +57,7 @@ export function liveStamp(plan,data){
   return timestamp(data[layer.source],layer.live);
 }
 export function checkNext(previous,stamp){
-  if(!stamp||Date.parse(stamp)<Date.parse(previous))throw Error('快照时间倒退');
+  if(!Number.isFinite(Date.parse(stamp))||!Number.isFinite(Date.parse(previous)))throw Error('快照时间无效');
+  if(Date.parse(stamp)<Date.parse(previous))throw Object.assign(Error('快照时间倒退'),{code:'CHORA_SNAPSHOT_BEHIND'});
   return stamp!==previous;
 }

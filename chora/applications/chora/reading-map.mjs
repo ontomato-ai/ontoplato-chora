@@ -1,4 +1,4 @@
-import {h,defineComponent,ref,shallowRef,onMounted,onBeforeUnmount,watch} from 'vue';
+import {reactive,h,defineComponent,ref,shallowRef,onMounted,onBeforeUnmount,watch} from 'vue';
 import {VectorTile} from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import {overviewReader} from '../../src/base-overview.mjs';
@@ -39,9 +39,13 @@ export function fit(layers,w,h){
    Math.max(1,w-88)/(right-left||Number.EPSILON),Math.max(1,h-88)/(bottom-top||Number.EPSILON))};
 }
 
+let localAtlas;
+// Only immutable, built-in land/lake paths. No private tiles or scene state.
+// The finite embedded atlas bounds the cache for this module instance.
+const overviewPaths=new Map();
 function atlas(redraw){
  const tiles=new Map(),controller=new AbortController();
- const source=typeof CHORA_READER_ATLAS==='undefined'?null:CHORA_READER_ATLAS;
+ const source=typeof CHORA_READER_ATLAS==='undefined'?null:(localAtlas??=JSON.parse(CHORA_READER_ATLAS));
  async function load(key){
    tiles.set(key,null);
    try{
@@ -58,7 +62,7 @@ function atlas(redraw){
        }
        paths.push({name,path});
      }
-     if(!controller.signal.aborted){tiles.set(key,paths);redraw()}
+     if(!controller.signal.aborted){overviewPaths.set(key,paths);tiles.delete(key);redraw()}
    }catch{if(!controller.signal.aborted){tiles.set(key,false);redraw()}}
  }
  function draw(ctx,view,w,h){
@@ -72,8 +76,8 @@ function atlas(redraw){
      const a=x0+x*size,b=y0+y*size;
      if(a>w||b>h||a+size<0||b+size<0)continue;
      const key=[z,x,y].join('/');
-     if(!tiles.has(key))void load(key);
-     const paths=tiles.get(key);
+     if(!overviewPaths.has(key)&&!tiles.has(key))void load(key);
+     const paths=overviewPaths.get(key)??tiles.get(key);
      if(!paths){state=paths===false?'概览不可用':'概览加载中';continue}
      ctx.save();ctx.translate(a,b);ctx.scale(size,size);
      ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
@@ -85,14 +89,50 @@ function atlas(redraw){
  return {draw,dispose:()=>controller.abort()};
 }
 
-export const ReadingMap=defineComponent({props:['scene','close','editor'],setup(p){
- const canvas=ref(),selected=shallowRef(),hidden=new Set(),base=ref(''),zoom=ref('');
+export const ReadingMap=defineComponent({props:['scene','close','editor','restore','mobileView','loadMobile'],setup(p,{expose}){
+ const canvas=ref(),selected=shallowRef(),hidden=reactive(new Set()),base=ref(''),zoom=ref('');
  let camera,observer,drag,screen=[],frame;
  const background=atlas(schedule),grouped=viewGroups();
  const ui=readerControls(p,selected,schedule,reset);
+ const three=ref(false),issue=ref('');
+ let savedView=p.restore?.view,deadline;
+ function fail(){three.value=false;issue.value='三维加载失败，已返回二维'}
+ function change(){
+   issue.value='';three.value=!three.value;
+   if(three.value&&!p.mobileView){
+     p.loadMobile();
+     deadline=setTimeout(()=>{if(three.value&&!p.mobileView)fail()},15000);
+   }else clearTimeout(deadline);
+ }
+ if(p.restore?.three)change();
+ watch(selected,(next,old)=>{
+   if(!three.value&&old&&(next?.source.id!==old.source.id||next.row[next.source.key]!==old.row[old.source.key]))savedView=undefined;
+ });
+ onBeforeUnmount(()=>clearTimeout(deadline));
  function layers(){
    const list=p.scene.layers;
    return p.scene.nodes.length?[{...list[0],points:ui.filtered.value}]:list;
+ }
+ function selectKey(sourceId,key){
+   const group=layers().find(l=>l.source.id===sourceId);
+   const row=group?.points.find(pt=>pt.key===key)?.row;
+   selected.value=row?{source:group.source,row}:null;
+ }
+ expose({snapshot(){
+   const point=selected.value;
+   return {three:three.value,view:savedView,camera:camera&&{...camera},hidden:[...hidden],query:ui.query.value,filter:ui.filter.value,
+     selection:point&&{source:point.source.id,key:point.row[point.source.key]},cursor:ui.cursor.value};
+ }});
+ if(p.restore){
+   const saved=p.restore;
+   camera=saved.camera&&{...saved.camera};
+   for(const id of saved.hidden)hidden.add(id);
+   ui.query.value=saved.query;
+   ui.filter.value=saved.filter;
+   if(saved.selection){
+     selectKey(saved.selection.source,saved.selection.key);
+     if(selected.value&&saved.cursor<ui.track.value.length)ui.cursor.value=saved.cursor;
+   }
  }
  function trail(ctx,w,h){
    const samples=ui.track.value;
@@ -181,31 +221,32 @@ export const ReadingMap=defineComponent({props:['scene','close','editor'],setup(
      choose(screen[(screen.findIndex(pt=>pt.row===selected.value?.row)+1)%screen.length]);
    }else if(e.key==='Escape'){selected.value=null;draw()}
  }
- function reset(){camera=null;selected.value=null;draw()}
+ function reset(){savedView=undefined;camera=null;selected.value=null;draw()}
  function toggle(id){if(!hidden.delete(id))hidden.add(id);selected.value=null;draw()}
- onMounted(()=>{p.scene.trace?.mark('地图挂载');observer=new ResizeObserver(schedule);observer.observe(canvas.value);draw()});
+ onMounted(()=>{p.scene.trace?.mark('地图挂载');observer=new ResizeObserver(()=>{
+     const c=canvas.value,dpr=window.devicePixelRatio||1;
+     if(c&&(c.width!==Math.floor(c.clientWidth*dpr)||c.height!==Math.floor(c.clientHeight*dpr)))schedule();
+   });observer.observe(canvas.value);draw()});
  watch(()=>p.scene,()=>{
    const old=selected.value;
-   if(old){
-     const group=layers().find(l=>l.source.id===old.source.id);
-     const row=group?.points.find(pt=>pt.key===old.row[old.source.key])?.row;
-     selected.value=row?{source:group.source,row}:null;
-   }
+   if(old)selectKey(old.source.id,old.row[old.source.key]);
    draw();
  });
  onBeforeUnmount(()=>{observer?.disconnect();cancelAnimationFrame(frame);background.dispose()});
  const button=(text,onClick)=>h('button',{type:'button',onClick},text);
  return ()=>h('section',{class:'xp-board chora-reading chora-canvas'},[
-   h('header',[h('strong',p.scene.title),p.scene.stamp&&h('span','快照 '+p.scene.stamp),button('详细底图与编辑',p.editor),button('收起地图',p.close)]),
+   h('header',[h('strong',p.scene.title),p.scene.stamp&&h('span','快照 '+p.scene.stamp),issue.value&&h('span',issue.value),p.loadMobile&&button(three.value?(p.mobileView?'二维':'取消加载三维'):'三维',change),button('详细底图与编辑',p.editor),button('收起地图',p.close)]),
    ui.render('top'),
    h('div',{class:'cr-layers'},layers().map(({layer,points})=>h('label',{key:layer.id},[
      h('input',{type:'checkbox',checked:!hidden.has(layer.id),onChange:()=>toggle(layer.id)}),
      h('i',{style:{background:layer.color}}),h('span',layer.name),' · '+points.length]))),
    h('div',{class:'cr-body'},[h('div',{class:'cr-surface'},[
-     h('canvas',{ref:canvas,tabindex:0,onKeydown:keys,'aria-label':'地图，方向键平移，回车查看下一点，Esc 关闭详情',onPointerdown:down,onPointermove:move,onPointerup:up,
+     h('canvas',{ref:canvas,style:{visibility:three.value&&p.mobileView?'hidden':'visible'},tabindex:0,onKeydown:keys,'aria-label':'地图，方向键平移，回车查看下一点，Esc 关闭详情',onPointerdown:down,onPointermove:move,onPointerup:up,
        onPointercancel:()=>{drag=null},onWheel:e=>{e.preventDefault();resize(e.deltaY<0?1.3:1/1.3,e.offsetX,e.offsetY)}}),
-     h('nav',[button('放大',()=>resize(2)),button('缩小',()=>resize(.5)),button('全览',reset)]),
-     h('small',[base.value,' · Z',zoom.value]),
+     three.value&&p.mobileView?h(p.mobileView,{all:p.scene.layers,groups:layers().filter(g=>!hidden.has(g.layer.id)),selected:selected.value,
+       samples:ui.track.value,cursor:ui.cursor.value,camera,view:savedView,remember:v=>{savedView=v},fail,
+       pick:(source,row)=>{selected.value=row?{source,row}:null;schedule()}}):h('nav',[button('放大',()=>resize(2)),button('缩小',()=>resize(.5)),button('全览',reset)]),
+     !(three.value&&p.mobileView)&&h('small',[base.value,' · Z',zoom.value]),
      selected.value&&!ui.node('ChoraInfoCard')&&h('aside',[button('关闭详情',()=>{selected.value=null;draw()}),
        ...Object.entries(selected.value.source.display.labels).map(([k,label])=>h('div',[label+' · ',String(selected.value.row[k]??'—')]))])
    ]),ui.render('right')])

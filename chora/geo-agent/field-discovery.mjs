@@ -1,3 +1,4 @@
+import {movementOptions} from './movement-options.mjs';
 import {fleetFields,allowsTour} from './map-scene.mjs';
 import {trackingTools} from '../src/multi/contract.mjs';
 import {inspectSources} from './map-choice.mjs';
@@ -34,6 +35,8 @@ function seriesOptions(rows,options){
 async function movingOptions(api,source,rows,options){
  const {pairs,counts}=seriesOptions(rows,options);
  const links=await archiveOptions(api,source,pairs);
+ const candidates=movementOptions(source,rows,options,pairs);
+ if(candidates.length)options.currentTracks=candidates;
  options.sampleCounts=counts;
  options.histories=links.map(r=>r.history);
  options.historyLinks=links;

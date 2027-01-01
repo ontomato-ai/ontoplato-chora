@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {composeWidgets,configureLayer} from '../../geo-agent/map-components.mjs';
 import {blank,withLayer} from '../../portable/new-map.mjs';
-import {pointScene} from './reading-map.mjs';
+import {h} from 'vue';
+import {renderToString} from 'vue/server-renderer';
+import {pointScene,ReadingMap} from './reading-map.mjs';
 import {counts,grouped,readableNodes,viewGroups} from './reading-widgets.mjs';
 import {savedPreview} from './preview-runtime.mjs';
 import {overviewZoom} from '../../src/multi/motion.mjs';
@@ -53,4 +55,23 @@ test('同视图平移和瓦片重绘复用聚合，切换选择、级别、来�
  assert.notEqual(next,selected);
  assert.notEqual(group(layer,[...points],3,points[0].row),next);
  assert.equal(group(layer,points,overviewZoom),points);
+});
+
+test('恢复巡检车筛选时仅从新授权结果中按来源和主键重选',async()=>{
+ const restore={camera:{x:0.4,y:0.5,scale:1024},hidden:[],query:'运维1',filter:'甲',
+   selection:{source:'mobile',key:'运维1'},cursor:0};
+ const item=vehicles();
+ const render=state=>renderToString(h(ReadingMap,{scene:pointScene(item),restore:state}));
+ const html=await render(restore);
+ assert.match(html,/value="运维1"/);
+ assert.match(html,/aria-pressed="true"/);
+ assert.match(html,/>关闭详情</);
+ assert.match(html,/轨迹时间/);
+ assert.match(html,/<strong>1<\/strong>/);
+ for(const state of [{...restore,filter:'乙'},{...restore,selection:{source:'other',key:'运维1'}}])
+   assert.doesNotMatch(await render(state),/>关闭详情<|轨迹时间/);
+ item.data.mobile.splice(1,1);
+ const removed=await render(restore);
+ assert.doesNotMatch(removed,/>关闭详情<|轨迹时间/);
+ assert.match(removed,/<strong>0<\/strong>/);
 });

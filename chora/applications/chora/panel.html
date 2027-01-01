@@ -386,7 +386,7 @@
             </div>
           </template>
           <template #message-actions="message">
-            <component v-if="session===message.sessionId && !historyGate && !analysisBlocked && !blockedTurn(message.runId) && (exploreRuns.has(message.sessionId+':'+message.runId) || message.text?.includes('交互专题已生成') || message.text?.includes('交互地图已生成')) && entryCard" :is="entryCard" :viewer="previewMember?.component?.exploreCard" :warm="warmMaps" :history-only="historyOnly(message)" :key="'explore-'+message.messageId" :message="message" />
+            <component v-if="session===message.sessionId && !historyGate && !analysisBlocked && !blockedTurn(message.runId) && (exploreRuns.has(message.sessionId+':'+message.runId) || message.text?.includes('交互专题已生成') || message.text?.includes('交互地图已生成')) && entryCard" :is="entryCard" :viewer="previewMember?.component?.exploreCard" :mobile-view="previewMember?.component?.mobileView" :warm="warmMaps" :history-only="historyOnly(message)" :key="'explore-'+message.messageId" :message="message" />
             <span v-if="hiddenVerificationTurn(message.sessionId,message.runId)" class="chora-omitted-run" hidden></span>
             <conversation-map-card v-else :key="message.messageId" :message="message" :design="designRuns.has(message.sessionId+':'+message.runId)" :blocked="blockedTurn(message.runId)" :map-notices="turnMapsNotice(message)" :available-links="turnAvailableLinks(message)" :turn="turnFor(message)" :turn-action="turnAction" :pick-answer="pickAnswer" :correction="gridCorrection(message)" :candidate="candidate(message)"
               :session="session" :map-paths="mapPaths" :active-map="activeMap"

@@ -1,3 +1,4 @@
+import {regionFollower} from './region-match.mjs';
 import {regionKeys} from './detail-region.mjs';
 
 const el=(tag,text='')=>{const node=document.createElement(tag);node.textContent=text;return node};
@@ -45,7 +46,7 @@ export function regionControl(map,root,button,store,apply,canSwitch){
  for(const event of ['click','mousedown','wheel','dblclick','touchstart'])dialog.addEventListener(event,e=>e.stopPropagation());
  dialog.style.cssText='position:fixed;inset:0;margin:auto;background:white;color:#183849;width:min(390px,90vw);max-height:80vh;overflow:auto;border:1px solid #cedde3;border-radius:12px;padding:20px;font:14px/1.6 system-ui;box-shadow:0 8px 28px #16364133';
  note.setAttribute('role','status');
- let busy=false,stop,dead=false,seq=0,failed=false,looking=false;
+ let busy=false,stop,dead=false,failed=false,paused=false,automatic=false;
  const view=()=>map.getBounds().toArray().flat();
  let bounds=view();
  const input=(name,value)=>{
@@ -72,7 +73,7 @@ export function regionControl(map,root,button,store,apply,canSwitch){
  }
  async function run(fn){
    if(busy)return;
-   busy=true;seq++;estimate();
+   busy=true;estimate();
    try{await fn()}catch(e){
      note.textContent=e.status===403?'当前账号无权执行此操作':'操作失败，请检查服务权限和网络或缩小范围后重试';
    }finally{busy=false;estimate()}
@@ -110,25 +111,25 @@ export function regionControl(map,root,button,store,apply,canSwitch){
    if(!busy){bounds=view();estimate();note.textContent='';void run(reload)}
    dialog.showModal();
  });
- async function auto(){
-   if(!failed||looking||busy||!canSwitch()||dead)return;
-   looking=true;
-   const token=seq;
-   try{
-     const rows=await store.list();
-     const match=()=>{
-       const {lng,lat}=map.getCenter();
-       return rows.find(({bounds:[w,s,e,n],min})=>map.getZoom()>=min&&lng>=w&&lng<=e&&lat>=s&&lat<=n);
-     };
-     const row=match();
-     if(!row||dead||token!==seq)return;
-     const pack=await store.open(row);
-     if(!dead&&token===seq&&canSwitch()&&match()===row)apply(pack,false);
-   }catch{if(!dead&&failed&&token===seq)error.hidden=false}
-   finally{looking=false}
- }
  const error=el('div','区域缓存不可用，保留概览');error.hidden=true;error.style.background='white';root.prepend(error);
- map.on('moveend',auto);
- map.on('remove',()=>{dead=true;stop?.();dialog.remove();store.dispose()});
- return ok=>{seq++;failed=!ok;error.hidden=true;if(failed)void auto()};
+ const globe=()=>map.getProjection?.()?.type==='globe';
+ const follower=regionFollower({
+   store,view:()=>[map.getCenter().lng,map.getCenter().lat,map.getZoom()],
+   enabled:()=>!busy&&!paused&&!dead&&canSwitch()&&(failed||globe()||automatic),
+   show:pack=>{apply(pack,false);automatic=true;error.hidden=true},
+   clear:()=>{automatic=false;apply(null,false)},
+   error:()=>{error.hidden=false}
+ });
+ let timer;
+ function schedule(){
+   clearTimeout(timer);
+   if(automatic&&!globe()&&!failed){follower.reset();automatic=false;apply(null,false);return}
+   if(globe()||failed)timer=setTimeout(()=>void follower.match(),100);
+ }
+ map.on('moveend',schedule);
+ map.on('chora-projection',()=>{paused=false;schedule()});
+ map.on('remove',()=>{dead=true;clearTimeout(timer);follower.reset();stop?.();dialog.remove();store.dispose()});
+ const network=ok=>{failed=!ok;error.hidden=true;if(failed)schedule()};
+ network.reset=manual=>{clearTimeout(timer);follower.reset();automatic=false;paused=!!manual;failed=false;error.hidden=true};
+ return network;
 }

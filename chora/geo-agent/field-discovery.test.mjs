@@ -94,3 +94,12 @@ test('同一批的短预览逐项核算长度，多个可用历史保留候选�
  assert(!sources[0].widgets);
  assert.deepEqual(pages,['fleet']);
 });
+
+test('企业设备独立快照和逐对象报告可组合，同一时间字段不能给自己作批次证明',async()=>{
+ const {api}=fixture({direct:true});
+ const {sources}=await discoverFields(api,['fleet'],'实时追踪');
+ assert.deepEqual(sources[0].options.currentTracks,[{batch:'batch',stamp:later,key:'code',series:[{samples:'samples',period:'when'}]}]);
+ const bad=fixture({rows:[{...device,batch:time}]});
+ const next=await discoverFields(bad.api,['fleet'],'实时追踪');
+ assert.equal(next.sources[0].options.currentTracks,undefined);
+});

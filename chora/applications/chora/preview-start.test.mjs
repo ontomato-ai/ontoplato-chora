@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {previewStart,latestMap} from './preview-start.mjs';
+import {previewStart,latestMap,confirmedTurn,visibleTurn} from './preview-start.mjs';
 
 const message={sessionId:'session',runId:'run'};
 test('首图只接受所属会话、智能体和成功轮次，普通消息不会提前查询',()=>{
@@ -51,4 +51,51 @@ test('最新轮次的唯一附件仅作并行下载提示，拒绝跨会话、�
  for(const invalid of [null,[file,file],{},[null]])assert.equal(hint(invalid),undefined);
  assert.equal(hint([file],{...run,id:'different'}),undefined);
  assert.equal(hint([file],{...run,sessionId:'different'}),undefined);
+});
+
+test('已核验历史可以提前准备图片，只有匹配卡片可释放展示',async()=>{
+ const start=previewStart(),signal=new AbortController().signal;
+ const events=[];
+ const permit=start.prepare(message,signal,async(_,active,visible,allowed)=>{
+   if(await allowed)events.push('read');
+   if(await visible)events.push('show');
+ });
+ assert.deepEqual(events,[]);
+ permit();
+ await Promise.resolve();
+ assert.deepEqual(events,['read']);
+ assert.equal(start.take({...message,runId:'wrong'},signal),undefined);
+ await start.take(message,signal);
+ assert.deepEqual(events,['read','show']);
+});
+test('切换前未取得授权的准备任务不得继续读图',async()=>{
+ const start=previewStart(),controller=new AbortController();
+ let allowed;
+ const permit=start.prepare(message,controller.signal,async(_,active,visible,read)=>{allowed=read});
+ controller.abort();
+ permit();
+ assert.equal(await allowed,false);
+});
+test('预读需要会话中有同一会话、智能体、轮次的有效成功回执',()=>{
+ const reply={marker:'ExploreReady',facts:{hash:'h',summary:[]}};
+ const row={runId:'run',message:{role:'toolResult',content:[{text:JSON.stringify(reply)}]}};
+ const session={id:'session',agentId:'agent'};
+ const verify=(entry,owner=session)=>confirmedTurn({session:owner,messages:[entry]},message,'agent');
+ assert.equal(verify(row),true);
+ assert.equal(verify(row,{...session,id:'other'}),false);
+ assert.equal(verify(row,{...session,agentId:'other'}),false);
+ assert.equal(verify({...row,runId:'other'}),false);
+ for(const change of [{role:'user'},{isError:true},{content:[{text:'ExploreReady'}]},{content:[{text:'{"marker":"ExploreReady"}'}]}])
+   assert.equal(verify({...row,message:{...row.message,...change}}),false);
+});
+test('工作台授权视图核对同轮助手消息，不能用其他轮次或用户输入替代',()=>{
+ const session={id:'session',agentId:'agent'};
+ const row={runId:'run',message:{role:'assistant'}};
+ const verify=(r,current=session)=>visibleTurn({session:current,messages:[r]},message,'agent');
+ assert.equal(verify(row),true);
+ assert.equal(verify({...row,runId:'another'}),false);
+ assert.equal(verify(row,{...session,id:'other'}),false);
+ assert.equal(verify(row,{...session,agentId:'other'}),false);
+ assert.equal(verify({...row,message:{role:'user'}}),false);
+ assert.equal(verify({...row,message:{role:'assistant',isError:true}}),false);
 });

@@ -1,5 +1,5 @@
-// Only start metadata for the latest completed map turn. The actual mounted
-// card releases the image read, once, after the panel's history gate.
+// Only a verified panel history match can start a detached image read.
+// The mounted card alone releases the final identity check and display.
 export function latestMap(history,session,agent){
  if(history?.session?.id!==session||history.session.agentId!==agent||!Array.isArray(history.messages))return;
  const run=history.session.latestRun??history.runs?.at(-1);
@@ -16,6 +16,25 @@ export function latestMap(history,session,agent){
  const file=matches.length===1?matches[0]:undefined;
  return {sessionId:session,runId:run.id,artifact:file?.id};
 }
+// Verify the actual tool response as well as the panel's display eligibility.
+export function confirmedTurn(history,turn,agent){
+ if(!turn?.runId||history?.session?.id!==turn.sessionId||history.session.agentId!==agent||
+    !Array.isArray(history.messages))return false;
+ return history.messages.some(({runId,message})=>runId===turn.runId&&message?.role==='toolResult'&&
+   !message.isError&&Array.isArray(message.content)&&message.content.some(part=>{
+     if(typeof part?.text!=='string'||!part.text.includes('ExploreReady'))return false;
+     let result;
+     try{result=JSON.parse(part.text)}catch{return false}
+     return result?.marker==='ExploreReady'&&!!result.facts?.hash&&Array.isArray(result.facts.summary);
+   }));
+}
+// The host's authorized projection omits tool results. Check the matching
+// assistant turn here and the raw successful tool receipt separately.
+export function visibleTurn(history,turn,agent){
+ return !!turn?.runId&&history?.session?.id===turn.sessionId&&history.session.agentId===agent&&
+   Array.isArray(history.messages)&&history.messages.some(row=>row?.runId===turn.runId&&
+     row.message?.role==='assistant'&&!row.message.isError);
+}
 export function previewStart(){
  let ticket,started=false;
  function prepare(message,signal,read){
@@ -24,10 +43,14 @@ export function previewStart(){
    const controller=new AbortController();
    const active=AbortSignal.any([controller.signal,signal]);
    const {promise,resolve}=Promise.withResolvers();
+   const permit=Promise.withResolvers();
    const timer=setTimeout(()=>controller.abort(),1200);
-   active.addEventListener('abort',()=>{clearTimeout(timer);resolve(false);ticket=null},{once:true});
-   const work=read(message,active,promise).then(value=>({value}),error=>({error}));
-   ticket={message,work,resolve,timer,controller,active};
+   active.addEventListener('abort',()=>{clearTimeout(timer);permit.resolve(false);resolve(false);ticket=null},{once:true});
+   const work=read(message,active,promise,permit.promise).then(value=>({value}),error=>({error}));
+   ticket={message,work,resolve,timer,controller,active,permit};
+   return ()=>{
+     if(ticket?.active===active&&!active.aborted)permit.resolve(true);
+   };
  }
  function take(message,signal){
    const job=ticket;
@@ -35,6 +58,7 @@ export function previewStart(){
    ticket=null;
    clearTimeout(job.timer);
    signal.addEventListener('abort',()=>job.controller.abort(),{once:true});
+   job.permit.resolve(true);
    job.resolve(true);
    return job.work.then(({value,error})=>{
      signal.throwIfAborted();

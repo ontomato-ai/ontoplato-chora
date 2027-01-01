@@ -1,4 +1,6 @@
 import {build} from 'esbuild';
+import {gunzipSync,gzipSync} from 'node:zlib';
+import Pbf from 'pbf';
 import {execFileSync} from 'node:child_process';
 import {mkdir,mkdtemp,writeFile,readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -17,6 +19,22 @@ export const historyGrid={name:'history-grid',setup(builder){
    return {path:resolved.path,errors:resolved.errors,warnings:resolved.warnings,sideEffects:false};
  });
 }};
+// Keep the original MVT bytes of every layer the canvas actually draws.
+export function readerAtlas({maxzoom,tiles}){
+ const result={};
+ for(const [key,encoded] of Object.entries(tiles)){
+   const output=new Pbf();
+   new Pbf(gunzipSync(Buffer.from(encoded,'base64'))).readFields((tag,_,input)=>{
+     if(tag!==3)return;
+     const layer=input.readBytes();
+     let name;
+     new Pbf(layer).readFields((field,_,body)=>{if(field===1)name=body.readString()},{});
+     if(name==='land'||name==='lakes')output.writeBytesField(tag,layer);
+   },{});
+   result[key]=gzipSync(output.finish(),{level:9}).toString('base64');
+ }
+ return {maxzoom,tiles:result};
+}
 export async function bundleHistory(folder){
  const dest=await mkdtemp(join(folder,'history-'));
  const entry='dist/history.mjs';
@@ -26,7 +44,7 @@ export async function bundleHistory(folder){
    config:[],ports:{props:[],events:[],slots:[]},inputs:{},outputs:{},data:{}};
  const atlas=JSON.parse(await readFile(new URL('./overview.json',import.meta.url),'utf8'));
  const result=await build({entryPoints:[fileURLToPath(new URL('./history-entry.mjs',import.meta.url))],
-   plugins:[historyGrid],define:{CHORA_DOMAIN_VIEWER:'true',CHORA_READER_ATLAS:JSON.stringify(atlas)},bundle:true,write:false,format:'esm',charset:'utf8',minify:true,external:['vue','@ontomato/sdk/panel'],legalComments:'eof'});
+   plugins:[historyGrid],define:{CHORA_DOMAIN_VIEWER:'true',CHORA_READER_ATLAS:JSON.stringify(JSON.stringify(readerAtlas(atlas)))},bundle:true,write:false,format:'esm',charset:'utf8',minify:true,external:['vue','@ontomato/sdk/panel'],legalComments:'eof'});
  await mkdir(join(dest,'dist'));
  await Promise.all([writeFile(join(dest,'package.json'),JSON.stringify(manifest)),
    writeFile(join(dest,'components.json'),JSON.stringify([member])),

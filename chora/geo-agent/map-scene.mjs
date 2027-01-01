@@ -1,10 +1,11 @@
 import {defaultControls} from '../src/multi/contract.mjs';
 import {samplesOf} from '../src/multi/observations.mjs';
-import {shipType} from '../src/multi/globe/ship-types.mjs';
+import {fleetFields} from '../src/multi/globe/mobile-profile.mjs';
+export {fleetFields};
 
-import {mobileModels,mobileProfile} from '../src/multi/globe/mobility.mjs';
+import {mobileModels} from '../src/multi/globe/mobility.mjs';
 export const scenes=['flat','globe','fleet','track','voyage','follow','tour'];
-const flat=/二维|2d|平面图|不要(?:用)?三维/i;
+const flat=/二维|2d|平面图|(?:不要|不用|无需|关闭)(?:用)?(?:三维|3d)/i;
 const globe=/三维地球|地球仪|球面|3d(?!柱)|三维(?!柱)|立体地图|全球飞入/i;
 const motion=/回放|复盘|航迹|轨迹|时间轴|跟拍|跟随|环绕|运镜|巡航|飞入/;
 const tour=/自动(?:切换目标|巡航|运镜|导览)|环绕|轮巡/;
@@ -14,20 +15,35 @@ const manual=/(?:不要|无需|关闭|不用|禁止|手动).{0,5}(?:运镜|巡�
 export function allowsTour(q){
  return (tour.test(q)||briefing.test(q))&&!manual.test(q);
 }
-const norm=s=>s.normalize('NFKC').replace(/[ _-]/g,'').toLowerCase();
+function checkPresentation(choices){
+ for(const c of choices)if(c.presentation!==undefined&&(!['immersive','dashboard'].includes(c.presentation)||!['globe','fleet','voyage','follow','tour'].includes(c.scene)))
+   throw Error('请核对三维展示布局');
+}
 
 // Record the decision on new requests only. Older attachments keep their original hash.
 export function sceneChoices(config,question){
  const q=question.normalize('NFKC').replace(/《[^》]*》/g,'');
  if(config.some(c=>c.scene==='tour')&&!allowsTour(q))
    throw Error('请核对自动运镜意图');
- if(config.length!==1||config[0].view?.live)return config;
+ checkPresentation(config);
+ if(!config.length)return config;
+ if(config.length!==1||config[0].view?.live||config[0].widgets?.some(w=>w.component==='ChoraPlayback')){
+   const primary=config.findIndex(c=>c.scene!==undefined);
+   const scene=flat.test(q)?'flat':globe.test(q)?'globe':undefined;
+   if(!scene)return config;
+   return config.map((c,i)=>{
+     if(i!==Math.max(0,primary))return c;
+     const result={...c,scene};
+     if(scene==='flat')delete result.presentation;
+     return result;
+   });
+ }
  const [layer]=config;
  const point=!layer.view||layer.view.component==='ChoraPointLayer';
  const requested=layer.scene;
  if(requested!==undefined&&!scenes.includes(requested))throw Error('请核对地图场景');
- const marine=/船舶|船队|船只|航运|船模|AIS/i.test(q)||['voyage','follow','track','tour','fleet'].includes(requested);
- const playback=point&&marine&&!layer.widgets?.some(w=>w.component==='ChoraPlayback')&&
+ const mobile=/船舶|船队|船只|航运|船模|\bAIS\b/i.test(q)||['voyage','follow','track','tour','fleet'].includes(requested);
+ const playback=point&&mobile&&!layer.widgets?.some(w=>w.component==='ChoraPlayback')&&
    (motion.test(q)||['voyage','follow','track','tour'].includes(requested));
  let scene=requested;
  if(/(?:不要|无需|关闭|不用).{0,3}(?:回放|轨迹|时间轴)|仅看位置/.test(q))scene=!flat.test(q)&&globe.test(q)?'globe':'flat';
@@ -37,24 +53,10 @@ export function sceneChoices(config,question){
  else if(globe.test(q)&&!['tour','follow','voyage','fleet'].includes(scene))scene=playback?'voyage':'globe';
  else if(!scene&&playback)scene='voyage';
 
- return scene?[{...layer,scene}]:config;
-}
-
-export function fleetFields(source,rows){
- const entries=Object.entries(source.display.labels);
- const matches=re=>entries.filter(([k,v])=>re.test(norm(k))||re.test(norm(v))).map(([k])=>k);
- const codes=matches(/^(?:ais)?(?:shiptype|vesseltype|船型|船舶类型)(?:code|码|编码)?$/)
-   .filter(k=>rows.some(r=>Number.isInteger(r[k]))&&rows.every(r=>r[k]==null||Number.isInteger(r[k])&&r[k]>=0&&r[k]<=99));
- const vessel=matches(/^(?:mmsi|海上移动通信业务标识|船名|船舶名称|船型码|ais船型码)$/).length||
-   codes.length&&/船舶|船队|船位|ais|vessel|ship/i.test(source.name);
- const mobile=mobileProfile(source.display.labels,rows);
- if(!vessel)return mobile;
- if(mobile)return;
- const names=matches(/^(?:船名(?:或mmsi)?|船舶名称|shipname|vesselname)$/);
- const typeField=codes.length===1?codes[0]:undefined;
- const model=typeField?'auto':'generic';
- const kinds=[...new Set(rows.map(row=>shipType({row},{model,typeField})))];
- return {model,typeField,kinds,name:names.length===1?names[0]:undefined};
+ if(!scene)return config;
+ const result={...layer,scene};
+ if(scene==='flat'||scene==='track')delete result.presentation;
+ return [result];
 }
 
 const gapMs=15*60*1000;
@@ -89,8 +91,7 @@ function sequence(source,rows,profile){
 
 export function applyScene(plan,data,choices){
  const active=choices.filter(c=>c.scene!==undefined);
- for(const c of choices)if(c.presentation!==undefined&&(!['immersive','dashboard'].includes(c.presentation)||!['globe','fleet','voyage','follow','tour'].includes(c.scene)))
-   throw Error('请核对三维展示布局');
+ checkPresentation(choices);
  if(!active.length)return;
  if(active.length!==1||!scenes.includes(active[0].scene))throw Error('请核对单一主场景');
  const {scene}=active[0],map=plan.maps[0];
@@ -101,8 +102,9 @@ export function applyScene(plan,data,choices){
  const source=plan.sources[choices.indexOf(active[0])];
  const layer=plan.layers.find(l=>l.source===source.id),rows=data[source.id];
  const fleet=layer.type==='Point'&&source.x&&source.y&&fleetFields(source,rows);
- if(scene==='globe'&&(!fleet||mobileModels[fleet.model]))return;
- if(!fleet||layer.live||layer.adaptive||plan.nodes.some(n=>n.component==='ChoraPlayback'))
+ const busy=layer.live||layer.adaptive||plan.nodes.some(n=>n.component==='ChoraPlayback');
+ if(scene==='globe'&&(!fleet||busy)||scene==='fleet'&&fleet&&busy)return;
+ if(!fleet||busy)
    throw Error('请核对船舶本体或其他移动对象标识与点图层，轨迹回放不能叠加实时刷新、聚合或第二个播放器');
  const {model,typeField,name}=fleet;
  const profile=mobileModels[model];

@@ -84,7 +84,7 @@ function bindSources(map,initial,base,restore,settings,zoom,lib,store){
     resetRegion=regionButtons(map,lib,root,button,source=>{
       offline=source;
       if(loaded)change(desired);
-    },store,()=>!offline&&active===onlineId&&failed);
+    },store,()=>active===onlineId);
   };
   function select(id){
     resetRegion?.();offline=null;
@@ -109,7 +109,7 @@ function bindSources(map,initial,base,restore,settings,zoom,lib,store){
     update(active,t('底图加载失败，业务数据已保留。','Basemap unavailable. Data retained.'),true);
   }
   async function change(id){
-    resetRegion?.network?.(true);
+    if(!offline)resetRegion?.network?.(true);
     clearTimeout(timer);
     request?.abort();
     request=new AbortController();

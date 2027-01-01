@@ -84,8 +84,10 @@ export async function authorizedPreview(api,message,files,appId,images,opening){
  const {owner,result,ref,version}=metadata;
  const {config,question}=result;
  const types=sourceTypes(config,version.restored);
- const [hit,ok,current]=await Promise.all([savedPreview({ref,owner,...version},images,opening?.visible),
-   sameConfig(types,base.types)?base.ok:readable(api,types,entries),opening?.visible?opening.visible.then(show=>show&&identity(opening.fresh??api)):identity(opening?.fresh??api)]);
+ const valid=sameConfig(types,base.types)?base.ok:readable(api,types,entries);
+ const ready=opening?.permit&&Promise.all([opening.permit,valid]).then(([allow,ok])=>allow&&ok);
+ const [hit,ok,current]=await Promise.all([savedPreview({ref,owner,...version},images,ready??opening?.visible,opening),
+   valid,opening?.visible?opening.visible.then(show=>show&&identity(opening.fresh??api)):identity(opening?.fresh??api)]);
  if(!hit)return null;
  if(!ok||!sameConfig(current,owner))throw Error('预览权限已变化');
  // A missing file for the same authorized revision can still be rendering.

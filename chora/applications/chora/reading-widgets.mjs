@@ -108,7 +108,17 @@ export function readerControls(props,selected,draw,reset){
    },700);
  }
  watch(cursor,draw);
- watch(selected,()=>{stop();cursor.value=-1},{flush:'sync'});
+ watch(selected,(next,old)=>{
+   if(old&&next?.source.id===old.source.id&&next.row[next.source.key]===old.row[old.source.key]){
+     const field=node('ChoraPlayback')?.config.samples;
+     if(field&&cursor.value>=0){
+       const t=samplesOf(old.row[field])[cursor.value]?.[0];
+       cursor.value=Math.max(0,track.value.findLastIndex(sample=>sample[0]<=t));
+     }
+     return;
+   }
+   stop();cursor.value=-1;
+ },{flush:'sync'});
  onBeforeUnmount(stop);
  function bar(c){
    const groups=counts(results.value,c.dimension);
@@ -142,5 +152,5 @@ export function readerControls(props,selected,draw,reset){
    return nodes.length?h('div',{class:'cr-'+side},nodes.map(n=>h('section',{key:n.id,'data-component':n.component},[
      h('label',n.name),views[n.component](n.config)]))):null;
  }
- return {filtered,render,track,cursor,node};
+ return {filtered,render,track,cursor,node,query,filter};
 }

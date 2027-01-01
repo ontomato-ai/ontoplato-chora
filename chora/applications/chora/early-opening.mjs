@@ -6,11 +6,11 @@ import {regionStore} from './regions/store.mjs';
 import {design,verifyDesign} from '../../geo-agent/design.mjs';
 import {sameConfig} from '../../src/spatial-assets.mjs';
 import {startDirectory} from './session-draft.mjs';
-import {readPreview,singleFlight} from './preview-runtime.mjs';
+import {launchReads,readPreview,singleFlight} from './preview-runtime.mjs';
 
 // The result belongs to one visible click. Never hand rows to a different
 // receipt, revision, principal or subsequent open, even on the same card.
-export function earlyOpening(api,message,files,appId,hit,signal,show,present,verifyMember,trace){
+export function earlyOpening(api,message,files,appId,hit,signal,show,present,verifyMember,trace,previousFacts){
  const check=async(reader,result)=>currentCover(hit,await authorizedPreview(
    reader,message,files,appId,existingImage(hit),{receipt:result,readVersion:files?.listFiles?startDirectory(files):undefined}),signal);
  async function begin(){
@@ -33,15 +33,21 @@ export function earlyOpening(api,message,files,appId,hit,signal,show,present,ver
      trace?.mark('点位投影');
      if(scene){
        verifyDesign((await result).facts,item.facts,version);
-       const store=regionStore(files,()=>api,async()=>checked.owner);
+       if(previousFacts?.live)verifyDesign(previousFacts,item.facts,version);
+       // A new scope after the row read. Only concurrent identity reads
+       // overlap with the region list. No grant survives a review.
+       const review=singleFlight(launchReads(api,signal));
+       const store=regionStore(files,()=>review,async()=>checked.owner);
        try{
          trace?.mark('显示前复核');
-         const [latest,regions]=await Promise.all([check(api,receipt(api,message,false,hit.artifact)),store.list()]);
+         trace?.beginReview();
+         const [latest,regions]=await Promise.all([check(review,receipt(review,message,false,hit.artifact)),store.list()]);
          signal.throwIfAborted();
          if(!latest)throw Error('地图访问范围已变化');
+         trace?.endReview();
          trace?.mark('复核完成');
-         if(!regions.length)present(scene);
-       }finally{store.dispose()}
+         if(!regions.length)present(scene,item.facts);
+       }finally{trace?.endReview();store.dispose()}
      }
    }
    return {item,config,question};

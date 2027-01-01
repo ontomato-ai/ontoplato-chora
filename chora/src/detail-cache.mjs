@@ -75,8 +75,10 @@ export function regionButtons(map,lib,root,button,activate,store,canSwitch){
  let region,epoch=0;
  const network=store&&regionControl(map,root,button,store,apply,canSwitch);
  function apply(pack,focusMap){
+   if(!pack){release();activate();return}
    const next=useRegion(lib,pack);
-   reset();region=next;
+   if(focusMap)network?.reset(true);
+   release();region=next;
    focus.hidden=online.hidden=false;
    activate(region.source);
    if(focusMap)region.focus(map);
@@ -85,13 +87,14 @@ export function regionButtons(map,lib,root,button,activate,store,canSwitch){
  const choose=button('离线包',()=>file.click());
  choose.title='打开可信的 OpenFreeMap 区域包（.chora），仅当前地图使用';
  const focus=button('定位',()=>region.focus(map));
- const online=button('退出离线',()=>{reset();activate()});
+ const online=button('退出离线',()=>{reset(true);activate()});
  function refresh(){
    status.hidden=!region;
    status.textContent=region?.message(map)??'';
  }
- function reset(){
-   network?.(true);epoch++;
+ function reset(manual=false){network?.reset(manual);release()}
+ function release(){
+   epoch++;
    region?.dispose();region=null;
    focus.hidden=online.hidden=true;
    refresh();
@@ -103,6 +106,7 @@ export function regionButtons(map,lib,root,button,activate,store,canSwitch){
    const selected=file.files[0];
    if(!selected)return;
    file.value='';
+   network?.reset(true);
    const token=++epoch;
    try{
      const pack=await readRegion(selected);

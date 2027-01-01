@@ -11,7 +11,7 @@ const directory=runInNewContext(source.replaceAll('export function','function')+
 });
 const entry=id=>({className:'platform:AgentSession',primaryKey:id,label:id,fields:{agentId:'a',updatedAt:'2026-12-01'}});
 function setup(t,read,options={}){
- const scope=effectScope(),session=ref(null);
+ const scope=effectScope(),session=ref(options.initialSession??null);
  t.after(()=>scope.stop());
  const list=scope.run(()=>directory({...options,session,data:ref({agentId:'a'}),standalone:ref(false),
    instance:{memberContext:async()=>({data:{read}})},readDraftIndex:options.readDraftIndex??(async()=>async()=>[]),
@@ -617,4 +617,34 @@ test('首屏按原顺序显示已核验记录，慢分类超时只补试一次',
  assert.equal(reads,2);
  assert.match(list.failure.value,/超时/);
  assert.equal(list.grouped.value.flatMap(g=>g[1]).map(r=>r.primaryKey).join(),'first');
+});
+
+test('直达历史时首轮侧栏读取等待正文核验，核验结束自动恢复',async t=>{
+ const checking=ref(true),calls=[];
+ const {list}=setup(t,async()=>{calls.push('rows');return result(['a'])},{
+   initialSession:'a',checkingHistory:()=>checking.value,
+   readDraftIndex:async()=>{calls.push('drafts');return async()=>[]}
+ });
+ const work=list.load();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(calls,[]);
+ checking.value=false;
+ await work;
+ assert.deepEqual(calls.sort(),['drafts','rows']);
+});
+
+test('直达会话保留账号监听与工作区恢复，核验中不挂载缓存列表',async t=>{
+ const checking=ref(true),calls=[];
+ const store={read:()=>({selected:'a',workspace:{zoom:5}}),readPreview:()=>{calls.push('preview');return [entry('a')]},write:()=>{}};
+ const {list}=setup(t,async()=>result(['a']),{
+   initialSession:'a',checkingHistory:()=>checking.value,
+   positionStore:()=>{calls.push('account');return store}
+ });
+ const work=list.load();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(calls,['account']);
+ assert.equal(list.workspace.value.zoom,5);
+ checking.value=false;
+ await work;
+ assert.deepEqual(list.listed().map(String).join(','),'a');
 });

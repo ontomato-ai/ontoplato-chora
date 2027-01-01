@@ -1,3 +1,4 @@
+import {renderProfile,modelKind} from './mobile-profile.mjs';
 import {fleet as loadFleet} from './fleet.mjs';
 import {rates} from './voyage.mjs';
 import {h,ref,computed,watch,onBeforeUnmount} from 'vue';
@@ -8,7 +9,6 @@ import {WaterlineLayer,ReflectionLayer} from './optics.mjs';
 import {mobileModels} from './mobility.mjs';
 import {transportMesh} from './transport-mesh.mjs';
 import {SimpleMeshLayer} from '@deck.gl/mesh-layers';
-import {shipType} from './ship-types.mjs';
 import {director} from './director.mjs';
 import {foamOf,berthScale} from './wakes.mjs';
 import {routes,track} from './ais-clock.mjs';
@@ -157,6 +157,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     const map=getMap();
     map.setProjection({type:enabled?'globe':'mercator'});
     globe.value=enabled;
+    map.fire('chora-projection');
     imagery?.set(enabled&&satellite.value);
     if(!restore&&state.edit.value)spec.globe=enabled;
     if(!restore)move({pitch:enabled&&map.getZoom()>=6?52:0,bearing:enabled?map.getBearing():0});
@@ -232,13 +233,16 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
   });
   onBeforeUnmount(()=>{auto.stop();stopOrbit();imagery?.dispose();getMap()?.off('zoom',moving);ready.value=false});
   function decorate(config,data,list){
-    const v=config.voyage;
-    if(!v&&config.id!==ships.value?.id)return data;
-    const player=state.ais??state.voyages.clocks.get(config.id)?.clock;
+    const infer=!config.voyage&&config.id!==ships.value?.id;
+    if(infer&&(!globe.value||config.type!=='Point'))return data;
+    const v=infer?renderProfile(state.p.sources.find(s=>s.id===config.source),state.data.value[config.source]):config.voyage;
+    if(infer&&!v)return data;
+    const player=infer?undefined:state.ais??state.voyages.clocks.get(config.id)?.clock;
     if(!config.labelColor&&spec.background==='dark')config.labelColor='#e2f7ff';
     const nearby=globe.value&&getMap().getZoom()>=10?getMap().getBounds():null;
     const moved=data.map(d=>{
       if(d.group)return d;
+      if(infer)return {...d};
       const fix=pathFor(d,player).at(-1)??d.position;
       const point=fix.slice(0,2);
       const path=!globe.value||nearby?.contains(point)?pathFor(d,player,Infinity):[point];
@@ -246,7 +250,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     });
     const id=config.id,opacity=config.opacity??0.85;
     const zoom=getMap().getZoom();
-    const overview=globe.value&&zoom<10&&player&&v?.trail;
+    const overview=!infer&&globe.value&&zoom<10&&player&&v?.trail;
     let tracks=overview?routes(player.frames):moved.filter(d=>d.path?.length>1);
     if(overview&&state.filters.size){
       const keys=new Set(moved.map(d=>d.key));
@@ -281,7 +285,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
       const scale=(v.scale??1)*Math.max(1,mobile.scale*2**Math.min(1,mobile.zoom-zoom));
       if(visible.length)list.push(new SimpleMeshLayer({
         id:id+':'+v.model,mesh:transportMesh(v.model),data:visible,getPosition:position,
-        getOrientation:d=>[0,90-(frame?.bearings?.get(d.key)??0),0],sizeScale:scale,
+        getOrientation:d=>[0,90-(d.observedBearing??d.row[config.bearing]??frame?.bearings?.get(d.key)??0),0],sizeScale:scale,
         getColor:[255,255,255],pickable:config.click!==false,opacity:1,
         material:{ambient:.76,diffuse:.62,shininess:22}
       }));
@@ -292,9 +296,9 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     const near=moved.filter(d=>!d.group&&bounds.contains(d.position));
     const scale=(v?.scale??1)*Math.max(1,2**(12-zoom));
     const offset=Math.min(85,Math.max(28,12*2**(getMap().getZoom()-12)));
-    for(const d of near)d.hull=shipType(d,v);
+    for(const d of near)d.hull=modelKind(d,v);
     for(const d of near)d.factor=zoom>=12?berthScale(d,near,scale):1;
-    const orientation=d=>[0,-90-(d.row.heading??d.row.cog??0),0];
+    const orientation=d=>[0,-90-(d.observedBearing??d.row[config.bearing]??d.row.heading??d.row.cog??0),0];
     const timer=motion.matches?0:(player?.time.value??0);
     if(zoom>=12&&satellite.value){
       for(const [kind,mesh] of Object.entries(models)){

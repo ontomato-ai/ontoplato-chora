@@ -42,3 +42,11 @@ test('最近一次失败只展示允许的原因与数字，不解析旧轮次�
    assert.equal(measure(task,[{...failed,error}],clock).failure,'未提供可识别的失败回执');
  }
 });
+
+test('嵌套错误只取允许的结构和行号，平台隐藏原因时不推断类型',()=>{
+ const failure=message=>measure(task,[{...run(3,'failed'),error:{message}}],clock).failure;
+ assert.equal(failure('feed/v1 FeedReadTimeout attempts=2 elapsedMs=125'),'读取超时 · 2 次请求 · 125 ms');
+ assert.equal(failure('Exception at main.py line 50'),'脚本异常 · main.py 第 50 行 · 平台未返回具体原因');
+ for(const text of ['Exception at main.py line 50 private','Exception at main.py line 0',{},undefined])
+   assert.equal(failure(text),'未提供可识别的失败回执');
+});

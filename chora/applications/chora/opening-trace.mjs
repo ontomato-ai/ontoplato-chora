@@ -28,14 +28,53 @@ function reason(error){
  if(/fetch|network/i.test(error?.message))return '网络异常';
  return '读取或校验失败';
 }
+// Look up only a completed, unambiguous same-request timing. No URL is retained.
+function requestTiming(clock,path,from,to){
+ if(typeof location==='undefined'||!path.startsWith('/api/'))return;
+ const rows=clock.getEntriesByName(new URL(path,location.origin).href,'resource')
+   .filter(e=>e.startTime>=from&&e.responseEnd<=to&&e.requestStart>0&&e.responseStart>=e.requestStart);
+ if(rows.length!==1)return;
+ const r=rows[0];
+ return {queue:Math.round(r.requestStart-r.startTime),ttfb:Math.round(r.responseStart-r.requestStart),
+   receive:Math.round(r.responseEnd-r.responseStart),resume:Math.round(to-r.responseEnd)};
+}
+
+export function reviewWindow(clock,origin,Observer=globalThis.PerformanceObserver){
+ const from=clock.now(),tasks=[];
+ const record=entries=>{
+   for(const e of entries){
+     if(tasks.length>=64)break;
+     if(e.startTime+e.duration>from)tasks.push({at:e.startTime,ms:e.duration});
+   }
+ };
+ let observer;
+ if(Observer?.supportedEntryTypes?.includes('longtask')){
+   try{
+     observer=new Observer(list=>record(list.getEntries()));
+     observer.observe({type:'longtask'});
+   }catch{observer?.disconnect();observer=undefined}
+ }
+ return ()=>{
+   const until=clock.now();
+   if(observer){
+     try{record(observer.takeRecords())}finally{observer.disconnect()}
+   }
+   const clipped=tasks.map(t=>{
+     const start=Math.max(from,t.at),end=Math.min(until,t.at+t.ms);
+     return {at:Math.round(start-origin),ms:Math.round(end-start)};
+   }).filter(t=>t.ms>0);
+   return {at:Math.round(from-origin),ms:Math.round(until-from),tasks:observer?clipped:null};
+ };
+}
 export function openingTrace(clock=performance){
  const start=clock.now(),pending=new Map(),steps=[];
+ let stopReview,review;
  let phase='启动',closed=false,serial=0;
  const elapsed=()=>Math.round(clock.now()-start);
  function wrap(api){
    return async(path,options)=>{
      if(closed)return api(path,options);
-     const key=++serial,name=labels[stage(path)],at=elapsed();
+     const key=++serial,name=labels[stage(path)],at=elapsed(),from=clock.now(),checking=!!stopReview;
      pending.set(key,name);
      let cause;
      try{
@@ -49,19 +88,32 @@ export function openingTrace(clock=performance){
      catch(error){cause=reason(error);throw error}
      finally{
        pending.delete(key);
-       if(!closed&&steps.length<64)steps.push({name,at,ms:elapsed()-at,cause});
+       if(!closed&&steps.length<64){
+         const step={name,at,ms:elapsed()-at,cause};
+         if(checking){
+           step.review=true;
+           try{step.resource=requestTiming(clock,path,from,clock.now())}catch{step.resource=null}
+         }
+         steps.push(step);
+       }
      }
    };
  }
  function mark(name){
    if(!closed&&steps.length<64){phase=name;steps.push({name,at:elapsed()})}
  }
+ function beginReview(){
+   if(!closed&&!stopReview)stopReview=reviewWindow(clock,start);
+ }
+ function endReview(){
+   if(stopReview){review=stopReview();stopReview=undefined}
+ }
  function finish(result,error){
    if(closed)return;
-   closed=true;
+   closed=true;endReview();
    const waiting=[...new Set(pending.values())];
    const entry={id:crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0'),result,phase,ms:elapsed(),waiting,steps,
-     cause:error?reason(error):undefined};
+     ...review&&{review},cause:error?reason(error):undefined};
    recent.push(entry);
    if(recent.length>limit)recent.shift();
    try{
@@ -69,5 +121,5 @@ export function openingTrace(clock=performance){
      clock.measure('chora:opening',{start,detail:entry});
    }catch{ /* Browsers without User Timing Level 3 still have the bounded in-memory report. */ }
  }
- return {wrap,mark,finish,closed:()=>closed};
+ return {wrap,mark,beginReview,endReview,finish,closed:()=>closed};
 }

@@ -1,4 +1,4 @@
-import {previewStart,latestMap} from './preview-start.mjs';
+import {previewStart,latestMap,confirmedTurn,visibleTurn} from './preview-start.mjs';
 import {historyPreview} from './history-preview.mjs';
 import {verifiedApplicationOrigin,indexApplications,analysisThread} from './application-origin.mjs';
 import {accountStorage,startupIdentity} from './history-account.mjs';
@@ -29,10 +29,10 @@ export const ChoraHistory=defineComponent({name:'ChoraHistory',setup(_,{expose})
    });
    return historyPosition(store,actor,app,agent);
  }
- const start=previewStart();
- const {entryCard,read}=historyPreview(instance,applicationFiles,life,start);
+ let previews,start;
+ const preview=()=>previews??=historyPreview(instance,applicationFiles,life,start??=previewStart());
  expose({
-   entryCard,
+   get entryCard(){return preview().entryCard},
    analysisThread(origin,agent,signal,create){
      const s=stop(signal);
      return analysisThread(applicationFiles,transport(s),origin,agent,s,create);
@@ -61,15 +61,29 @@ export const ChoraHistory=defineComponent({name:'ChoraHistory',setup(_,{expose})
    analysisWork(id,agent,paths,signal,cache){
      const s=stop(signal);
      const requestHistory=transport(s);
-     return analysisWork(async path=>{
+     let prepareImage,turn;
+     const work=analysisWork(async path=>{
        const history=await requestHistory(path);
        if(path==='/api/assistant/sessions/'+id&&!document.hidden){
          performance.clearMarks('chora:history-response');
          performance.mark('chora:history-response');
-         start.prepare(latestMap(history,id,agent),s,read);
+         turn=latestMap(history,id,agent);
+         if(turn){
+           const {read}=preview();
+           prepareImage=start.prepare(turn,s,read);
+         }
+         if(!confirmedTurn(history,turn,agent))prepareImage=undefined;
        }
        return history;
      },applicationFiles,id,agent,paths,s,cache);
+     return {...work,prepareImage:(history,canShow)=>{
+       if(s.aborted||document.hidden||!turn||!prepareImage)return;
+       if(visibleTurn(history,turn,agent)&&canShow(turn.runId)){
+         performance.clearMarks('chora:history-permit');
+         performance.mark('chora:history-permit');
+         prepareImage();
+       }
+     }};
    },
    analysisSources(id,agent,paths,signal){
      const s=stop(signal);

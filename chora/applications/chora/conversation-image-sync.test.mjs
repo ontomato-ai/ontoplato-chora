@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {syncedConversationImages} from './conversation-image-sync.mjs';
+import {syncedConversationImages,roundReader} from './conversation-image-sync.mjs';
 
 const suffix='12345678-abc';
 const preview={ref:'session.run.'+suffix+'.'+'a'.repeat(64),title:'望京需求网格',image:'data:image/jpeg;base64,AAAA'};
@@ -125,4 +125,29 @@ test('多轮修改缩略图独立存取、校对摘要、回填本地并随会�
   assert.equal(files.objects.size,0);
   await writer.putRound(round);
   assert.equal(files.objects.size,0);
+});
+
+test('历史只读入口只合并在途读取，拒绝跨轮次、失效与取消结果',async()=>{
+  const life=new AbortController(),digest='c'.repeat(64);
+  const item={session:'visit',stepId:'step-1',digest,image:'data:image/jpeg;base64,CCCC'};
+  let reads=0;
+  const files={async readFile(){
+    reads++;
+    return {metadata:{mime:'application/json'},data:new Blob([JSON.stringify(item)])};
+  }};
+  const reader=roundReader(files,life.signal,unexpected);
+  assert.deepEqual(Object.keys(reader),['getRound']);
+  const read=()=>reader.getRound('visit','step-1',digest);
+  assert.deepEqual(await Promise.all([read(),read()]),[item,item]);
+  assert.equal(reads,1);
+  assert.deepEqual(await read(),item);
+  assert.equal(reads,2);
+  assert.equal(await reader.getRound('visit','other',digest),null);
+  assert.equal(await reader.getRound('visit','step-1','b'.repeat(64)),null);
+  assert.equal(await reader.getRound('../visit','step-1',digest),null);
+  const pending=read();
+  life.abort();
+  assert.equal(await pending,null);
+  assert.equal(await read(),null);
+  assert.equal(reads,5);
 });

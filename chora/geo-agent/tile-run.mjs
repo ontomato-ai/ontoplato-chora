@@ -1,3 +1,4 @@
+import {movementGuidance} from './movement-options.mjs';
 import {sceneInput,sceneGuidance} from './scene-input.mjs';
 import {sceneChoices} from './map-scene.mjs';
 import {marketBinding} from '../portable/market-binding.mjs';
@@ -87,9 +88,9 @@ export async function main(env,config){
    if(verb==='fields'){
      stage='核对所选空间来源、坐标与字段。请从 atlas 原样复制 type';
      const {sources,unavailable}=await discoverFields(api,args,question,previousArchives(prior));
-     console.log(JSON.stringify({choraProbe:probe.key,sources,unavailable,days:requestedDays(question),next:sceneGuidance(sources,question)+'只用 sources 中的可用来源。每层只选必要组件，非输入组件同层不可重复。控制栏仅在子控件 panel 中引用。对比指标必须有原话要求的汇总方式，无依据保留明细。点位按相邻单元划分时，view.component 可用 ChoraH3Layer 或 ChoraQuadbinLayer，不绑定虚构计数字段。design 直接返回非空格数、每格最大记录数、并列格数与一个代表格边界，无需另查。指定自然日必须用 day 操作和 days 中的日期，多日用 any。按日比较可用 ChoraTimeSeries 明确 operation 和 measure。operation 仅用大写 COUNT SUM AVG MIN MAX。最强对应 MAX，须选择数值随强度增大的字段，反向指标不能替代。顶级不要填 measure。已核实真实数据，mentioned 是原话命中的值。各图层必须显式提供 widgets 数组。同一数值的上下界可用一个 ChoraRange 绑定 config.measure，返回 MIN 与 MAX，不重复放置 ChoraFormula。需要按中间对象的关联数筛选时，使用 join.join 和 join.filter，外层统计中间对象数。不要给原话未要求的合计、均值或极值。'+playbackGuidance(sources)+'下一步立即在会话初始目录运行 node 技能绝对路径/tiles.cjs design 加单引号包围的图层数组，不要 cd 或另查脚本，不填 cue。'}));return;
+     console.log(JSON.stringify({choraProbe:probe.key,sources,unavailable,days:requestedDays(question),next:movementGuidance(sources,question)+sceneGuidance(sources,question)+'只用 sources 中的可用来源。每层只选必要组件，非输入组件同层不可重复。控制栏仅在子控件 panel 中引用。对比指标必须有原话要求的汇总方式，无依据保留明细。点位按相邻单元划分时，view.component 可用 ChoraH3Layer 或 ChoraQuadbinLayer，不绑定虚构计数字段。design 直接返回非空格数、每格最大记录数、并列格数与一个代表格边界，无需另查。指定自然日必须用 day 操作和 days 中的日期，多日用 any。按日比较可用 ChoraTimeSeries 明确 operation 和 measure。operation 仅用大写 COUNT SUM AVG MIN MAX。最强对应 MAX，须选择数值随强度增大的字段，反向指标不能替代。顶级不要填 measure。已核实真实数据，mentioned 是原话命中的值。各图层必须显式提供 widgets 数组。同一数值的上下界可用一个 ChoraRange 绑定 config.measure，返回 MIN 与 MAX，不重复放置 ChoraFormula。需要按中间对象的关联数筛选时，使用 join.join 和 join.filter，外层统计中间对象数。不要给原话未要求的合计、均值或极值。'+playbackGuidance(sources)+'下一步立即在会话初始目录运行 node 技能绝对路径/tiles.cjs design 加单引号包围的图层数组，不要 cd 或另查脚本，不填 cue。'}));return;
    }
-   if(verb==='atlas'){console.log(JSON.stringify({choraProbe:probe.key,sources:(await inspectSources(api,[])).map(([type,name])=>({type,name})),components:catalog(),next:'请复制所需 type，使用 tiles.cjs fields 一次核实字段与原话命中的值。不要使用序号。'}));return}
+   if(verb==='atlas'){console.log(JSON.stringify({choraProbe:probe.key,sources:(await inspectSources(api,[])).map(([type,name])=>({type,name})),components:catalog(),next:'涉及实时追踪时请同时核实语义匹配的当前对象和历史来源，勿只看历史归档。请复制所需 type，使用 tiles.cjs fields 一次核实字段与原话命中的值。不要使用序号。'}));return}
    if(verb==='components'){console.log(JSON.stringify(catalog()));return}
    if(verb==='catalog'){
      stage="请输入 atlas 中 type 的原始字符串，不要使用行号或名称，多个 type 用空格隔开";

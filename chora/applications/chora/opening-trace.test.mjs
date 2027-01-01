@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {openingTrace,latestOpenings} from './opening-trace.mjs';
+import {openingTrace,latestOpenings,reviewWindow} from './opening-trace.mjs';
 import {openingReads} from './opening-reads.mjs';
 
 test('同时等待的阶段记录只含类别与时长，超时不被迟到请求覆盖',async()=>{
@@ -167,4 +167,34 @@ test('附件和轮次同时过期后，会话顺序可再核验一次，其他�
  await read(session);
  await read(session+'/runs/extra');
  assert.deepEqual([...counts.values()],[2,2,3,1]);
+});
+
+test('复核窗口裁剪相交长任务，排空队列并释放观察器，不保存原始归因',()=>{
+ let now=100,closed=0;
+ const clock={now:()=>now};
+ class Observer{
+   static supportedEntryTypes=['longtask'];
+   constructor(callback){this.callback=callback}
+   observe(){this.callback({getEntries:()=>[{startTime:65,duration:60,name:'secret'}]})}
+   takeRecords(){return [{startTime:140,duration:90},{startTime:240,duration:60}]}
+   disconnect(){closed++}
+ }
+ const stop=reviewWindow(clock,10,Observer);
+ now=200;
+ assert.deepEqual(stop(),{at:90,ms:100,tasks:[{at:90,ms:25},{at:130,ms:60}]});
+ assert.equal(closed,1);
+ assert.equal(reviewWindow(clock,0,null)().tasks,null);
+});
+test('取消时结束复核并清除迟到请求的记录入口',async()=>{
+ const trace=openingTrace();
+ trace.beginReview();
+ let resolve;
+ const request=trace.wrap(()=>new Promise(done=>{resolve=done}))('/api/private/getCur');
+ trace.finish('取消');
+ resolve();
+ await request;
+ const item=latestOpenings()[0];
+ assert.ok(item.review.ms>=0);
+ assert.deepEqual(item.waiting,['身份']);
+ assert.deepEqual(item.steps,[]);
 });

@@ -19,6 +19,36 @@ function roundPath(session,stepId,digest){
   return id.test(session)&&id.test(stepId)&&digestPattern.test(digest)?directory(session,'rounds',stepId+'-'+digest+'.json'):null;
 }
 
+// History has no local image store or writer. Keep only concurrent file reads.
+export function roundReader(files,life,report){
+  const pending=new Map();
+  return {async getRound(session,stepId,digest){
+    if(life.aborted||!files||!roundPath(session,stepId,digest))return null;
+    const key=roundKey(session,stepId,digest);
+    if(!pending.has(key))pending.set(key,readRoundFile(files,session,stepId,digest,report)
+      .finally(()=>pending.delete(key)));
+    const result=await pending.get(key);
+    return life.aborted?null:result;
+  }};
+}
+
+async function readRoundFile(files,session,stepId,digest,report){
+    try{
+      const path=roundPath(session,stepId,digest);
+      if(!path)return null;
+      const {data,metadata}=await files.readFile(path);
+      if(metadata.mime!=='application/json'||data.size>recordLimit)return null;
+      const preview=JSON.parse(await data.text());
+      if(!validRoundImage(preview)||preview.session!==session||preview.stepId!==stepId||preview.digest!==digest)return null;
+      const {image,layoutVersion}=preview;
+      const result={session,stepId,digest,image,...versionOf(preview)>=2?{layoutVersion}:{}};
+      return result;
+    }catch(error){
+      if(error.status!==404)report('读取',error);
+      return null;
+    }
+  }
+
 async function find(files,session,run,{ref,suffix}){
   if(ref)return imagePath(session,run,ref);
   if(!suffixPattern.test(suffix))return null;
@@ -98,22 +128,12 @@ export function syncedConversationImages(local,files,report){
     return task;
   }
   async function readRemoteRound(session,stepId,digest){
-    try{
-      const path=roundPath(session,stepId,digest);
-      if(!path)return null;
-      const {data,metadata}=await files.readFile(path);
-      if(metadata.mime!=='application/json'||data.size>recordLimit)return null;
-      const preview=JSON.parse(await data.text());
-      if(!validRoundImage(preview)||preview.session!==session||preview.stepId!==stepId||preview.digest!==digest)return null;
-      const {image,layoutVersion}=preview;
-      const result={session,stepId,digest,image,...versionOf(preview)>=2?{layoutVersion}:{}};
-      written.set(roundKey(session,stepId,digest),versionOf(preview));
+    const result=await readRoundFile(files,session,stepId,digest,report);
+    if(result){
+      written.set(roundKey(session,stepId,digest),versionOf(result));
       void local.putRound?.(result);
-      return result;
-    }catch(error){
-      if(error.status!==404)report('读取',error);
-      return null;
     }
+    return result;
   }
   return {
     async get(session,run,candidate){

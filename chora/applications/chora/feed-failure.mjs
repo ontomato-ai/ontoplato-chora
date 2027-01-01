@@ -5,12 +5,14 @@ const labels={
 };
 export function feedFailure(run){
  if(run?.status!=='failed')return;
- for(const text of [run.error,run.errorMessage,run.result]){
+ for(const text of [run.error,run.error?.message,run.errorMessage,run.result]){
    if(typeof text!=='string')continue;
    const match=/\bfeed\/v1 (Feed[A-Za-z]+) attempts=([0-9]{1,4}) elapsedMs=([0-9]{1,10})\b/.exec(text);
    const code=match?.[1]??text.trim();
    if(!Object.hasOwn(labels,code))continue;
    return labels[code]+(match?' · '+Number(match[2])+' 次请求 · '+Number(match[3])+' ms':'');
  }
+ const line=/^Exception at main\.py line ([1-9]\d{0,5})$/.exec(typeof run.error?.message==='string'?run.error.message:'');
+ if(line)return '脚本异常 · main.py 第 '+line[1]+' 行 · 平台未返回具体原因';
  return '未提供可识别的失败回执';
 }

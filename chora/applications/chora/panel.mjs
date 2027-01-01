@@ -1133,11 +1133,24 @@ await mountPanel({
       scanLinks=true;
       void syncHistory();
     }
-    let initialScan;
+    let initialScan,idleScan;
+    function clearInitialScan(){
+      clearTimeout(initialScan);
+      if(idleScan!=null)window.cancelIdleCallback(idleScan);
+      idleScan=undefined;
+    }
+    function scanWhenIdle(){
+      if(!scanLinks||syncLife.signal.aborted)return;
+      if(!window.requestIdleCallback||!window.cancelIdleCallback)return void syncHistory();
+      idleScan=window.requestIdleCallback(()=>{
+        idleScan=undefined;
+        if(scanLinks&&!syncLife.signal.aborted)void syncHistory();
+      },{timeout:syncInterval});
+    }
     watch(directory.loading,busy=>{
       if(busy||!scanLinks||standalone.value)return;
-      clearTimeout(initialScan);
-      initialScan=setTimeout(syncHistory,1000);
+      clearInitialScan();
+      initialScan=setTimeout(scanWhenIdle,1000);
     },{flush:'post'});
     onMounted(()=>{
       if(standalone.value)return;
@@ -1146,7 +1159,7 @@ await mountPanel({
       syncTimer=setInterval(syncHistory,syncInterval);
     });
     onBeforeUnmount(()=>{
-      clearTimeout(initialScan);syncLife.abort();clearInterval(syncTimer);
+      clearInitialScan();syncLife.abort();clearInterval(syncTimer);
       window.removeEventListener('focus',syncOnReturn);
       document.removeEventListener('visibilitychange',syncOnReturn);
     });
@@ -3273,7 +3286,23 @@ await mountPanel({
       // Only the directory's automatic selection can adopt this short-lived work.
       signal.addEventListener('abort',()=>{if(preparing===task)preparing=undefined},{once:true});
     }
-    let readingHistory,mapHandoff,handoffTimer;
+    let readingHistory,mapHandoff,handoffTimer,firstProjection;
+    // Direct navigation can start the authorized projection while the history
+    // member mounts. Consume once, only in this initial check, never on retry.
+    if(session.value&&data.value.agentId&&!standalone.value&&!offline.value&&!source.value&&
+       !closedMap.value&&historyGate.value==='checking'){
+      const id=session.value,agent=data.value.agentId;
+      const task=readConversation(id,agent);
+      firstProjection={id,agent,task,at:performance.now()};
+      task.catch(()=>{if(firstProjection?.task===task)firstProjection=undefined});
+    }
+    function initialHistory(id,agent){
+      const early=firstProjection;
+      firstProjection=undefined;
+      if(early?.id===id&&early.agent===agent&&historyGate.value==='checking'&&
+         performance.now()-early.at<1200)return early.task;
+      return readConversation(id,agent);
+    }
     function takeHistory(id,agent){
       const value=mapHandoff;clearTimeout(handoffTimer);
       mapHandoff=undefined;
@@ -3372,7 +3401,7 @@ await mountPanel({
     const needsAccess=ref(false);
     watch(session,id=>{
       generatedHere.clear();
-      readingHistory=undefined;
+      firstProjection=readingHistory=undefined;
       needsAccess.value=false;
       if(preparing?.id!==id)preparing=undefined;
     },{flush:'sync'});
@@ -3410,14 +3439,14 @@ await mountPanel({
         });
         const index=await work?.index;
         if(index?.error)throw index.error;
-        return {refs,index:index?.value??[],grants:new Map(entries),match:work?.match};
+        return {refs,index:index?.value??[],grants:new Map(entries),match:work?.match,prepareImage:work?.prepareImage};
       }
       const later=()=>{if(valid())timer=setTimeout(check,accessInterval)};
       async function check(){
         if(!valid()||busy)return;
         clearTimeout(timer);busy=true;clearTimeout(handoffTimer);mapHandoff=undefined;
         try{
-          const [access,history]=await Promise.all([verifySources(),id?readConversation(id,agent):null]);
+          const [access,history]=await Promise.all([verifySources(),id?initialHistory(id,agent):null]);
           if(!valid()||!access)return;
           const {refs,index,grants}=access;
           mapGrants.value=grants;
@@ -3441,6 +3470,10 @@ await mountPanel({
           const wasBlocked=['denied','forbidden','error'].includes(historyGate.value)||!!closedMap.value;
           readingRounds.value=!!allowed.length&&!frames.value.length;
           historyGate.value='';
+          if(id&&!analysisBlocked.value&&!source.value&&!closedMap.value&&
+             [...grants.values()].every(g=>g.analysis&&g.view)){
+            access.prepareImage?.(history,run=>!blockedTurn(run));
+          }
           if(id){
             const previous=frames.value;
             const restoredFrames=await restoreRounds(applicationFiles,id,agent,allowed,previous);

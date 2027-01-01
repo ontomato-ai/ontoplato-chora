@@ -4,7 +4,8 @@ import {chatTiles} from './chat-tiles.mjs';
 import {commandThreads} from './turn-thread.mjs';
 import {historyPosition} from './history-position.mjs';
 import {recoverMaps,sessionPurpose} from './history-maps.mjs';
-import {h,nextTick,onBeforeUnmount,ref,shallowRef,watch} from 'vue';
+import {MobileView} from './mobile-view.mjs';
+import {markRaw,h,nextTick,onBeforeUnmount,ref,shallowRef,watch} from 'vue';
 import {Composer} from '../../src/multi/page.mjs';
 import {previewOrder} from '../../src/multi/layer-order.mjs';
 import {restoreChart} from '../../src/multi/chart-turn.mjs';
@@ -89,6 +90,7 @@ export function conversationPreview(expose,transport,applicationFiles,editorStyl
     return job;
   }
   expose({
+    mobileView:markRaw(MobileView),
     taskHealth:healthView(transport,applicationFiles,notify),
     exploreCard:exploreCard(transport,lifecycle.signal,editorStyle,applicationFiles,appId,images),
     async saveChatTiles(event,agent){

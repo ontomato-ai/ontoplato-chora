@@ -74,3 +74,21 @@ test('异名航班序列与车辆序列共享镜头契约，不依赖来源名',
  assert.equal(car.ship.director,true);
  assert.throws(()=>sample('跟随一辆车',{...labels,uid:'车辆编号'},{points},{scene:'follow'}),/有序/);
 });
+
+test('同源实时图层保留控件，显式维度优先，不创建第二个时钟',()=>{
+ const widgets=[{component:'ChoraPlayback'}];
+ const input={type:'traffic',scene:'globe',presentation:'dashboard',view:{component:'ChoraPointLayer',live:'ts'},widgets};
+ const [flat]=sceneChoices([input],'不用3D，按车牌查询');
+ assert.equal(flat.scene,'flat');
+ assert.equal(flat.presentation,undefined);
+ assert.equal(input.presentation,'dashboard');
+ const [three]=sceneChoices([flat],'三维观察车辆');
+ assert.equal(three.scene,'globe');
+ assert.equal(three.widgets,widgets);
+ const plan={maps:[{}],layers:[{type:'Point',source:'s',live:'ts'}],nodes:widgets,
+   sources:[{id:'s',x:'x',y:'y',display:{labels:{uid:'车牌号'}}}]};
+ applyScene(plan,{s:[{uid:'A'}]},[three]);
+ assert.equal(plan.maps[0].globe,true);
+ assert.equal(plan.layers[0].voyage,undefined);
+ assert.equal(plan.nodes,widgets);
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {previewReady,singleFlight,warmSlot,transient,readPreview} from './preview-runtime.mjs';
+import {launchReads,previewReady,singleFlight,warmSlot,transient,readPreview} from './preview-runtime.mjs';
 import {sessionDirectory} from './sessions.mjs';
 
 test('one receipt shares metadata but checks identity again and reads rows every time',async()=>{
@@ -100,4 +100,29 @@ test('三维首图等待地球加载遮罩消失，图层失败或缺帧时拒�
  assert.equal(previewReady(board,[{}],{}),true);
  assert.equal(previewReady(board,[null],{}),false);
  assert.equal(previewReady(board,[{}],{source:'failed'}),false);
+});
+
+test('元数据突发读取让出一次主线程，后续调用不合并且独立传递参数',async()=>{
+ const {promise,resolve}=Promise.withResolvers(),calls=[];
+ let turns=0;
+ const send=launchReads(async(path,options)=>{calls.push(path);return options},new AbortController().signal,
+   {yield:()=>{turns++;return promise}});
+ const work=[1,2,3,4,5].map(i=>send('read',i));
+ assert.equal(calls.length,3);
+ assert.equal(turns,1);
+ resolve();
+ assert.deepEqual(await Promise.all(work),[1,2,3,4,5]);
+ assert.equal(await send('read',6),6);
+ assert.equal(turns,1);
+ assert.equal(calls.length,6);
+});
+test('取消后不发出排队请求，旧浏览器走原读取',async()=>{
+ const controller=new AbortController(),calls=[];
+ const read=async path=>calls.push(path);
+ assert.equal(launchReads(read,controller.signal,null),read);
+ const send=launchReads(read,controller.signal,{yield:async()=>{}});
+ const pending=[1,2,3,4].map(i=>send(i));
+ controller.abort();
+ await assert.rejects(Promise.all(pending),{name:'AbortError'});
+ assert.deepEqual(calls,[1,2,3]);
 });
