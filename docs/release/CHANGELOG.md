@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [Installation and compatibility](README.md)
 
+## 1.2.8-rc.1 · Unreleased
+
+- Includes globe playback and scene management. Use the full installer for domain binding and the authorization service.
+
 ## 1.2.6-rc.1 · Unreleased
 
 - Wait for the globe loading overlay to disappear before capturing the conversation thumbnail. Keep the in-memory preview while access remains verified.

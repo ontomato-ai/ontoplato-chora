@@ -11,6 +11,7 @@
       <h3>工作区</h3>
       <button :aria-pressed="mode==='chat' || mode==='answer'" @click="ask"><component :is="appIcon('message-square')" :size="16"/>地理问答</button>
       <button :aria-pressed="mode==='library' || detail" @click="browse"><component :is="appIcon('layers')" :size="16"/>我的地图</button>
+      <button title="从本体创建、管理授权与回放场景" @click="browse(); $event.currentTarget.closest('.chora-home').setAttribute('data-scene-open','1')"><component :is="appIcon('layers')" :size="16"/>我的场景</button>
       <component v-if="!offline && previewMember?.component?.taskHealth" :is="previewMember.component.taskHealth" :icon="appIcon('clock')" />
     </nav>
     <h3>分析记录</h3>

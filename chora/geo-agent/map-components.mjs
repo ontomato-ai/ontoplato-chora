@@ -17,11 +17,18 @@ export function componentConfig(w,fields,rows){
  const nested=has(inputs,c)&&w.config&&Object.keys(w.config).length===1&&Object.hasOwn(w.config,'field');
  const config=nested?{dimension:w.config.field}:w.config??(w.field!==undefined?{dimension:w.field}:c==='ChoraFormula'?{operation:'COUNT'}:{});
  const keys=fieldsFor(c);
- const allow=[...keys,...c==='ChoraPlayback'?['track','samples','history','tools']:c==='ChoraTable'?['viewport']:[],...['ChoraFormula','ChoraBar','ChoraPie','ChoraCategory','ChoraTimeSeries','ChoraComparativeCategory','ChoraComparativePie','ChoraComparativeFormula'].includes(c)?['measure','operation']:[]];
+ const allow=[...keys,...c==='ChoraPlayback'?['track','samples','history','tools']:c==='ChoraTable'?['viewport','displayColumns']:[],...['ChoraFormula','ChoraBar','ChoraPie','ChoraCategory','ChoraTimeSeries','ChoraComparativeCategory','ChoraComparativePie','ChoraComparativeFormula'].includes(c)?['measure','operation']:[]];
  if(!config||typeof config!=='object'||Array.isArray(config)||!keys.every(k=>Object.hasOwn(config,k)))
    throw Error('请核对 '+c+' 的 config，必填字段 '+keys.join('、'));
  for(const [k,v] of Object.entries(config)){
-   assert(allow.includes(k));
+   if(!allow.includes(k))throw Error('请核对 '+c+'.config.'+k+'，允许参数 '+(allow.join('/')||'无'));
+   if(k==='displayColumns'){
+     let names;
+     try{names=JSON.parse(v)}catch{throw Error('请核对 ChoraTable 的 displayColumns，应为字段名数组的 JSON 字符串')}
+     if(typeof v!=='string'||!Array.isArray(names)||!names.length||!names.every(key=>fields.has(key))||names.length!==new Set(names).size)
+       throw Error('请核对 ChoraTable 的 displayColumns，只能使用不重复的授权字段名');
+     continue;
+   }
    if(k==='tools'){checkTrackingTools(config);continue}
    if(k==='history'){
      if(!config.samples||!config.track||typeof v!=='string'||!/^[-\w]+$/.test(v))throw Error('history 需绑定历史类及输入序列');
@@ -51,7 +58,8 @@ export function widgetGroup(widgets){
    const [bar]=bars;
    assert(bars.length===1&&Object.keys(bar).every(k=>['component','side'].includes(k)));
    const members=widgets.filter(w=>w.panel===bar.component);
-   assert(members.length&&members.every(m=>has(inputs,m.component)||has(controls,m.component)));
+   if(!members.length||!members.every(m=>has(inputs,m.component)||has(controls,m.component)))
+     throw Error('请核对 ChoraControlBar，只能放输入和地图控件，公式、表格及图表请移至 ChoraDockPanel 或独立放置');
    const sides=new Set([bar,...members].map(w=>w.side).filter(Boolean));
    assert(sides.size<=1);
    const side=[...sides][0]??'top';
@@ -108,7 +116,7 @@ export function composeWidgets(plan,choice,s,rows){
    if(cfg.samples)checkSamples(rows,s,cfg);
    if(cfg.track||cfg.viewport)cfg.targetLayer=plan.layers.find(l=>l.source===s.id).id;
    if(sequence&&component==='ChoraInfoCard')cfg.infoFields=columnsForCard;
-   if(sequence&&component==='ChoraTable')cfg.displayColumns=columnsForCard;
+   if(sequence&&component==='ChoraTable'&&!cfg.displayColumns)cfg.displayColumns=columnsForCard;
    const label=cfg.dimension??cfg.measure??cfg.period;
    const title=label?s.display.labels[label]:component==='ChoraFormula'?'数量':component==='ChoraTable'?'明细':widgetKinds[component];
    const missing=cfg.dimension&&rows.filter(r=>r[cfg.dimension]==null||r[cfg.dimension]==='').length;
@@ -135,7 +143,7 @@ export function configureLayer(plan,layer,choice,rows){
    if(k==='observed')assert(rows.every(r=>typeof r[f]==='string'&&Number.isFinite(Date.parse(r[f]))));
    if(k==='stateField'||k==='nameField')assert(rows.every(r=>r[f]==null||typeof r[f]==='string'));
    if(k==='bearing')assert(rows.every(r=>r[f]==null||angle(r[f]))&&rows.some(r=>angle(r[f])));
-   if(k==='category')assert(rows.every(r=>typeof r[f]==='string'&&r[f].trim()));
+   if(k==='category'&&!rows.every(r=>typeof r[f]==='string'&&r[f].trim())&&!rows.every(r=>Number.isFinite(r[f])))throw Error('请核对 view.category，应选择完整的文本分类或数值分类字段');
    if(k==='live'){assert(!choice.join);timestamp(rows,f)}
    layer[k]=f;
  }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {protect} from './protection.mjs';
+import {protect,absentJournal} from './protection.mjs';
 import {domainViewer} from '../portable/viewer-id.mjs';
 import {definitions} from '../geo-agent/agent-path.mjs';
 
@@ -58,4 +58,25 @@ test('缺少续作基线、游标重复或历史不可读均阻断',async()=>{
  state.missing=true;
  await assert.rejects(protect(api,journal,false,progress),{status:404});
  assert.equal(journal.proof,undefined);
+});
+test('只有独立核实不存在的日志可以建立缺失基线，后续新增必须被发现',async()=>{
+ const {api,journal,state}=fixture();
+ const read=(path,options)=>path.startsWith('/api/application-files/')&&!state.created?
+   Promise.reject(Object.assign(Error('missing'),{status:404,code:'FILE_NOT_FOUND'})):api(path,options);
+ journal.verifyAbsentJournal=()=>false;
+ await assert.rejects(protect(read,journal,false,progress),{status:404});
+ journal.verifyAbsentJournal=(app,path)=>app===journal.appId&&path.startsWith('chora-edit-history-v1/');
+ const verify=await protect(read,journal,false,progress);
+ await verify();
+ state.created=true;
+ await assert.rejects(verify(),/编辑历史/);
+});
+test('独立目录复核扫描到末页，文件存在、游标循环或缺少分页状态均不可确认缺失',async()=>{
+ const path='chora-edit-history-v1/chora-edit-'+'1'.repeat(32)+'.json';
+ const first={entries:[],nextCursor:'page2'};
+ const check=page=>absentJournal(async url=>url.includes('cursor=page2')?page:first,'app-test',path);
+ assert.equal(await check({entries:[],nextCursor:null}),true);
+ assert.equal(await check({entries:[{type:'file',path}],nextCursor:null}),false);
+ await assert.rejects(check(first),/分页/);
+ await assert.rejects(check({entries:[]}),/分页/);
 });

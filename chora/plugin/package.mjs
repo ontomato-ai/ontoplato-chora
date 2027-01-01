@@ -7,13 +7,19 @@ import {zipSync,strToU8} from 'fflate';
 import {exportApplication} from '../../docs/verification/m14/export.mjs';
 import {pathToFileURL} from 'node:url';
 
+import {auditArchive,checkCandidate,candidateChain} from './archive.mjs';
 import {validate} from './plan.mjs';
 
-const [kit,out,publisher,previousDir]=process.argv.slice(2);
+const args=process.argv.slice(2);
+const pinned=args.at(-1)==='--candidate=1.2.3';
+if(pinned)args.pop();
+assert(args.length<=4&&!args.some(arg=>arg.startsWith('--candidate')),'未知候选参数');
+const [kit,out,publisher,previousDir]=args;
 assert(kit&&out&&publisher&&/^[a-z0-9]+(-[a-z0-9]+)*$/.test(publisher??''),'需要按域交付目录、输出目录和发布者');
 const root=resolve(process.env.OP);
 const {readMarketArchive,createMarketPackage,readMarketPackage}=await import(pathToFileURL(join(root,'packages/workbench-server/src/services/market/manifest.ts')));
-const {id,platformRange,releases,publisher:owner}=JSON.parse(readFileSync(new URL('versions.json',import.meta.url)));
+const {id,platformRange,releases:listed,publisher:owner}=JSON.parse(readFileSync(new URL('versions.json',import.meta.url)));
+const releases=pinned?candidateChain(listed):listed;
 assert.equal(publisher,owner,'发布者不匹配');
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const binding=JSON.parse(readFileSync(join(kit,'binding.json')));
@@ -83,8 +89,10 @@ async function release(v,previous,folder,priorInCatalog){
  payload['agent.md']=readFileSync(new URL('../geo-agent/prompt-v16.md',import.meta.url));
  const archive=zipSync(payload,{level:0,mtime:new Date(2020,0,1)});
  const file='chora-'+v.version+'.zip';
+ const row={...manifest,file,sha256:hash(archive)};
+ checkCandidate(auditArchive(row,archive));
  writeFileSync(join(out,file),archive,{flag:'wx'});
- return {...manifest,file,sha256:hash(archive)};
+ return row;
 }
 mkdirSync(out,{recursive:true});
 assert(!existsSync(join(out,'catalog.json')));
@@ -100,7 +108,9 @@ if(previousDir){
    assert.equal(r.platformRange,platformRange);
    assert.deepEqual(r.products.map(p=>p.version),[v.version,...names.map(k=>v[k])]);
    const path=join(previousDir,r.file);
-   assert.equal(hash(readFileSync(path)),r.sha256,'历史版本归档已变化');
+   const bytes=readFileSync(path);
+   assert.equal(hash(bytes),r.sha256,'历史版本归档已变化');
+   if(pinned)checkCandidate(auditArchive(r,bytes));
    copyFileSync(path,join(out,r.file),constants.COPYFILE_EXCL);
  }
 }

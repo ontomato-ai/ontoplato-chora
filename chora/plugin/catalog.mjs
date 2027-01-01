@@ -34,6 +34,7 @@ async function submit(api,p,bytes,from,agent,domainId,preview,verify){
  };
  const info=await send('inspect');
  ensure(same(info.root,artifact),'产品归档身份不符');
+ if(preview&&!from&&p.kind==='application')return;
  const options=p.kind==='skill'?{}:{publicationAccess:{kind:'self'}};
  if(!from&&p.kind==='application'){
    const archive=unzipSync(bytes);
@@ -153,6 +154,32 @@ export async function openCatalog(api,storage,protect){
      instances:installed.map(r=>r.instanceId),binding:binding(installed[0])};
  }
  const choices=targets(catalog,current,pending);
+ async function preview(target){
+   ensure(choices.includes(target),'目标版本无效');
+   const latest=await inventory(),selected=select(latest,target);
+   ensure(same(select(rows,target),selected),'库存已变化，请刷新');
+   const indexes=steps(current,target,latest,pending?.initial??selected);
+   const files=await download(api,target);
+   const results=target.products.map((p,i)=>({
+     product:p.id.split(':').pop(),from:selected[i]?.version,to:p.version,status:'保留',blocked:false
+   }));
+   for(const i of indexes){
+     const p=target.products[i],item=results[i];
+     if(i===0&&current?.previous===target.version){
+       item.status='依赖回退后复检';
+       continue;
+     }
+     try{
+       await submit(api,p,files[p.file],selected[i],null,domain,true);
+       item.status=!selected[i]&&i===0?'绑定后预检':'预检通过';
+     }catch(error){
+       item.blocked=true;
+       item.status=error.status?'平台拒绝 '+error.status:'检查未通过';
+     }
+   }
+   ensure(same(select(await inventory(),target),selected),'检查期间库存已变化');
+   return results;
+ }
  async function change(target,progress){
    ensure(choices.includes(target),'目标版本无效');
    ensure(same(pending,JSON.parse(storage.getItem(key)??'null')),'其他页面已操作，请刷新');
@@ -194,5 +221,5 @@ export async function openCatalog(api,storage,protect){
    storage.removeItem(key);
    return journal.proof;
  }
- return {choices,current,pending,change,domain,notice,receipt};
+ return {choices,current,pending,preview,change,domain,notice,receipt};
 }

@@ -1,17 +1,18 @@
 import {shallowReactive,watch} from 'vue';
 import {playback} from './ais-clock.mjs';
-import {batches} from './voyage.mjs';
+import {mobileModels} from './mobility.mjs';
+import {batches,mobileFrames} from './voyage.mjs';
 
 export function layerClocks(plan,data){
   const clocks=shallowReactive(new Map());
   const stop=watch(()=>plan.layers.filter(l=>l.type==='Point'&&l.visible!==false&&l.voyage?.samples&&
     (l.voyage.timeline||l.voyage.trail)).map(l=>({
       id:l.id,source:plan.sources.find(s=>s.id===l.source),field:l.voyage.samples,rows:data.value[l.source],
-      gapMs:l.voyage.gapMs,timeline:l.voyage.timeline,settings:l.voyage,cursor:l.voyage.cursor,rate:l.voyage.rate
+      model:l.voyage.model,gapMs:l.voyage.gapMs,timeline:l.voyage.timeline,settings:l.voyage,cursor:l.voyage.cursor,rate:l.voyage.rate
     })),entries=>{
     for(const [id,previous] of clocks){
       const entry=entries.find(e=>e.id===id);
-      if(!entry||['source','field','rows','timeline','gapMs'].some(k=>previous[k]!==entry[k])){
+      if(!entry||['source','field','rows','timeline','gapMs','model'].some(k=>previous[k]!==entry[k])){
         previous.clock?.pause();clocks.delete(id);
       }
     }
@@ -32,8 +33,8 @@ export function layerClocks(plan,data){
         continue;
       }
       try{
-        const frames=batches(rows,source,field);
-        if(!frames.length)throw Error('所选字段没有可用的船位采样');
+        const frames=mobileModels[entry.model]?mobileFrames(rows,source,field,entry.gapMs??Infinity):batches(rows,source,field);
+        if(!frames.length)throw Error('所选字段没有可用的位置采样');
         const clock=playback({frames,gapMs:entry.gapMs,initial:timeline?0:frames.length-1},source);
         if(timeline&&settings.cursor!=null)clock.seek(settings.cursor);
         clock.rate.value=settings.rate??20;

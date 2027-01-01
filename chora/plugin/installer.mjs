@@ -9,7 +9,10 @@ const view=`<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><title>Chora
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <style>body{background:#f1f5fa;color:#162642;font:16px/1.6 system-ui;margin:6%}main{background:white;border:1px solid #d6deec;border-radius:16px;padding:24px}
 h1{margin:0;font-size:23px}small{color:#52657b;overflow-wrap:anywhere}button{font:inherit;cursor:pointer;border:0;border-radius:8px;background:#1156be;color:white;padding:9px 16px;margin:4px 10px 4px 0}
-button:disabled{background:#68778a;cursor:progress}p{overflow-wrap:anywhere}</style>
+button:disabled{background:#68778a;cursor:not-allowed}
+section{border-top:1px solid #d6deec;padding:12px 0}ul{list-style:none;padding:0;margin:8px 0}
+li{display:grid;grid-template-columns:1.3fr 1.4fr 1fr;gap:6px;padding:3px 0;font-size:14px}
+li[data-blocked=true],strong{color:#a22415}li span:last-child{text-align:right}p{overflow-wrap:anywhere}</style>
 <main><h1>地理 Chora · 插件管理</h1><small></small><p id="version"></p><div></div>
 <p role="status" aria-live="polite">正在核对本域市场库存…</p></main></html>`;
 
@@ -24,26 +27,53 @@ export async function showInstaller(page,options){
  await page.setContent(view);
  const progress=text=>page.locator('[role=status]').evaluate((el,value)=>{el.textContent=value},text);
  const identity=options.origin+' · 域 '+options.domain+' · '+options.login;
- let store,busy=false;
+ let store,busy=false,reports=[];
  async function refresh(){
+   await progress('正在核对交付文件和平台兼容性，请稍候…');
    store=await openNative(options);
-   await page.evaluate(({identity,current,labels})=>{
+   reports=[];
+   for(const target of store.choices){
+     const title=label(store,target);
+     try{
+       const rows=await store.preview(target);
+       reports.push({title,rows,blocked:rows.some(r=>r.blocked)});
+     }catch(error){
+       reports.push({title,rows:[],blocked:true,reason:publicError(error)});
+     }
+   }
+   await page.evaluate(({identity,current,reports})=>{
      document.querySelector('small').textContent=identity;
      document.querySelector('p').textContent=current?'已安装 '+current:'尚未安装 · 自动创建并绑定智能体';
      const controls=document.querySelector('div');
-     controls.replaceChildren(...labels.map((label,i)=>{
-       const button=document.createElement('button');
-       button.textContent=label;
+     const element=(tag,text)=>{
+       const node=document.createElement(tag);
+       node.textContent=text;
+       return node;
+     };
+     controls.replaceChildren(...reports.map(({title,rows,blocked,reason},i)=>{
+       const group=document.createElement('section');
+       const list=document.createElement('ul');
+       for(const {product,from,to,status,blocked} of rows){
+         const row=document.createElement('li');
+         row.dataset.blocked=String(blocked);
+         const version=from&&from!==to?from+' → '+to:to;
+         row.append(element('span',product),element('span',version),element('span',status));
+         list.append(row);
+       }
+       const button=element('button',title);
+       button.disabled=blocked;
        button.onclick=()=>{
-         for(const el of controls.children)el.disabled=true;
+         for(const el of controls.querySelectorAll('button'))el.disabled=true;
          window.changeVersion(i);
        };
-       return button;
+       group.append(button,list);
+       if(blocked)group.append(element('strong',reason||'平台检查未通过，已暂停此操作。'));
+       return group;
      }));
-   },{identity,current:store.current?.version,labels:store.choices.map(t=>label(store,t))});
+   },{identity,current:store.current?.version,reports});
  }
  await page.exposeBinding('changeVersion',async({frame},index)=>{
-   if(busy||frame!==page.mainFrame()||page.url()!=='about:blank'||!Number.isInteger(index)||!store.choices[index])return;
+   if(busy||frame!==page.mainFrame()||page.url()!=='about:blank'||!Number.isInteger(index)||!store.choices[index]||reports[index]?.blocked!==false)return;
    busy=true;
    const target=store.choices[index];
    try{
@@ -60,7 +90,8 @@ export async function showInstaller(page,options){
    }finally{busy=false}
  });
  await refresh();
- await progress(store.pending?'有未完成操作，请核对后继续。':'仅使用当前域私有交付包，版本切换不卸载已有实例。');
+ await progress(reports.some(r=>r.blocked)?'只读检查未写入。请核对交付包及平台权限，重新打开后复检。':
+   store.pending?'有未完成操作，请核对后继续。':store.current?'版本切换保留原实例，写入前再次预检。':'应用将在依赖安装和智能体绑定后预检。');
 }
 
 async function launch(){

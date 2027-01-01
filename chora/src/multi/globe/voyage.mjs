@@ -35,3 +35,34 @@ export function batches(rows,source,field){
   }
   return [...byTime].sort(([a],[b])=>a-b).map(([time,rows])=>({time,rows}));
 }
+
+// Merge asynchronous clocks for drawing only. Never extrapolate beyond a measured pair.
+export function mobileFrames(rows,source,field,gapMs){
+  const series=rows.map(row=>({row,points:samplesOf(row[field]),i:0}));
+  const times=[...new Set(series.flatMap(s=>s.points.map(p=>p[0])))].sort((a,b)=>a-b);
+  if(times.length*rows.length>500000)throw Error('移动回放帧过多，请缩小时间或对象范围');
+  for(const {points} of series){
+    if(points.some(p=>(p.length===6)!==(points[0].length===6)))throw Error('请核对同一对象的高度采样');
+  }
+  return times.map(time=>{
+    const visible=[],positions=new Map(),bearings=new Map();
+    for(const s of series){
+      const {points,row}=s;
+      while(points[s.i+1]?.[0]<=time)s.i++;
+      const a=points[s.i],b=points[s.i+1];
+      if(time<a[0])continue;
+      const linked=b&&b[0]-a[0]<=gapMs&&Math.abs(a[1]-b[1])<180;
+      if(time!==a[0]&&!linked)continue;
+      const f=linked?(time-a[0])/(b[0]-a[0]):0;
+      const at=i=>f?a[i]+(b[i]-a[i])*f:a[i];
+      const p=[at(1),at(2)];
+      if(a.length===6)p.push(at(5));
+      const key=row[source.key];
+      positions.set(key,p);
+      if(a[3]!=null)bearings.set(key,a[3]);
+      else if(linked)bearings.set(key,Math.atan2((b[1]-a[1])*Math.cos(a[2]*Math.PI/180),b[2]-a[2])*180/Math.PI);
+      visible.push({...row,[source.x]:p[0],[source.y]:p[1]});
+    }
+    return {time,rows:visible,positions,bearings};
+  });
+}

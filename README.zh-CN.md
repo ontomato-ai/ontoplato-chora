@@ -2,7 +2,9 @@
 
 [English](README.md) · **简体中文**
 
-**[1.2.6-rc.1 离线候选及安装指南](docs/release/README.zh-CN.md)** · [更新记录](docs/release/CHANGELOG.zh-CN.md)
+**[完整安装包与一键升级](chora/scene-service/README.md)**　开发者打包见 [ADR-043](docs/adr/ADR-043-按域安装场景服务与工作台.md)。
+
+**[1.2.8-rc.1 离线候选及安装指南](docs/release/README.zh-CN.md)** · [更新记录](docs/release/CHANGELOG.zh-CN.md)
 
 候选包用于离线评估。原版 ARM64 开发构建上通过五项新装和受控应用重装的是 [1.2.1](docs/verification/m113/README.zh-CN.md)。1.2.2 尚未完成平台实装验证。现有部署请保持原状，组件预检仍可能阻止升级和完整卸载。
 

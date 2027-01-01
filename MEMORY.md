@@ -9,6 +9,15 @@ M1.11 三组件卸载预检 403，Skill 为 OBJECT_IN_USE。独立通用补丁�
 ## 进行中
 本地测试服务保留，未操作线上环境。本轮按用户要求不调用模型。
 ## 已完成／变化
+- ADR-043。官方原版新域 solis 从零安装 1.2.7，工作区等三个组件不变，应用与 Skill 升至 1.2.8，成员场景与角色授权保留。最终完整 ZIP 在另一空域 auris 经 node install.mjs 安装并同版复核，两个普通账号实测 V1 保存重开、授权回放及撤销。见 docs/verification/conversation-globe/README.md。
+- ADR-041，19315 fjord 应用 1.2.7-assets.4，chora-workspace-synced，本地 chora15-scene-acl 19316。普通账号保存 AIS V2、公开历史事件 V4、双源 V1；新对话修改、快照切换、双源定时读 2 次、用户与角色授权及撤权实测。用户授权跨服务重启仍有效。原 37 个会话核验通过，包含调试共新增 5 个。证据 dist/stockarm/upgrade/{durable,dynamicui,fusionedit,syncededit,syncedfinal,syncedpack}.log。chora 内 package、test 358 和 1010 通过。
+- ADR-039，19315 fjord 应用 1.2.7-assets.1，工作区 chora-workspace-assets。左栏我的场景、个人版本文件、示意缩略图、编辑事件、按本体字段生成、限时只读授权。原 35 个会话和 6 个投影回读一致，新增两次 DeepSeek Flash 分析。阻断会话详情读取后两个独立资产均可播放。历史示例 V1 增加备注事件到 V2、恢复后为 V3。单版本资源读取 200，撤销后 403。chora 内构建和两组测试 358、1005 通过。证据 dist/stockarm/upgrade/{assetsui,assetslive,assetsafter,sharecheck2,assetfinaltest}.log 及 asset-versions.jpg（仅本地）。
+- ADR-038，19315 fjord 官方原版现用应用 1.2.7-story.5，chora-workspace-timeline 1.46.254，原应用升级，保留旧包。新增 public_exercise_events_24b 示例与成员只读策略。fjordAnalyst 新建 3 次 DeepSeek Flash 分析，原 32 个会话摘要和投影核对一致。我的地图 → 场景推演已保存芬兰 AIS 和历史事件两个场景，验证编辑、重开、跳转、巡游。chora 内 npm run package 与 npm test 通过（358、1002，架构无违规）。本机证据 dist/stockarm/upgrade/{timelinepack,timelineui,timelinefinal,studiogrant,timelinegrant,timelineretire}.log 和场景截图。
+- ADR-037，19315 fjord 原应用经官方市场切换至 1.2.7-story.2，工作区 chora-workspace-recap 1.46.254，取代 orbit 绑定。按 ADR-035 保留旧包。fjordAnalyst 从我的地图打开联合利剑—2024B，验证五节点、切层、倍速至 40 秒、重播与退出。32 个原会话摘要和投影一致，授权按原始基线加单项工作区 USE 单独核对。证据 dist/stockarm/upgrade/{recapdata,recaprights,recapauto,recappack}.log 与 story*.jpg（本地）。chora 内 npm run package、npm test 通过。没有逐帧核验参考视频。
+- ADR-035，接管后 19315 fjord 已通过官方市场在原应用切换新版工作区，绑定 chora-workspace-orbit。原 28 个普通成员会话逐个核对，新增 4 个。旧包原地升级 403 仍存在。勿按标准五项覆盖此域。详情见 docs/verification/conversation-globe/README.md、dist/stockarm/upgrade。
+- ADR-034，fjord 普通账号 DeepSeek Flash 共 9 次真实会话，8 份产物经新构建复算。编辑器与工作区预检 403，旧版无法重开新航空方案，已恢复 1.2.7-scene.1 并回读摘要。未发布。见 docs/verification/conversation-globe/README.md 与 dist/stockarm/mobility。
+- fjord 跨本体真实验证见 docs/verification/conversation-globe/README.md。航空、配送停靠、园区巡检共 6 个独立 DeepSeek Flash 会话，首轮出图 4 个，纠错后累计 5 个。巡检表格 columns 校验仍失败，未观察到飞机或车辆实体模型匹配。
+2027-01-01 ADR-031，官方原版 19327 fjord 在原实例更新 chora-spatial 至 1.2.7-scene.1，普通成员已能调用 DeepSeek Flash。巡演刷新后自动展开并推进到第 3/246 帧，收起 16.5 秒后缩略图仍可见。已实看单船跟随和两张二维图。npm run package、npm test 353 + 982 项通过，567 模块架构检查无违规。见 dist/stockarm/scenes/ 下 test.log、ui*.log、results.json 和截图。未发布。
 2027-01-01 已完成官方原版环境迁移。chora15 使用官方 ARM64 dffdf34b9849 同构建摘要及 restore15-jan1-* 正式外部卷。保留原版 61 个会话、342 条消息、51 个产物、5 个停用触发器；旧库 10 个会话归档，未导入。vault 新装、两份 AIS 数据、三张地图和普通成员权限复验通过。聊天及向量配置回读，未调用模型，语音转写仅归档。旧主库、原版、混合版已分别备份和恢复核验，仓库外的备份目录中有恢复说明和浏览器证据。清理后健康接口 200、六域各五项安装、样本编辑保存重开通过，fjord 三维刷新已验证。移除旧部署和临时自动任务，工作记录任务保持 ACTIVE。arm12-health、arm12-fixture、chora-mapqa 仍被 31 份配置引用，保留在主网络并维持停用。验证入口见 docs/verification/m15/local.mjs、access.mjs。
 2026-12-31 Chora 1.2.6 新域五项安装完成，普通成员按已有真实方案复算 856 艘、刷新已发布地图通过。新域真实会话受 HTTP 422 MODEL_NOT_CONFIGURED 阻塞。原开发域两个历史会话展开、收起、刷新缩略图复验通过。npm test 353 + 979 项通过，架构检查 565 模块无违规，离线包核对 11 个成员。分项证据与限制见 docs/verification/conversation-globe/README.md。
 2026-12-31 ADR-030，chora15 本地 vault 域原实例升级至 workspace 1.46.252-ais.18、editor 2.18.4-ais.18、history 1.0.12-ais.15、spatial 1.2.1-ais.15，应用仍为 1.2.1。admin 单独补会话地图使用权。DeepSeek Flash 新会话选择全天 856 艘、tour 与 immersive，原始入参与附件及复算摘要一致。首次提交的浏览器监听超时，后续用同一原会话实测自动展开、跟随、环绕、切船、浮窗、收起再开和刷新恢复，无另存地图。见 dist/ais-local/member/{check-artifact,tour-check,tour-accept}.log。npm run package、npm test 353 + 978 项通过，565 模块架构检查无违规；npm run market -- check-conversation 已核四个归档和应用源码摘要。见 dist/ais-local/agent/{test18,market18}.log、docs/verification/conversation-globe。未在全新平台安装，未发布。
@@ -57,6 +66,9 @@ ADR-001 固定本地构建资产，保留原平台和现网。
 ADR-002 在导出前按目标域构建，不改平台，不重写市场归档。
 ADR-009 保留被引用依赖，应用重装的恢复脚本限本机专用样本。
 ## 坑点清单
+- 场景授权面板需要先初始化版本引用。旧事件版本可能缺少 tour，按已有关闭语义处理。DeepSeek 可能在唯一 JSON 代码块后追加说明，scene-revision.mjs 只解析单个候选并校验，多个候选拒绝。
+- 首帧 RAF 时戳可能早于初始化 performance.now()，负偏移会导致采样索引越界并中断播放。scene-replay.mjs 限制帧差下界，scene-data.mjs 限制时钟范围，scene-store.test.mjs 覆盖首尾越界。
+DeepSeek Flash 曾把 scene、presentation 或 fleet 放进 view，导致 configureLayer 通用校验失败。新工具入口按 ADR-031 处理可确定归位并保留更正记录。新会话若在 fields 后以 Connection error 停止且无 design 调用，应单列连接失败，不能据此判断选图。
 2026-12-31 首次 1.2.6 CI 在 npm ci 失败。本地已有 node_modules 时构建可通过，但 @deck.gl/mesh-layers 声明 9.4.3 与锁文件实际 9.4.2 不一致。按实测版本统一为 9.4.2 后两套 npm ci --dry-run 通过，见 dist/stockarm/ci-{check,corrected}.log。
 对话有正文无地图先查 conversationMap 投影，不能只看 historyReader 或正式地图可用性。普通成员权限清单查询的 403 会使截图降级，和会话投影 403 分开判断。展开后无三维控件再查 explore-design.mjs 的 boardPreview 是否跳过 map.mjs 中的 earth.attach。见 ADR-030。
 当前 MapLibre 监听注册返回订阅对象，不可链式调用 map.on(...).on(...)。本地 orbit5.log 报错后改用单独注册并在销毁时逐项解绑，见 globe/surface.mjs 与 voyage.test.mjs。
@@ -76,6 +88,7 @@ M1.9 旧打包逻辑会根据是否有旧目录决定 Skill 注释和应用兼�
 旧版本检查只接受纯数字版本，会把本仓库编辑器候选版误判为不支持选择器。portable/editor-version.mjs 和 market.test.mjs 仅识别本仓库候选版。安装回执缺少 title 时平台默认以市场 ID 显示，验证时保留该字段。
 重装改变应用标识，原 8 项查看授权只剩 3 项。测试日志须以二进制请求体和 If-None-Match 写入新应用，校验策略后再恢复授权。见 m111/reinstall.mjs 和 rights.mjs。
 ## 评测基线
+2027-01-01 fjordAnalyst 同域同模型独立会话。固定 4 问按题核对附件摘要、授权数据复算和场景。修复前首次设计通过 2/4、最终 3/4，修复后首次设计通过 3/4、最终 3/4，另 1 次连接失败独立重试成功。修复后共 4/5，不推断总体成功率。样本与限制见 docs/verification/conversation-globe/README.md。
 P0 本地 Chrome 合成实时站点展开 30 轮，挂载中位 19 ms、P95 24 ms、最大 31 ms，见 docs/verification/p0。线上长稳及实际故障原因 unknown。
 本轮仅工程回归，未调用生产模型。双域样本为 sample.mjs 的合成点位，专业准确率和性能基线 unknown。
 ## 需要确认

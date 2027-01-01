@@ -62,3 +62,15 @@ test('无人值守允许模型自行选择布局和轮巡，不能由演示话�
  for(const choice of [{scene:'flat',presentation:'immersive'},{scene:'tour',presentation:'invalid'}])
    assert.throws(()=>sample(q,{},{},choice),/展示布局/);
 });
+
+test('异名航班序列与车辆序列共享镜头契约，不依赖来源名',()=>{
+ const labels={uid:'航班呼号',classNo:'编号'};
+ const points='[[1000,9,11,0,null,300],[2000,10,11,0,null,500]]';
+ const air=sample('跟随一架飞机',labels,{points},{scene:'follow'});
+ assert.equal(air.ship.model,'aircraft');
+ assert.equal(air.ship.follow,true);
+ const car=sample('无人值守轮流展示',{...labels,uid:'车辆编号'},{},{scene:'tour'});
+ assert.equal(car.ship.model,'car');
+ assert.equal(car.ship.director,true);
+ assert.throws(()=>sample('跟随一辆车',{...labels,uid:'车辆编号'},{points},{scene:'follow'}),/有序/);
+});

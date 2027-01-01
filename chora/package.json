@@ -1,11 +1,12 @@
 {
   "name": "chora",
-  "version": "1.2.6",
+  "version": "1.2.8",
   "description": "Chora 空间分析工作台",
   "scripts": {
     "build": "node build.mjs",
     "check:spatial-release": "node evaluation/spatial-release.mjs",
     "package": "npm run build && node bundle.mjs",
+    "release:install": "node plugin/release-install.mjs",
     "release:offline": "node plugin/distribution.mjs",
     "architecture:check": "depcruise --config .dependency-cruiser.cjs src geo-agent workbench/src analysis-service.mjs analysis-source.mjs serve.mjs evaluation/check-chora-*.mjs evaluation/*analysis-demo.mjs",
     "check:ci": "npm run architecture:check && node --test src/*.test.mjs src/multi/*.test.mjs workbench/analysis/*.test.mjs",

@@ -5,6 +5,9 @@ import {MapView,_GlobeView as GlobeView} from '@deck.gl/core';
 import {surface} from './surface.mjs';
 import {PathLayer,ScatterplotLayer} from '@deck.gl/layers';
 import {WaterlineLayer,ReflectionLayer} from './optics.mjs';
+import {mobileModels} from './mobility.mjs';
+import {transportMesh} from './transport-mesh.mjs';
+import {SimpleMeshLayer} from '@deck.gl/mesh-layers';
 import {shipType} from './ship-types.mjs';
 import {director} from './director.mjs';
 import {foamOf,berthScale} from './wakes.mjs';
@@ -39,6 +42,10 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     (l.voyage?.timeline||state.ais&&l.source===state.ais.source.id)));
   const clock=computed(()=>state.ais??state.voyages.clocks.get(ships.value?.id)?.clock);
   const settings=computed(()=>ships.value?.voyage);
+  const profile=computed(()=>mobileModels[settings.value?.model]);
+  const camera=d=>pathFor(d).at(-1)?.slice(0,2)??d.position.slice(0,2);
+  const closeZoom=()=>profile.value?.zoom??15.45;
+  const closePitch=()=>settings.value?.model==='aircraft'?30:57;
   let imagery,spinFrame,previous;
   const orbit=ref(false),distant=ref(false);
   function stopOrbit(){
@@ -50,7 +57,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     if(now-previous>=40){
       const map=getMap(),delta=Math.min(150,now-previous);
       previous=now;
-      map.jumpTo({center:pathFor(current.value).at(-1),bearing:map.getBearing()+delta*(phase.value?0.016:0.008)});
+      map.jumpTo({center:camera(current.value),bearing:map.getBearing()+delta*(phase.value?0.016:0.008)});
     }
     spinFrame=requestAnimationFrame(spin);
   }
@@ -58,7 +65,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     if(orbit.value){stopOrbit();return}
     if(!current.value||motion.matches)return;
     follow.value=true;
-    if(getMap().getZoom()<13)focus();
+    if(getMap().getZoom()<(profile.value?.zoom??13)-0.1)focus();
     previous=performance.now();
     orbit.value=true;
     spinFrame=requestAnimationFrame(spin);
@@ -102,7 +109,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     if(motion.matches||map.getZoom()>14){focus();start()}
     else{
       map.once('moveend',start);
-      map.flyTo({center:item.position,zoom:14.6,bearing:32,pitch:57,duration:1250});
+      map.flyTo({center:item.position.slice(0,2),zoom:profile.value?.zoom??14.6,bearing:32,pitch:closePitch(),duration:1250});
     }
     return true;
   }
@@ -124,7 +131,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
   const current=computed(()=>fleet.value.find(d=>String(d.key)===String(selected.value)));
   const phase=ref('');
   const auto=director({getMap,loaded:()=>imagery.loaded(),player:clock,selected,current,fleet,settings,phase,follow,
-    center:d=>pathFor(d).at(-1),orbit:toggleOrbit,stopOrbit,motion});
+    center:camera,orbit:toggleOrbit,stopOrbit,motion});
   watch([clock,globe],()=>auto.stop());
   const mapView=new MapView({id:'maplibre'}),sphere=new GlobeView({id:'maplibre'});
   // MapLibre flattens its globe at regional zooms, earlier than deck.gl's default.
@@ -136,7 +143,11 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     const next=view();
     distant.value=getMap().getZoom()<10;
     const near=getMap().getZoom()>=9;
-    if(next!==previousView||near!==closeUp){previousView=next;closeUp=near;refresh()}
+    // Mesh sizeScale is in metres. During a flight the camera crosses many
+    // zooms before moveend, so refresh the scale while the mesh is visible.
+    if(next!==previousView||near!==closeUp||near&&active.value.some(l=>mobileModels[l.voyage?.model])){
+      previousView=next;closeUp=near;refresh();
+    }
   }
   function move(options){
     manual();
@@ -153,7 +164,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
   }
   function home(){
     follow.value=false;
-    const center=current.value?pathFor(current.value).at(-1):spec.center;
+    const center=current.value?camera(current.value):spec.center;
     move({center:center??getMap().getCenter(),zoom:Math.min(spec.zoom??8,12),bearing:0,pitch:globe.value?48:0});
   }
   function world(){
@@ -166,9 +177,9 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
   }
   function focus(){
     if(!current.value)return;
-    const center=pathFor(current.value).at(-1);
+    const center=camera(current.value);
     manual();
-    getMap().jumpTo({center,zoom:15.45,bearing:globe.value?32:0,pitch:globe.value?57:0});
+    getMap().jumpTo({center,zoom:closeZoom(),bearing:globe.value?32:0,pitch:globe.value?closePitch():0});
   }
   function attach(){
     imagery=surface(getMap(),message=>notice.value=message,motion);
@@ -190,7 +201,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     if(!loaded||!player||!settings.value)return;
     selected.value=settings.value.selected??choices.value[0]?.key??'';
     follow.value=!!settings.value.follow&&!!current.value;
-    if(follow.value&&!spec.keepCamera)getMap().jumpTo({center:pathFor(current.value).at(-1)});
+    if(follow.value&&!spec.keepCamera)getMap().jumpTo({center:camera(current.value)});
     refresh();
     if(!started&&settings.value.director&&globe.value&&current.value&&!state.edit.value&&!motion.matches&&!document.hidden){
       started=true;
@@ -214,8 +225,8 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     auto.skipGap();
     if(follow.value&&current.value){
       if(orbit.value)return;
-      getMap().jumpTo({center:pathFor(current.value).at(-1)});
-      if(ships.value.label)return; // moveend already rebuilt the labelled layer
+      getMap().jumpTo({center:camera(current.value)});
+      if(!profile.value&&ships.value.label)return; // moveend already rebuilt the labelled layer
     }
     refresh();
   });
@@ -228,9 +239,10 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     const nearby=globe.value&&getMap().getZoom()>=10?getMap().getBounds():null;
     const moved=data.map(d=>{
       if(d.group)return d;
-      const point=pathFor(d,player).at(-1)??d.position;
+      const fix=pathFor(d,player).at(-1)??d.position;
+      const point=fix.slice(0,2);
       const path=!globe.value||nearby?.contains(point)?pathFor(d,player,Infinity):[point];
-      return {...d,path,position:point,geometry:{...d.geometry,coordinates:point}};
+      return {...d,path:globe.value?path:path.map(p=>p.slice(0,2)),position:globe.value?fix:point,geometry:{...d.geometry,coordinates:point}};
     });
     const id=config.id,opacity=config.opacity??0.85;
     const zoom=getMap().getZoom();
@@ -261,6 +273,20 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
         getRadius:config.size*2.5,getFillColor:[44,227,255,42],opacity}));
     }
     if(zoom<9||v?.model==='off')return moved;
+    const mobile=mobileModels[v?.model];
+    if(mobile){
+      const frame=player?.frames[player.index.value];
+      const visible=moved.filter(d=>!d.group&&getMap().getBounds().contains(d.position.slice(0,2)));
+      for(const d of visible)d.modelOffset=46;
+      const scale=(v.scale??1)*Math.max(1,mobile.scale*2**Math.min(1,mobile.zoom-zoom));
+      if(visible.length)list.push(new SimpleMeshLayer({
+        id:id+':'+v.model,mesh:transportMesh(v.model),data:visible,getPosition:position,
+        getOrientation:d=>[0,90-(frame?.bearings?.get(d.key)??0),0],sizeScale:scale,
+        getColor:[255,255,255],pickable:config.click!==false,opacity:1,
+        material:{ambient:.76,diffuse:.62,shininess:22}
+      }));
+      return moved;
+    }
     const bounds=getMap().getBounds(),models=state.adapters.aisReplay?.meshes??loadFleet();
     if(!models)return moved;
     const near=moved.filter(d=>!d.group&&bounds.contains(d.position));
@@ -307,20 +333,20 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     const multiDay=Math.floor(start/86400000)!==Math.floor(end/86400000);
     const stamp=t=>(multiDay?new Date(t).toISOString().slice(5,10)+' ':'')+clockText(t);
     const summary=frames[index.value+1]?.jumps?.has(current.value?.key)?'船位跳变 · 暂停插值':frames[index.value+1]?.split?'采样间隔过长 · 暂停插值':globe.value&&distant.value&&settings.value?.trail?'全时段航迹':settings.value?.trail===false?'轨迹已关闭':'游标前航迹';
-    return h('section',{class:'ge-clock',onPointerdown:()=>auto.stop(),onKeydown:()=>auto.stop(),'aria-label':'AIS 历史回放'},[
+    return h('section',{class:'ge-clock',onPointerdown:()=>auto.stop(),onKeydown:()=>auto.stop(),'aria-label':profile.value?'移动对象回放':'AIS 历史回放'},[
       h('div',[button(playing.value?'暂停':'播放',toggle,true),
-        h('b',stamp(time.value)+' UTC'),h('span',{class:'ge-start'},stamp(start)),
+        h('b',stamp(time.value)+' UTC'),profile.value&&current.value&&pathFor(current.value).at(-1)?.length===3?h('b','高度 '+Math.round(pathFor(current.value).at(-1)[2])+' m'):null,h('span',{class:'ge-start'},stamp(start)),
         h('input',{type:'range','aria-label':'快照时间',min:start,max:end,step:1000,value:time.value,
           onChange:()=>remember({cursor:Math.round(time.value)}),onInput:e=>{pause();seek(Number(e.target.value))}}),
         h('span',{class:'ge-end'},stamp(end)),h('select',{'aria-label':'回放速度',value:rate.value,onChange:e=>{rate.value=Number(e.target.value);remember({rate:rate.value})}},
           rates.map(n=>h('option',{value:n},n+'×')))]),
-      h('div',[h('select',{'aria-label':'跟随船舶',value:selected.value,onChange:e=>{
+      h('div',[h('select',{'aria-label':profile.value?'跟随目标':'跟随船舶',value:selected.value,onChange:e=>{
         selected.value=e.target.value;remember({selected:selected.value});focus();
-      }},[h('option',{value:''},'选择船舶'),...options]),
+      }},[h('option',{value:''},profile.value?'选择目标':'选择船舶'),...options]),
         button(follow.value?'停止跟随':'镜头跟随',()=>{follow.value=!follow.value;remember({selected:selected.value,follow:follow.value});if(follow.value)focus()},follow.value,!current.value),
         globe.value?button(orbit.value?'停止环绕':'环绕',toggleOrbit,orbit.value,!current.value||motion.matches):null,
-        button('船区',home),h('span',current.value?.row.sog!=null?current.value.row.sog+' 节':''),h('span',fleet.value.length+' 艘 · '+(index.value+1)+' / '+frames.length+' 帧')]),
-      h('small',[phase.value?h('b','自动运镜 · '+phase.value+'　'):null,summary,' · 采样间插值 · 船模与浪花示意',state.ais?' · Fintraffic / digitraffic.fi · CC BY 4.0':'']),
+        button(profile.value?'区域':'船区',home),h('span',current.value?.row.sog!=null?current.value.row.sog+' 节':''),h('span',fleet.value.length+(profile.value?' 个目标 · ':' 艘 · ')+(index.value+1)+' / '+frames.length+' 帧')]),
+      h('small',[phase.value?h('b','自动运镜 · '+phase.value+'　'):null,summary,profile.value?' · 采样间插值 · '+profile.value.label+'模型示意':' · 采样间插值 · 船模与浪花示意',state.ais?' · Fintraffic / digitraffic.fi · CC BY 4.0':'']),
       multiDay?h('small',clock.value.source.name):null
     ]);
   }
@@ -331,7 +357,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     },'aria-label':'地图视图'},[
       button('二维',()=>switchMode(false),!globe.value),button('三维地球',()=>switchMode(true),globe.value),
       globe.value?button('卫星',toggleImage,satellite.value):null,
-      globe.value&&ships.value?button('全船',overview,false,!fleet.value.length):null,
+      globe.value&&ships.value?button(profile.value?'全览':'全船',overview,false,!fleet.value.length):null,
       globe.value?button('全球',world):null,
       globe.value&&ships.value&&clock.value?h('button',{type:'button','data-director':'','aria-pressed':!!phase.value,
         disabled:!current.value||motion.matches,title:motion.matches?'已启用减少动态效果':undefined,

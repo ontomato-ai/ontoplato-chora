@@ -1,0 +1,37 @@
+{
+  "version": "1.2.3",
+  "platformRange": "~5.1.0",
+  "prompt": "3a7d0eb1438188e0fdf692c4d7c5c2063728c31ceeef566c8b810336724f8e43",
+  "products": [
+    {
+      "id": "ontomato-ai:application:chora",
+      "version": "1.2.3",
+      "content": "sha256:77033913455f88da056759d0cafb677716d8ef845c1f9859f06a47b83e46ffad",
+      "manifest": "dee5061b4408e73f585cdb1876668e844dbe7d4e1b1ba08e960bbe23591a44fe"
+    },
+    {
+      "id": "ontomato-ai:component-package:chora-history",
+      "version": "1.0.11",
+      "content": "sha256:40205f5ad2c74ecf9d26e7fbbf247fb13b60b60cd441379952ebafa305fd8eea",
+      "manifest": "411f39ec7b419be16c19d453589ff165908dc705dd4860a0d6d2cff54416ec31"
+    },
+    {
+      "id": "ontomato-ai:component-package:chora-editor",
+      "version": "2.18.4",
+      "content": "sha256:7a4dd4dc87bd073092ddc7e473642f76212c9a3e395ea2cafe419d57d776468f",
+      "manifest": "1b5b8271b0e8855aa60f1632a7d71ac6746dc5f181cf8ab23b0cb66e66c523dc"
+    },
+    {
+      "id": "ontomato-ai:component-package:chora-workspace",
+      "version": "1.46.251",
+      "content": "sha256:fa88fcabf0ce1a45c5536eb6fa3f05d0759567950f3f8ad4e89feb2a5127a565",
+      "manifest": "8e030fa5311b396a71004bf13d1e88e9b67501ea5b8a91aa00cc90e4342cbfff"
+    },
+    {
+      "id": "ontomato-ai:skill:chora-spatial",
+      "version": "1.2.3",
+      "content": "sha256:b80c142b0d800075163f884c741d7493d1841a0445791d24b1114d7d5c287ca2",
+      "manifest": "b0e9d31c99d22ff1cc9b47a65caea2f745a382b179c4d927a52fdf7c46de5eac"
+    }
+  ]
+}

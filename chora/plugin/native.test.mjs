@@ -5,30 +5,45 @@ import {mkdtempSync,writeFileSync,rmSync,readdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {zipSync,strToU8} from 'fflate';
+import {payloadHash} from './archive.mjs';
 import {openNative,label} from './native.mjs';
 import {sha256,steps} from './plan.mjs';
 
 const ids=['application:chora','component-package:chora-history','component-package:chora-editor',
  'component-package:chora-workspace','skill:chora-spatial'];
 
+async function pack(folder,release,previous){
+ const payload={'agent.md':strToU8('sample')};
+ const json=v=>strToU8(JSON.stringify(v));
+ for(const [i,p] of release.products.entries()){
+   const {kind,id,version}=p;
+   const files=kind==='skill'?Object.fromEntries(skillFiles.map(k=>[k,strToU8(k)])):
+     {'package.json':json({name:id.split(':').pop(),version})};
+   p.checksum=payloadHash(files);
+   const inputs=i?[]:[{inputType:'AGENT'},...release.products.slice(1).map((item,j)=>({
+     type:'package',id:item.id,versionRange:[previous?.products[j+1].version,item.version].filter(Boolean).join(' || ')
+   }))];
+   files['ontoplato-market.json']=json({kind,id,version,checksum:p.checksum,platformRange:release.platformRange,inputs});
+   payload[p.file]=zipSync(kind==='skill'?Object.fromEntries(Object.entries(files).map(([k,v])=>['chora-spatial/'+k,v])):files);
+   p.sha256=await sha256(payload[p.file]);
+ }
+ const {file,sha256:old,...manifest}=release;
+ const bytes=zipSync({...payload,'plugin.json':json(manifest)});
+ writeFileSync(join(folder,file),bytes);
+ release.sha256=await sha256(bytes);
+}
+
 async function fixture(t){
  const folder=mkdtempSync(join(tmpdir(),'chora-native-'));
  t.after(()=>rmSync(folder,{recursive:true,force:true}));
  const version='1.2.2',domain='test',publisher='ontomato-ai';
- const payload={};
- const products=[];
- for(const id of ids){
-   const file=id.split(':')[1]+'.zip';
-   payload[file]=strToU8('invalid test bytes');
-   products.push({file,id:publisher+':'+id,kind:id.split(':')[0],version,
-     checksum:'sha256:'+'a'.repeat(64),sha256:await sha256(payload[file])});
- }
- const manifest={id:'chora',format:1,domainId:domain,publisher,previous:null,version,products};
- payload['plugin.json']=strToU8(JSON.stringify(manifest));
- const bytes=zipSync(payload);
- const release={...manifest,file:'chora-'+version+'.zip',sha256:await sha256(bytes)};
+ const products=ids.map(id=>({file:id.split(':')[1].slice(6)+'.zip',id:publisher+':'+id,kind:id.split(':')[0],version}));
+ products[0].file='application.zip';
+ const fileHashes=Object.fromEntries(await Promise.all(skillFiles.map(async f=>[f,await sha256(f)])));
+ const release={id:'chora',format:1,domainId:domain,publisher,previous:null,version,products,
+   platformRange:'~5.1.0',fileHashes,file:'chora-'+version+'.zip'};
+ await pack(folder,release);
  writeFileSync(join(folder,'catalog.json'),JSON.stringify([release]));
- writeFileSync(join(folder,release.file),bytes);
  const access={canChange:true,scope:{kind:'domain',domainId:domain},installations:[]};
  const api=async path=>{
    if(path==='/api/data-query/user/getCur')return {data:{id:'owner',domainId:domain}};
@@ -93,10 +108,9 @@ test('托管组件 403 时不提交应用、不留下待恢复目标，保留回
  next.previous=release.version;
  next.version='1.2.90';
  for(const i of [0,1])Object.assign(next.products[i],{version:next.version,checksum:'sha256:'+'b'.repeat(64)});
- const bytes=zipSync({'plugin.json':strToU8(JSON.stringify(next)),
-   ...Object.fromEntries(next.products.map(p=>[p.file,strToU8('invalid test bytes')]))});
- const target={...next,file:'chora-1.2.90.zip',sha256:await sha256(bytes)};
- writeFileSync(join(folder,target.file),bytes);
+ const target={...next,file:'chora-1.2.90.zip'};
+ await pack(folder,release);
+ await pack(folder,target,release);
  writeFileSync(join(folder,'catalog.json'),JSON.stringify([prior,release,target]));
  const requests=[];
  async function api(path,opts){
@@ -121,9 +135,46 @@ test('托管组件 403 时不提交应用、不留下待恢复目标，保留回
  }
  const open=()=>openNative({...options,api});
  const store=await open();
+ const report=await store.preview(store.choices[0]);
+ assert.deepEqual(report.map(p=>p.blocked),[false,true,false,false,false]);
+ assert.equal(report[1].status,'平台拒绝 403');
+ assert.deepEqual(requests.map(p=>p.split('/').pop()),['inspect','preflight','inspect','preflight']);
+ requests.length=0;
  await assert.rejects(store.change(store.choices[0],()=>{}),/组件升级预检被拒绝/);
  assert.deepEqual(requests.map(p=>p.split('/').pop()),['inspect','preflight','inspect','preflight']);
  assert.deepEqual(readdirSync(join(folder,'.chora-state')),[]);
  const again=await open();
  assert.equal(label(again,again.choices[1]),'一键回退 1.2.1');
+});
+
+test('新装预检四项依赖，仅识别应用归档，不创建智能体',async t=>{
+ const {release,options}=await fixture(t);
+ const names=[];
+ const store=await openNative({...options,api:async(path,opts)=>{
+   if(opts.method!=='POST')return options.api(path);
+   if(path==='/api/market/preflight'){
+     const request=JSON.parse(opts.body.get('request'));
+     assert.equal(request.operation,'install');
+     assert.equal(request.artifact.id,names.at(-1));
+     return [{artifact:request.artifact,scope:{kind:'domain',domainId:options.domain},issues:[]}];
+   }
+   assert.equal(path,'/api/market/inspect');
+   const p=release.products[[1,2,3,4,0][names.length]];
+   names.push(p.id);
+   return {root:{id:p.id,version:p.version}};
+ }});
+ const rows=await store.preview(store.choices[0]);
+ assert.equal(names.length,5);
+ assert(rows.every(p=>!p.blocked));
+ assert.equal(rows[0].status,'绑定后预检');
+ assert(rows.slice(1).every(p=>p.status==='预检通过'));
+ assert.deepEqual(readdirSync(join(options.folder,'.chora-state')),[]);
+});
+
+test('替换归档后重新读取，不复用上一次核验结果',async t=>{
+ const {release,options}=await fixture(t);
+ const store=await openNative(options);
+ release.products[4].version='2.0.0';
+ await pack(options.folder,release);
+ await assert.rejects(store.preview(store.choices[0]),/摘要不符/);
 });

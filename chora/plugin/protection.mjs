@@ -25,7 +25,7 @@ async function directory(api,path,query,field){
  return [...rows.values()].sort((a,b)=>a.id.localeCompare(b.id));
 }
 
-async function maps(api,{appId,before}){
+async function maps(api,{appId,before,verifyAbsentJournal}){
  const projections=[],journals=[];
  for(const componentId of [domainViewer,workspace]){
    const items=await directory(api,'/api/product-projections',{componentId,scope:'all',limit:'50'},'items');
@@ -37,7 +37,15 @@ async function maps(api,{appId,before}){
      projections.push(await digest(p));
      if(!id.startsWith('chora-edit-'))continue;
      const path=journalFile(id);
-     const file=await api('/api/application-files/'+encodeURIComponent(appId)+'/files/'+path+'?use=workbench');
+     let file;
+     try{
+       file=await api('/api/application-files/'+encodeURIComponent(appId)+'/files/'+path+'?use=workbench');
+     }catch(error){
+       if(error.status!==404||(error.code??error.reason)!=='FILE_NOT_FOUND'||typeof verifyAbsentJournal!=='function'||
+          await verifyAbsentJournal(appId,path)!==true)throw error;
+       journals.push(await digest(['verified absent',path]));
+       continue;
+     }
      ensure(file?.path===path&&Array.isArray(file.items),'编辑历史不可验证');
      journals.push(await digest(file));
    }
@@ -117,4 +125,22 @@ export async function protect(api,journal,resuming,progress){
  };
  if(resuming)await verify();
  return verify;
+}
+
+// The current account's workbench directory is independent of the individual file request.
+export async function absentJournal(api,app,path){
+ const prefix='chora-edit-history-v1/';
+ ensure(/^chora-edit-history-v1\/chora-edit-[a-f0-9]{32}\.json$/.test(path),'编辑历史路径异常');
+ const seen=new Set();
+ let cursor;
+ do{
+   const query=new URLSearchParams({use:'workbench',prefix,limit:'100',...cursor&&{cursor}});
+   const page=await api('/api/application-files/'+encodeURIComponent(app)+'?'+query);
+   ensure(Array.isArray(page.entries)&&page.entries.every(e=>e.type==='file'&&e.path.startsWith(prefix)),'编辑历史目录异常');
+   if(page.entries.some(e=>e.path===path))return false;
+   cursor=page.nextCursor;
+   ensure(cursor===null||typeof cursor==='string'&&cursor&&!seen.has(cursor),'编辑历史分页异常');
+   seen.add(cursor);
+ }while(cursor);
+ return true;
 }

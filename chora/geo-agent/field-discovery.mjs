@@ -1,4 +1,4 @@
-import {fleetFields} from './map-scene.mjs';
+import {fleetFields,allowsTour} from './map-scene.mjs';
 import {trackingTools} from '../src/multi/contract.mjs';
 import {inspectSources} from './map-choice.mjs';
 import {materialize,resolveSpec} from './personal-map.mjs';
@@ -72,7 +72,7 @@ export async function discoverFields(api,args,question,previous=new Set()){
    const options=optionsFor(plan,data.sites,fields);
    const fleet=spec.x&&fleetFields(plan.sources[0],data.sites);
    if(fleet)options.fleet={...fleet,scenes:options.sequences?.length===1?
-     ['fleet','track','voyage','follow','tour']:['fleet']};
+     ['fleet','track','voyage','follow',...allowsTour(question)?['tour']:[]]:['fleet']};
    if(options.sequences&&options.batches){
      await movingOptions(api,spec,data.sites,options);
      for(const candidate of options.histories)related.add(candidate);

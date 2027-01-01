@@ -1,3 +1,4 @@
+import {SceneStudio} from './scene-studio.mjs';
 import {searchMaps} from './map-search.mjs';
 import {DemoBackups} from './demo-dialog.mjs';
 import {ConversationScreenshot,screenshotTimeout} from './conversation-screenshot.mjs';
@@ -25,7 +26,7 @@ const warnings={
 export const MapLibrary=defineComponent({
  props:['backupFiles','personal','checkDrafts','openPoint','previewPlan','registry','app','agent','api','directoryState','thumbnail','directoryImages','directoryStyle','last','rows','home','focusKey','manage','refresh'],
  setup(props){
-   const drawer=ref(null);
+   const drawer=ref(null),replay=ref(false);
    const saved=props.directoryState,root=ref(null),grid=ref(null),columns=ref(saved.columns??1);
    const capture=shallowRef(null);
    async function screenshot(snapshot,stop,row){
@@ -76,7 +77,19 @@ export const MapLibrary=defineComponent({
        if(!disposed)syncIssue.value='暂时无法同步草稿，将自动重试，也可刷新目录。';
      }finally{checking=false}
    }
+   let navigation;
    onMounted(()=>{
+     const home=root.value.closest('.chora-home');
+     if(home){
+       function enter(){
+         if(!home.hasAttribute('data-scene-open'))return;
+         home.removeAttribute('data-scene-open');
+         replay.value=true;
+       }
+       navigation=new MutationObserver(enter);
+       navigation.observe(home,{attributes:true,attributeFilter:['data-scene-open']});
+       enter();
+     }
      timer=setInterval(resumeDirectory,revisionInterval);
      document.addEventListener('visibilitychange',resumeDirectory);
      layoutObserver=new ResizeObserver(([entry])=>{
@@ -95,7 +108,7 @@ export const MapLibrary=defineComponent({
      container.addEventListener('scroll',remember);
    });
    onBeforeUnmount(()=>{
-     disposed=true;clearInterval(timer);
+     navigation?.disconnect();disposed=true;clearInterval(timer);
      document.removeEventListener('visibilitychange',resumeDirectory);
      layoutObserver?.disconnect();
      saved.scope=scope.value;saved.term=term.value;saved.page=page.value;saved.columns=columns.value;
@@ -204,9 +217,9 @@ export const MapLibrary=defineComponent({
      const index=Math.min(page.value,pages-1);
      const shown=items.slice(index*size,(index+1)*size);
      return h('section',{ref:root,class:'ce-library chora-maps'},[
-       pointView.value?h(pointView.value):null,syncIssue.value?h('p',{role:'status'},syncIssue.value):null,props.personal?.issue?h('p',{role:'alert'},props.personal.issue):null,
+       replay.value?h(SceneStudio,{api:props.api,files:props.backupFiles,agent:props.agent,close:()=>replay.value=false}):null,pointView.value?h(pointView.value):null,syncIssue.value?h('p',{role:'status'},syncIssue.value):null,props.personal?.issue?h('p',{role:'alert'},props.personal.issue):null,
        capture.value?h(ConversationScreenshot,{job:capture.value}):null,
-       h('header',[h('div',[h('h1','我的地图'),h('p','查看可用地图，或继续编辑自己的草稿。')]),h('div',{class:'mk-tabs'},[props.backupFiles?h(DemoBackups,{files:props.backupFiles,api:props.api}):null,button('刷新目录',props.refresh,busy.value),button(props.registry?.unavailable?'资源不可用，刷新重试':'地图资源',()=>drawer.value='resources',busy.value||props.registry?.unavailable),
+       h('header',[h('div',[h('h1','我的地图'),h('p','查看可用地图，或继续编辑自己的草稿。')]),h('div',{class:'mk-tabs'},[button('场景推演',()=>replay.value=true),props.backupFiles?h(DemoBackups,{files:props.backupFiles,api:props.api}):null,button('刷新目录',props.refresh,busy.value),button(props.registry?.unavailable?'资源不可用，刷新重试':'地图资源',()=>drawer.value='resources',busy.value||props.registry?.unavailable),
           h('button',{class:'mk-primary',onClick:()=>drawer.value='new'},'＋ 新建地图')])]),
        drawer.value?h(drawer.value==='new'?Maker:ResourcePanel,{api:props.api,registry:props.registry,...drawer.value==='new'?{previewPlan:props.previewPlan}:{app:props.app},close:()=>drawer.value=null}):null,
        h('nav',{'aria-label':'地图状态'},[

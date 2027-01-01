@@ -8,7 +8,7 @@ export function indexFrames(frames,source,gapMs=Infinity){
   // this as a drawing cutoff for AIS rows, never to discard observations.
   const maxMps=102.2*1852/3600;
   let last=-Infinity,prior;
-  return frames.map(({time,rows})=>{
+  return frames.map(({time,rows,positions,bearings})=>{
     if(!Number.isFinite(time)||time<=last)throw Error('AIS 快照时间须严格递增');
     const split=last!==-Infinity&&time-last>gapMs;
     const byKey=new Map(),jumps=new Set();
@@ -16,12 +16,13 @@ export function indexFrames(frames,source,gapMs=Infinity){
       const x=row[source.x],y=row[source.y];
       if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>180||Math.abs(y)>90)throw Error('AIS 船位越界');
       const key=row[source.key],xy=[x,y],prev=prior?.get(key);
-      if(!split&&prev&&Object.hasOwn(row,'sog')&&Object.hasOwn(row,'cog')&&
+      if(positions&&prev&&Math.abs(prev[0]-x)>=180)jumps.add(key);
+      if(!positions&&!split&&prev&&Object.hasOwn(row,'sog')&&Object.hasOwn(row,'cog')&&
         (prev[0]!==x||prev[1]!==y)&&distance(prev,xy,{units:'meters'})>maxMps*(time-last)/1000)jumps.add(key);
-      byKey.set(key,xy);
+      byKey.set(key,positions?.get(key)??xy);
     }
     last=time;prior=byKey;
-    return {time,rows,byKey,split,jumps};
+    return {time,rows,byKey,split,jumps,bearings};
   });
 }
 export function track(frames,index,key,fraction,limit=Infinity){
@@ -29,12 +30,12 @@ export function track(frames,index,key,fraction,limit=Infinity){
   for(let i=index;i>=0;i--){
     const point=frames[i].byKey.get(key);
     if(!point)break;
-    if(point[0]!==path.at(-1)?.[0]||point[1]!==path.at(-1)?.[1])path.push(point);
+    if(point[0]!==path.at(-1)?.[0]||point[1]!==path.at(-1)?.[1]||point[2]!==path.at(-1)?.[2])path.push(point);
     if(frames[i].split||frames[i].jumps?.has(key)||path.length>=limit)break;
   }
   path.reverse();
   const next=!frames[index+1]?.split&&!frames[index+1]?.jumps?.has(key)&&frames[index+1]?.byKey.get(key),p=path.at(-1);
-  if(fraction&&p&&next&&Math.abs(next[0]-p[0])<180&&(next[0]!==p[0]||next[1]!==p[1]))
+  if(fraction&&p&&next&&Math.abs(next[0]-p[0])<180&&(next[0]!==p[0]||next[1]!==p[1]||next[2]!==p[2]))
     path.push(p.map((v,i)=>v+(next[i]-v)*fraction));
   return path;
 }
@@ -90,7 +91,7 @@ export function routes(frames){
       if(split||jumps?.has(key)||!segment||segment.index!==index-1||Math.abs(prev[0]-point[0])>180){
         segment={key,path:[point]};
         last.set(key,segment);
-      }else if(prev[0]!==point[0]||prev[1]!==point[1]){
+      }else if(prev[0]!==point[0]||prev[1]!==point[1]||prev[2]!==point[2]){
         segment.path.push(point);
         if(segment.path.length===2)lines.push(segment);
       }

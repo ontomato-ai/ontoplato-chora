@@ -169,14 +169,14 @@ function voyageControls(s,l,columns){
   if(!src?.key||!src.x||!src.y)return [h('small','请先绑定主键与经纬度字段')];
   const fields=Object.fromEntries(Object.entries(columns));
   const v=l.voyage;
-  const enable=label('船舶图层',h('input',{type:'checkbox',checked:!!v,'aria-label':'船舶图层',onChange:e=>{
+  const enable=label('移动对象图层',h('input',{type:'checkbox',checked:!!v,'aria-label':'移动对象图层',onChange:e=>{
     if(!e.target.checked){delete l.voyage;return}
     const field=fields.samples?'samples':'';
     l.voyage={model:'auto',typeField:fields.shiptype?'shiptype':fields.shipType?'shipType':'',
       samples:field,trail:!!field,timeline:!!field,rate:20};
   }}));
   if(!v)return [enable];
-  return [enable,select('三维船模',v,'model',shipChoices),
+  return [enable,select('三维模型',v,'model',shipChoices),
     v.model==='auto'?select('船型码字段',v,'typeField',fields):null,
     v.model!=='off'?input('模型倍率',v,'scale',1,'number',{min:0.1,max:8,step:0.1,required:true}):null,
     select('轨迹采样字段',v,'samples',fields,'',field=>{
@@ -185,7 +185,7 @@ function voyageControls(s,l,columns){
     }),
     v.samples?[check('动态轨迹',v,'trail',false),v.trail?input('轨迹线宽',v,'width',3,'number',{min:1,max:12,required:true}):null,
       check('显示时间轴',v,'timeline',false),v.timeline?check('三维查看时自动运镜',v,'director',false):null,v.timeline?select('初始倍速',v,'rate',Object.fromEntries(rates.map(n=>[n,n+'×'])),20,value=>v.rate=Number(value)):null]:null,
-    h('small','采样格式为 [时间毫秒, 经度, 纬度, 航向, 航速] 的有序数组。船模仅作示意。')];
+    h('small','采样格式为 [时间毫秒, 经度, 纬度, 航向, 速度, 可选高度米] 的有序数组。模型仅作示意。')];
 }
 export const ChoraLayerStyleEditor=component((s,l,spec)=>{
   if(!l)return h('p','请选择图层');

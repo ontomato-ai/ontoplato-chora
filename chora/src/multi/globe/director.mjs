@@ -1,4 +1,5 @@
 import distance from '@turf/distance';
+import {mobileModels} from './mobility.mjs';
 import {shipType} from './ship-types.mjs';
 
 // Nearby moving ships of a different kind make the next shot easier to follow.
@@ -8,7 +9,9 @@ export function nextShip(data,current,seen,player,settings){
   const available=data.filter(d=>d.key!==current?.key&&!seen.has(d.key)&&!d.group);
   const kind=current&&shipType(current,settings);
   const ranked=available.map(d=>{
-    const moving=d.row.sog>0.5&&next?.byKey.has(d.key)&&!next.jumps?.has(d.key)&&!next.split;
+    const point=next?.byKey.get(d.key);
+    const inMotion=mobileModels[settings?.model]?point&&(point[0]!==d.position[0]||point[1]!==d.position[1]):d.row.sog>0.5;
+    const moving=inMotion&&point&&!next.jumps?.has(d.key)&&!next.split;
     const km=origin?distance(origin,d.position):0;
     return {d,score:Math.log1p(km)+(moving?0:6)+(kind===shipType(d,settings)?1.8:0)};
   });
@@ -51,12 +54,13 @@ export function director({getMap,loaded,player,selected,current,fleet,settings,p
   }
   function approach(){
     const ship=current.value;
-    const heading=ship.row.cog??0;
+    const profile=mobileModels[settings.value?.model];
+    const heading=clock.frames[clock.index.value].bearings?.get(ship.key)??ship.row.cog??0;
     const small=['pilot','tug','fishing','yacht','sail'].includes(shipType(ship,settings.value));
     const large=['cargo','tanker'].includes(shipType(ship,settings.value));
-    phase.value='靠近船舶';
-    getMap().flyTo({center:center(ship),zoom:small?16.45:large?14.55:15.35,
-      pitch:61,bearing:heading-53,duration:2700});
+    phase.value='靠近'+(profile?.label??'船舶');
+    getMap().flyTo({center:center(ship),zoom:profile?.zoom??(small?16.45:large?14.55:15.35),
+      pitch:settings.value?.model==="aircraft"?30:61,bearing:heading-53,duration:2700});
     after(2850,()=>settle(followShot,10));
   }
   function switchTarget(){
@@ -73,7 +77,7 @@ export function director({getMap,loaded,player,selected,current,fleet,settings,p
     seen.add(target.key);
     selected.value=target.key;
     phase.value='切换目标';
-    getMap().flyTo({center:center(target),zoom:12.8,pitch:40,bearing:getMap().getBearing()+35,duration:2500});
+    getMap().flyTo({center:center(target),zoom:settings.value?.model==="aircraft"?8:12.8,pitch:40,bearing:getMap().getBearing()+35,duration:2500});
     after(2650,approach);
   }
   function toggle(){
@@ -92,8 +96,8 @@ export function director({getMap,loaded,player,selected,current,fleet,settings,p
     after(450,()=>settle(()=>{
       phase.value='全球';
       after(2300,()=>{
-        phase.value='进入海域';
-        getMap().flyTo({center:port,zoom:12.3,pitch:44,bearing:18,duration:4800});
+        phase.value=mobileModels[settings.value?.model]?'进入区域':'进入海域';
+        getMap().flyTo({center:port,zoom:settings.value?.model==="aircraft"?8:12.3,pitch:44,bearing:18,duration:4800});
         after(5150,()=>settle(approach,24));
       });
     }));

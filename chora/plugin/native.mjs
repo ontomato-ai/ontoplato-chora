@@ -1,7 +1,8 @@
 import {readFileSync,writeFileSync,renameSync,unlinkSync,existsSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {protect} from './protection.mjs';
+import {auditArchive,checkCandidate,readDelivery,dependencies} from './archive.mjs';
+import {protect,absentJournal} from './protection.mjs';
 import {openCatalog} from './catalog.mjs';
 import {ensure,validate} from './plan.mjs';
 
@@ -31,9 +32,21 @@ export async function openNative({api,origin,folder,domain}){
    if(name==='public/catalog.json')return Promise.resolve([]);
    if(name==='catalog.json')return catalog;
    ensure(options.archive&&catalog.some(r=>r.file===name),'交付包未登记');
-   return readFileSync(join(folder,name));
+   const row=catalog.find(r=>r.file===name);
+   const bytes=readFileSync(join(folder,name));
+   const target=auditArchive(row,bytes);
+   checkCandidate(target);
+   if(store.current){
+     const current=readDelivery(folder,store.current);
+     const [newer,older]=row.previous===store.current.version?[target,current]:[current,target];
+     dependencies(newer.products[0].meta,older.row.products);
+   }
+   return bytes;
  };
- const store=await openCatalog(local,journal(join(folder,'.chora-state'),origin),protect);
+ const store=await openCatalog(local,journal(join(folder,'.chora-state'),origin),(client,entry,...args)=>{
+   entry.verifyAbsentJournal=(app,path)=>absentJournal(client,app,path);
+   return protect(client,entry,...args);
+ });
  ensure(!store.restore,'库存为混合版本，请核对同一账号、原目录和操作记录。');
  const lock=join(folder,'.chora-state','change.lock');
  return {...store,async change(target,progress){

@@ -1,0 +1,22 @@
+services:
+  scene-acl:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    ports:
+      - "127.0.0.1:${CHORA_PORT:-0}:8080"
+    volumes:
+      - state:/data
+    environment:
+      ORIGIN: ${CHORA_ORIGIN:?}
+      PLATFORM: ${CHORA_PLATFORM:?}
+      DOMAIN: ${CHORA_DOMAIN:?}
+      LISTEN: 0.0.0.0
+    networks: [platform]
+volumes:
+  state:
+networks:
+  platform:
+    external: true
+    name: ${CHORA_NETWORK:?}

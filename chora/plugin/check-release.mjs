@@ -2,10 +2,13 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {unzipSync,strFromU8} from 'fflate';
 import {ensure,same} from './plan.mjs';
+import {checkOfflineComponents,candidateChain} from './archive.mjs';
 import {portable,checkPublic} from './distribution.mjs';
 
 const {id,publisher,platformRange,releases}=JSON.parse(readFileSync(new URL('versions.json',import.meta.url)));
-const current=releases.at(-1);
+const flag=process.argv[2];
+ensure(!flag||flag==='--candidate=1.2.3','未知候选参数');
+const current=(flag?candidateChain(releases):releases).at(-1);
 const name='chora-'+current.version+'-offline-rc.1.zip';
 const read=file=>readFileSync(new URL('../../dist/m114/offline/'+file,import.meta.url));
 const sum=(data,key)=>createHash('sha256').update(data).digest('hex')+'  '+key+'\n';
@@ -25,4 +28,5 @@ for(const key of members){
    ensure(Buffer.from(portable(part,current[part],files[key])).equals(files[key]),'组件文件不一致');
  }else checkPublic(files[key]);
 }
+checkOfflineComponents(current.version,files);
 console.log('Verified',members.length,'members and',sum(bytes,name));

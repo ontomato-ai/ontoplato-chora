@@ -9,7 +9,7 @@ export function samplesOf(value){
   if(!Array.isArray(items)||!items.length)invalid();
   let previous=-Infinity;
   for(const item of items){
-    if(!Array.isArray(item)||item.length<3||item.length>5)invalid();
+    if(!Array.isArray(item)||item.length<3||item.length>6||item.length===6&&!Number.isFinite(item[5]))invalid();
     const [t,x,y,bearing,speed]=item;
     if(!Number.isSafeInteger(t)||!Number.isFinite(new Date(t).getTime())||t<=previous||
       !near(x,180)||!near(y,90)||bearing!=null&&!angle(bearing)||speed!=null&&!Number.isFinite(speed))invalid();
