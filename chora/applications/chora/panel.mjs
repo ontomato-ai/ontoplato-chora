@@ -1951,6 +1951,8 @@ await mountPanel({
     const analysisOnly=ref(false);
     watch(session,()=>{analysisOnly.value=false},{flush:'sync'});
     function markCards(){
+      // A session reset can remove the chat subtree before this queued callback.
+      if(!dialogue.value)return;
       resumeAnswer();
       if(readingPosition)restoreReading();
       const refs=Array.from(dialogue.value.querySelectorAll('.chora-map-card[data-chora-ref]'),el=>el.dataset.choraRef);

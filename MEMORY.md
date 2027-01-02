@@ -10,6 +10,7 @@ M1.11 三组件卸载预检 403，Skill 为 OBJECT_IN_USE。独立通用补丁�
 ## 进行中
 本地测试服务保留，未操作线上环境。本轮按用户要求不调用模型。
 ## 已完成／变化
+- 1.2.25 修复重新登录时已排队的 markCards 访问空节点。原版 lumen 复查历史、授权与重新登录后的跨标签缓存，见 docs/verification/conversation-globe/README.md 和 applications/chora/turn-scroll.test.mjs。
 - ADR-054。lumen 1.2.20 经 1.2.23 升到 1.2.24，普通成员重开历史地图、跨标签读取公开卫星缓存、场景播放和授权撤回通过。原有数据按三账号比对，见 docs/verification/conversation-globe/README.md。
 - ADR-053，原版 chora15 fjord 通过原生入口安装 1.2.21，历史 1.0.25、工作区 1.46.264，保持编辑器 2.18.9 与 Skill 1.2.13。按成员授权行与应用组件重绘预览，点击独立取数并复核。主线组合 1.2.22 仅构建。见 docs/verification/mobile53。
 - ADR-049、051、052。1.2.20 汇合 1.2.13–18 的历史预览与工作区改动。官方原版 lumen 经 1.2.19 升级，三账号资产复核、admin 历史重开、场景播放及跨账号授权撤回通过。复打包摘要与验收安装包一致，详见 docs/verification/conversation-globe/README.md。

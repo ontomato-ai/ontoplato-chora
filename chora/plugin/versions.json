@@ -190,6 +190,13 @@
       "editor": "2.18.13",
       "workspace": "1.46.268",
       "spatial": "1.2.24"
+    },
+    {
+      "version": "1.2.25",
+      "history": "1.0.28",
+      "editor": "2.18.14",
+      "workspace": "1.46.269",
+      "spatial": "1.2.25"
     }
   ],
   "publisher": "ontomato-ai"

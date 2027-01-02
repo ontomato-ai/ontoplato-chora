@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [Installation and compatibility](README.md)
 
+## 1.2.25-rc.1 · Unreleased
+
+- Ignore queued card updates once the dialogue has been removed during a session reset.
+
 ## 1.2.24-rc.1 · Unreleased
 
 - Integrate concurrent member previews and click-time checks. Globe tours warm the world view and progressively refine satellite imagery. Public tiles can be reused across sessions. Skip needless missing command file and management requests for member previews.
