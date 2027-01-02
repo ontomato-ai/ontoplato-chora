@@ -1,3 +1,4 @@
+import {warmWorld} from './satellite.mjs';
 import {renderProfile,modelKind} from './mobile-profile.mjs';
 import {fleet as loadFleet} from './fleet.mjs';
 import {rates} from './voyage.mjs';
@@ -19,7 +20,7 @@ const css=`
 
 .mx .ge-mode,.mx .ge-clock{position:absolute;z-index:3;display:flex;align-items:center;gap:5px;box-sizing:border-box;padding:5px;border:1px solid #ffffff36;border-radius:10px;background:linear-gradient(115deg,#071827f7,#0b2637ed);backdrop-filter:blur(12px);color:#fff;box-shadow:0 4px 16px #08263d33;font:12px/1.5 system-ui;font-variant-numeric:tabular-nums}
 .mx .ge-mode{top:12px;left:50%;transform:translateX(-50%);white-space:nowrap}
-.mx .ge-loading{position:absolute;inset:0;background:radial-gradient(ellipse,#12384a,#06111e);display:grid;place-items:center;color:#97f3ea;z-index:2;font:13px system-ui;pointer-events:none}
+.mx .ge-loading{position:absolute;top:64px;left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:6px;background:#06111ecc;color:#97f3ea;z-index:2;font:13px system-ui;pointer-events:none}
 .mx .ge-notice{position:absolute;top:58px;left:50%;transform:translateX(-50%);padding:4px 10px;background:#061526dc;color:white;border-radius:6px;font:12px system-ui;pointer-events:none}
 .mx .ge-mode{max-width:98%;overflow:auto}
 .mx .ge-clock{bottom:29px;left:50%;transform:translateX(-50%);width:min(700px,96%);padding:10px 14px;flex-wrap:wrap;gap:7px 10px}
@@ -129,6 +130,12 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
   const fleet=computed(()=>ships.value&&state.rendered.value[ships.value.id]?.data||[]);
   const choices=computed(()=>[...fleet.value].sort((a,b)=>(b.row.sog??0)-(a.row.sog??0)));
   const current=computed(()=>fleet.value.find(d=>String(d.key)===String(selected.value)));
+  if(spec.globe&&satellite.value&&settings.value?.director&&!state.edit.value&&!motion.matches&&
+     !globalThis.document?.hidden&&!globalThis.navigator?.connection?.saveData){
+    const initial=new AbortController();
+    warmWorld(initial.signal);
+    onBeforeUnmount(()=>initial.abort());
+  }
   const phase=ref('');
   const auto=director({getMap,aim:position=>imagery?.aim(position),loaded:()=>imagery.loaded(),player:clock,selected,current,fleet,settings,phase,follow,
     center:camera,orbit:toggleOrbit,stopOrbit,motion});

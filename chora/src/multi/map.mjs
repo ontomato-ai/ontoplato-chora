@@ -1,3 +1,4 @@
+import {installSatellite} from './globe/satellite.mjs';
 import {editorGlobe} from './globe/editor.mjs';
 import {directoryMap,overlayContext} from './map-surface.mjs';
 import {previewFrame} from './preview-frame.mjs';
@@ -443,6 +444,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
       if(props.resumeView)autoFit=props.resumeView.autoFit;
       // MapLibre's Shift-drag box zoom suppresses even a stationary Shift click.
       // Selection uses the explicit box and polygon tools instead.
+      installSatellite(maplibregl);
       map=createMap(maplibregl,{container:host.value,style,regions:captureMap?undefined:state.adapters.regions,boxZoom:false,attributionControl:{compact:true},...view,
         ...(state.adapters.boardPreview?{canvasContextAttributes:{preserveDrawingBuffer:true}}:{}),
         ...(captureMap?{interactive:false,fadeDuration:0,canvasContextAttributes:{preserveDrawingBuffer:true}}:{})},fit,state.adapters.baseRegistry?{

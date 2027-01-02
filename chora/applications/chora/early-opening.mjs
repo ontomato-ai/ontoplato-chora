@@ -11,8 +11,15 @@ import {launchReads,readPreview,singleFlight} from './preview-runtime.mjs';
 // The result belongs to one visible click. Never hand rows to a different
 // receipt, revision, principal or subsequent open, even on the same card.
 export function earlyOpening(api,message,files,appId,hit,signal,show,present,verifyMember,trace,previousFacts){
- const check=async(reader,result)=>currentCover(hit,await authorizedPreview(
-   reader,message,files,appId,existingImage(hit),{receipt:result,readVersion:files?.listFiles?startDirectory(files):undefined}),signal);
+ async function check(reader,result){
+   const cover=await authorizedPreview(reader,message,files,appId,existingImage(hit),{
+     receipt:result,allowLayout:!!hit.member,readVersion:files?.listFiles?startDirectory(files):undefined});
+   signal.throwIfAborted();
+   if(!hit.member)return currentCover(hit,cover,signal);
+   // The original receipt hash binds the configuration. Never permit
+   // a restored draft, a different account or a stored image here.
+   if(cover?.layout&&cover.ref===hit.ref&&sameConfig(cover.owner,hit.owner))return hit;
+ }
  async function begin(){
    // One click, one receipt. The post-read check below uses the original transport.
    trace?.mark('展开核验');
@@ -22,12 +29,12 @@ export function earlyOpening(api,message,files,appId,hit,signal,show,present,ver
    if(!checked)throw Error('保存图或访问权限已变化');
    signal.throwIfAborted();
    trace?.mark('核验完成');
-   show(checked);
+   if(!hit.member)show(checked);
    const {version,config,question,grouping}=await result;
    if(checked.draft||checked.continued||typeof grouping==='boolean'||![2,3].includes(version))return;
    trace?.mark('组装数据');
    const item=await readPreview(reader,scoped=>design(scoped,config,question,signal));
-   if(present&&!checked.personal){
+   if(present&&!hit.member&&!checked.personal){
      trace?.mark('数据就绪');
      const scene=pointScene(item);
      trace?.mark('点位投影');
@@ -52,6 +59,12 @@ export function earlyOpening(api,message,files,appId,hit,signal,show,present,ver
    }
    return {item,config,question};
  }
+ let review;
+ function reviewAtHandoff(){
+   // Start only when the full viewer actually takes over, after page reads.
+   return review??=check(api,receipt(api,message,false,hit.artifact))
+     .then(current=>({current}),error=>({error}));
+ }
  let pending=begin().then(value=>({value}),error=>({error}));
  signal.addEventListener('abort',()=>{pending=null},{once:true});
  const take=async(owner,ref,config,question,active)=>{
@@ -63,15 +76,20 @@ export function earlyOpening(api,message,files,appId,hit,signal,show,present,ver
    active.throwIfAborted();
    if(error)throw error;
    if(!value)return;
-   if(!sameConfig(value.config,config)||value.question!==question||
-     !await check(api,receipt(api,message,false,hit.artifact)))throw Error('展开时权限或版本已变化，请重新打开');
+   const reviewed=await reviewAtHandoff();
+   if(reviewed.error)throw reviewed.error;
+   if(!sameConfig(value.config,config)||value.question!==question||!reviewed.current)throw Error('展开时权限或版本已变化，请重新打开');
    active.throwIfAborted();
    signal.throwIfAborted();
    return value.item;
  };
  // Schedule the full workspace's metadata requests only for the same
  // in-flight click. The consumer still verifies the receipt after rows.
- take.hint=()=>pending&&!signal.aborted&&!hit.draft&&!hit.personal&&!hit.continued?hit:null;
+ take.hint=()=>{
+   if(!pending||signal.aborted||hit.draft||hit.personal||hit.continued)return null;
+   pending.then(({value})=>{if(value&&!signal.aborted)void reviewAtHandoff()});
+   return hit.member?null:hit;
+ };
  if(present)take.ready=pending.then(({error})=>{if(error)throw error});
  return take;
 }

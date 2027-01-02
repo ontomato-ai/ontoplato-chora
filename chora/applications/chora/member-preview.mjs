@@ -20,7 +20,7 @@ export async function memberPreview(first,api,signal,review){
  const [image,current]=await Promise.all([draw(scene,signal),review()]);
  signal.throwIfAborted();
  verifyMember(first,current);
- return {image,title:scene.title,member:true};
+ return {image,title:scene.title,member:true,owner:current.owner,ref:current.ref,artifact:current.result.f.id};
 }
 export function verifyMember(first,current){
  if(!current?.layout||!first.owner||!first.ref||first.ref!==current.ref||

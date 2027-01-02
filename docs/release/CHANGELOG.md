@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [Installation and compatibility](README.md)
 
+## 1.2.24-rc.1 · Unreleased
+
+- Integrate concurrent member previews and click-time checks. Globe tours warm the world view and progressively refine satellite imagery. Public tiles can be reused across sessions. Skip needless missing command file and management requests for member previews.
+
 ## 1.2.20-rc.1 · Unreleased
 
 - Preload destination imagery for automatic globe tours, defer fine detail to manual zoom, and resolve upgrade dependencies from the installed release. History previews check member access and defer heavy map resources.

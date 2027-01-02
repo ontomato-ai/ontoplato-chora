@@ -1234,12 +1234,8 @@ await mountPanel({
     const previewFallback=ref(false);
     // Only start the registered projection here. History, covers and rows retain their own gates.
     const preloadWorkspace=session.value&&globalThis.document?.hidden===false&&!globalThis.navigator?.connection?.saveData;
-    const waitingForShot=ref(!standalone.value&&!source.value&&!closedMap.value&&!data.value.draft);
+    const waitingForShot=ref(!preloadWorkspace&&!standalone.value&&!source.value&&!closedMap.value&&!data.value.draft);
     const warmMaps=stage=>{clearTimeout(warmTimer);if(stage!=='reader')waitingForShot.value=false};
-    // Give the small history projection the first connection and CPU turn.
-    if(preloadWorkspace)watch(fastReader,reader=>{
-      if(reader&&!document.hidden)warmMaps('workspace');
-    },{once:true});
     const mountMaps=computed(()=>!waitingForShot.value||!!source.value||
       !!closedMap.value||previewFallback.value||mode.value!=='chat'||needsAccess.value);
     const entryCard=computed(()=>fastReader.value?.entryCard??previewMember.value?.component?.exploreCard);

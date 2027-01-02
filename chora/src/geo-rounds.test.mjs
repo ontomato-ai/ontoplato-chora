@@ -39,3 +39,14 @@ test('修改记录按会话与智能体隔离，版本冲突重读，重复提�
  await assert.rejects(readCommands(files,'one','other'));
  await assert.rejects(appendCommand(files,'two','geo',a));
 });
+test('无修改记录不请求不存在的文件，目录分页或读取失败不能误判为空',async()=>{
+ const files={async listFiles({prefix}){
+   assert.equal(prefix,'chora-command-rounds-v1/');
+   return {entries:[]};
+ },async readFile(){throw Error('已尝试核实文件')}};
+ assert.deepEqual(await readCommands(files,'one','geo'),{items:[]});
+ files.listFiles=async()=>({entries:[],nextCursor:'next'});
+ await assert.rejects(readCommands(files,'one','geo'),/已尝试核实文件/);
+ files.listFiles=async()=>{throw Error('拒绝读取目录')};
+ await assert.rejects(readCommands(files,'one','geo'),/拒绝读取目录/);
+});

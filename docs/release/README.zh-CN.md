@@ -1,4 +1,4 @@
-# 地理 Chora 1.2.20-rc.1
+# 地理 Chora 1.2.24-rc.1
 
 [English](README.md) · **简体中文** · [更新记录](CHANGELOG.zh-CN.md)
 
@@ -9,8 +9,8 @@
 把校验文件与 ZIP 放在同一目录，核对对应提交的构建日志摘要。使用空目录解压。
 
 ```sh
-shasum -a 256 -c chora-1.2.20-offline-rc.1.zip.sha256
-unzip chora-1.2.20-offline-rc.1.zip -d chora-offline
+shasum -a 256 -c chora-1.2.24-offline-rc.1.zip.sha256
+unzip chora-1.2.24-offline-rc.1.zip -d chora-offline
 cd chora-offline
 shasum -a 256 -c SHA256SUMS
 ```
@@ -27,7 +27,7 @@ shasum -a 256 -c SHA256SUMS
 
 | 场景 | 证据 |
 | --- | --- |
-| 1.2.20-rc.1 | 离线候选，尚待实际验证平台生命周期。 |
+| 1.2.24-rc.1 | 离线候选，尚待实际验证平台生命周期。 |
 | 1.2.1 与未修改的 OntoPlato 5.1.0 开发构建 dffdf34b9849，ARM64 | 新装、两张地图、浏览器编辑和两轮受控应用重装通过。恢复脚本重映射了一位查看成员的授权。 |
 | 1.2.0 → 1.2.1 | 工作区和编辑器升级预检返回 403，未执行升级。 |
 | 1.2.1 完整卸载 | 三组件预检均返回 403，Skill 仍被引用。 |

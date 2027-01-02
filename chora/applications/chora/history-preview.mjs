@@ -120,7 +120,13 @@ export function historyPreview(instance,files,life,start){
      clearTimeout(expiry);
      if(!host||!host.dispatchEvent(new Event('chora-open-explore',{cancelable:true}))){recheck();return}
      clicked.value=true;
-     if(hit.value?.layout||hit.value?.member){hit.value=null;warm();return}
+     if(hit.value?.member){
+       const {member,owner,ref,artifact}=hit.value;
+       hit.value=null;
+       if(!props.viewer)update({member,owner,ref,artifact});
+       warm();return;
+     }
+     if(hit.value?.layout){hit.value=null;warm();return}
      if(hit.value){
        update();
        // Start the authorized projection in parallel with the fresh checks.
@@ -183,7 +189,7 @@ export function historyPreview(instance,files,life,start){
              const fresh=transport(active,trace);
              const api=(path,options)=>/\/ontology\/query\/(overview|schema)$/.test(path)?
                result.metadata(path,options):fresh(path,options);
-             cover=await memberPreview(result,api,active,()=>read(message,active));
+             cover=await memberPreview(result,api,active,()=>read({...message,artifact:result.result.f.id},active));
              trace.finish(cover?'权限概览':'布局');
            }catch(error){trace.finish('权限概览失败',error);throw error}
          }catch(error){

@@ -34,7 +34,8 @@ test('tour reuses landing images below satellite, manual close-up restores detai
     view.set(true);
     view.aim([0,0]);view.aim([0,0]);
     assert.equal(requests,4);
-    assert.equal([...layers.values()].filter(v=>v==='chora-orbit-image').length,4);
+    assert.equal([...layers.keys()].filter(id=>id.startsWith('chora-destination-')&&layers.get(id)==='chora-orbit-image').length,4);
+    assert.equal(sources.get('chora-orbit-world').maxzoom,1);
     zoom=17;events.get('zoomend')();
     assert.equal(sources.get('chora-orbit-image').maxzoom,16);
     assert.ok(!sources.has('chora-orbit-detail'));

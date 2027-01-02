@@ -38,7 +38,7 @@ export function readerAtlas({maxzoom,tiles}){
 export async function bundleHistory(folder){
  const dest=await mkdtemp(join(folder,'history-'));
  const entry='dist/history.mjs';
- const manifest={name,version:'1.0.24',author:'Chora',type:'module',
+ const manifest={name,version:'1.0.27',author:'Chora',type:'module',
    ontomato:{components:'components.json',entries:{[name]:entry}}};
  const member={module:name,componentId:id,exportName,role:'presentation',meaning:'Chora 分析记录与会话归属核验',
    config:[],ports:{props:[],events:[],slots:[]},inputs:{},outputs:{},data:{}};

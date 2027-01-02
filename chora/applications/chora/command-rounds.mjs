@@ -6,6 +6,11 @@ const belongs=(id,source)=>typeof source==='string'&&(source.startsWith(id+'.')|
 export async function readCommands(files,id,agent){
  const path=commandPath(id);
  try{
+   if(files.listFiles){
+     const prefix=path.slice(0,path.lastIndexOf('/')+1);
+     const page=await files.listFiles({prefix,limit:100});
+     if(!page.nextCursor&&!page.entries.some(entry=>entry.path===path))return {items:[]};
+   }
    const {metadata,data}=await files.readFile(path);
    if(metadata.mime!=='application/json'||!metadata.revision)throw Error('记录格式异常');
    const value=JSON.parse(await data.text());

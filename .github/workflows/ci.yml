@@ -31,5 +31,5 @@ jobs:
           name: chora-offline-candidate
           if-no-files-found: error
           path: |
-            dist/m114/offline/chora-1.2.20-offline-rc.1.zip
-            dist/m114/offline/chora-1.2.20-offline-rc.1.zip.sha256
+            dist/m114/offline/chora-1.2.24-offline-rc.1.zip
+            dist/m114/offline/chora-1.2.24-offline-rc.1.zip.sha256

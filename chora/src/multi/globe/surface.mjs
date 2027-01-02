@@ -1,21 +1,42 @@
+import {imageryURL} from './satellite.mjs';
 import {destination} from './approach.mjs';
 import {harbor} from './harbor.mjs';
 // Online overlays leave the editor's selected vector basemap in place underneath.
 const image='chora-orbit-image',dem='chora-orbit-height';
-const imageryURL='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+const world='chora-orbit-world';
 const detail='chora-orbit-detail';
-const paint={'raster-brightness-max':0.83,'raster-saturation':-0.14,'raster-fade-duration':180};
+const paint={'raster-brightness-max':0.83,'raster-saturation':-0.14,'raster-fade-duration':350};
 const raster={type:'raster',tileSize:256,tiles:[imageryURL+'{z}/{y}/{x}'],
   attribution:'<a href="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer">Imagery © Esri, Maxar, Earthstar Geographics & GIS User Community</a>'};
 export function surface(map,notice,motion){
   const port=harbor(map,motion);
   const landing=destination(map,imageryURL,image,paint);
-  let touring=false;
+  const regional=destination(map,imageryURL,image,paint,10);
+  let touring=false,refine;
+  function overview(enabled){
+    if(enabled&&!map.getSource(world)){
+      map.addSource(world,{...raster,maxzoom:1});
+      map.addLayer({id:world,type:'raster',source:world,maxzoom:6,paint},image);
+    }else if(!enabled&&map.getSource(world)){
+      map.removeLayer(world);
+      map.removeSource(world);
+    }
+  }
+  function clearLanding(){
+    overview(false);
+    clearTimeout(refine);
+    regional.update(null);
+    landing.update(null);
+  }
   function aim(position){
     if(!map.getSource(image))return;
+    clearTimeout(refine);
+    if(position)refine=setTimeout(()=>regional.update(position),1100);
+    else regional.update(null);
     landing.update(position);
     if(touring===!!position)return;
     touring=!!position;
+    overview(touring);
     highResolution();
   }
   function highResolution(){
@@ -85,7 +106,7 @@ export function surface(map,notice,motion){
       clearTimeout(timer);
       notice('');
       reset();
-      landing.update(null);
+      clearLanding();
       touring=false;
       map.removeLayer(image);
       map.removeSource(image);
@@ -100,7 +121,7 @@ export function surface(map,notice,motion){
     return !waiting(image)&&(map.getZoom()<9||!waiting('planet')||landing.ready());
   }
   return {set,aim,loaded:readyForShot,dispose(){
-    landing.update(null);
+    clearLanding();
     clearTimeout(timer);
     if(tint)port.remove();
     map.off('beforebasemapchange',reset);

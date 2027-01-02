@@ -1,3 +1,4 @@
+import {principal} from '../../portable/current-user.mjs';
 import {identity,editorLocation,canBuild,resourceKey} from '../../portable/protocol.mjs';
 import {libraryRows} from '../../portable/library.mjs';
 import {unpack} from '../../portable/storage.mjs';
@@ -59,7 +60,8 @@ async function savedVersion(api,owner,key,files,rows,build,readVersion=personalV
 
 // A screenshot is never a data grant. Do not construct the live design to read it.
 export async function authorizedPreview(api,message,files,appId,images,opening){
- const actor=identity(api);
+ const user=api('/api/data-query/user/getCur');
+ const actor=Promise.resolve(user).then(principal);
  const resultRead=opening?.receipt??receipt(api,message);
  const entriesRead=catalogue(api);
  const context=Promise.all([
@@ -73,7 +75,8 @@ export async function authorizedPreview(api,message,files,appId,images,opening){
    const key=await resourceKey(ref,owner);
    const version=await savedVersion(api,owner,key,files,rows,build,opening?.readVersion);
    return {owner,result,ref,version,draftKey:key};
- }),actor.then(o=>access(api,o)),Promise.all([resultRead,entriesRead]).then(async([result,catalog])=>{
+ }),Promise.all([user,actor]).then(([{data},owner])=>
+   data.isAdmin===0||data.isAdmin===false?false:access(api,owner)),Promise.all([resultRead,entriesRead]).then(async([result,catalog])=>{
    if(![2,3].includes(result.version))return;
    const types=sourceTypes(result.config);
    return {types,ok:await readable(api,types,catalog)};

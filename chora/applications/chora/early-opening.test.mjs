@@ -55,3 +55,18 @@ test('历史入口裁掉未用的 H3 初始化，实际引用 H3 时仍能打包
  const grid=await build({...options,stdin:{contents:"export {latLngToCell} from 'h3-js'",resolveDir:entry('./')}});
  assert(grid.outputFiles[0].text.includes('latLngToCell'));
 });
+
+test('受限卡片交接不传递图像、元数据授权或复用旧行，拒读后只允许一次消费',async()=>{
+ const owner={id:'reader',domainId:'public'},ref='original',calls=[];
+ const api=async path=>{
+   calls.push(path);
+   throw Object.assign(Error('forbidden'),{status:403});
+ };
+ const signal=new AbortController().signal;
+ const take=earlyOpening(api,{sessionId:'s',runId:'r'},null,'app',
+   {member:true,owner,ref,artifact:'a'},signal,assert.fail);
+ assert.equal(take.hint(),null);
+ await assert.rejects(take(owner,ref,[],'query',signal),{status:403});
+ assert.equal(await take(owner,ref,[],'query',signal),undefined);
+ assert(!calls.some(path=>path.endsWith('getWholeClassDataByPage')||path.includes('conversation-images')));
+});
