@@ -66,7 +66,7 @@ function host(load,watchRef,slots,sessionRef,quickLink,access){
        sessionRef?.()?h('button',{onClick:()=>refresh(false)},'查看原会话快照'):null]),
        repairing.value?item.recover(()=>repairing.value=false):null]:
      item?.compare?h(LinkedView,{key:item.key,session:item.session,data:item.data,refresh:()=>refresh()}):item?.rows?h(item.directory||Library,{...item,refresh:()=>refresh()}):item?h(Composer,{key:item.key,class:'mx-report',plan:item.plan,
-       reader:async s=>item.data[s.id],adapters:{regions:item.regions,trackRequest:(params,signal)=>trackingRequest(transport(signal),params,signal),
+       reader:async s=>item.data[s.id],adapters:{regions:item.regions,regionViewer:!item.session?.editable,trackRequest:(params,signal)=>trackingRequest(transport(signal),params,signal),
        loadHistory:(options,signal,report)=>loadObservations(transport(signal),options,signal,report),tileStore:item.tileStore,quickLink,allowAnalysis:()=>access?.value??item.analysis??true,baseRegistry:item.registry,workspace:!!item.mapUrl||!!item.studio||!!item.preview,studio:item.studio,readOnly:!item.session?.editable,lockSources:true,
          board:item.dashboard&&!item.mapView?boardView:item.mapView||item.studio?comparisonStrip:null,fixedBindings:item.plan.sources.map(s=>s.id),externalRefresh:true}},
        {inspector:({state})=>h(Inspector,{state}),
@@ -368,7 +368,7 @@ export function createMapEditor(Selection,workspace){
      if('error' in rows)return unavailable(rows.error,view.plan,!!view.edit);
      const domain=actor?.domainId??null,data=rows.data;
      const tileStore=view.plan.choraLayers?await sessionTiles(view.plan,data,view.plan.choraLayers,signal):undefined;
-     return {...view,regions:workspace&&(()=>regionStore(panel.applicationFiles,transport,()=>actor)),registry,api,analysis,domain,data,tileStore,dashboard:!!workspace||view.dashboard,
+     return {...view,regions:()=>regionStore(panel.applicationFiles,transport,()=>actor??identity(api)),registry,api,analysis,domain,data,tileStore,dashboard:!!workspace||view.dashboard,
        mapView:!!workspace&&!view.dashboard,
        mapUrl:workspace?.mapAddress(ref),legacy:view.dashboard};
    }

@@ -1343,6 +1343,13 @@ await mountPanel({
       intervalSeconds.value=enabled?period:0;
       if(!enabled||!applicationFiles)return;
       try{
+        if(applicationFiles.listFiles){
+          const page=await applicationFiles.listFiles({prefix:'chora-refresh-v1/',limit:100});
+          if(!page.nextCursor&&!page.entries.some(entry=>entry.path===state.path)){
+            state.ready=true;
+            return;
+          }
+        }
         const {metadata,data}=await applicationFiles.readFile(state.path);
         const {seconds}=JSON.parse(await data.text());
         if(!metadata.revision||![-1,0,10,30,60,300].includes(seconds))throw Error('刷新设置无效');

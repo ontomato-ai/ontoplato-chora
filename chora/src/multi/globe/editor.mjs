@@ -137,7 +137,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     onBeforeUnmount(()=>initial.abort());
   }
   const phase=ref('');
-  const auto=director({getMap,aim:position=>imagery?.aim(position),loaded:()=>imagery.loaded(),player:clock,selected,current,fleet,settings,phase,follow,
+  const auto=director({getMap,aim:position=>{getMap()?.fire('chora-target',{point:position});imagery?.aim(position)},loaded:()=>imagery.loaded(),player:clock,selected,current,fleet,settings,phase,follow,
     center:camera,orbit:toggleOrbit,stopOrbit,motion});
   watch([clock,globe],()=>auto.stop());
   const mapView=new MapView({id:'maplibre'}),sphere=new GlobeView({id:'maplibre'});
@@ -194,6 +194,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     distant.value=getMap().getZoom()<10;
     ready.value=true;
     getMap().on('zoom',moving);
+    getMap().on('chora-pause-tour',interrupt);
     if(spec.globe)switchMode(true,true);
     if(!ships.value)return;
     selected.value=settings.value?.selected??state.adapters.aisReplay?.preferred??choices.value[0]?.key??'';
@@ -238,7 +239,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
     }
     refresh();
   });
-  onBeforeUnmount(()=>{auto.stop();stopOrbit();imagery?.dispose();getMap()?.off('zoom',moving);ready.value=false});
+  onBeforeUnmount(()=>{auto.stop();stopOrbit();imagery?.dispose();getMap()?.off('zoom',moving);getMap()?.off('chora-pause-tour',interrupt);ready.value=false});
   function decorate(config,data,list){
     const infer=!config.voyage&&config.id!==ships.value?.id;
     if(infer&&(!globe.value||config.type!=='Point'))return data;

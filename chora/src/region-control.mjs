@@ -2,7 +2,7 @@ import {regionFollower} from './region-match.mjs';
 import {regionKeys} from './detail-region.mjs';
 
 const el=(tag,text='')=>{const node=document.createElement(tag);node.textContent=text;return node};
-function draw(map,done){
+export function draw(map,done){
  const host=map.getContainer(),cover=el('div'),box=el('div');
  cover.style.cssText='position:absolute;inset:0;z-index:4;cursor:crosshair;touch-action:none;background:#2342';
  box.style.cssText='position:absolute;border:2px solid #1262cc;background:#4ba3ff40;pointer-events:none';

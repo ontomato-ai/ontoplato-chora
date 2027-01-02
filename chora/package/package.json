@@ -1,6 +1,6 @@
 {
   "name": "chora",
-  "version": "1.2.25",
+  "version": "1.2.31",
   "type": "module",
   "ontomato": {
     "components": "components.json",

@@ -1,3 +1,4 @@
+import {atlasControl} from './atlas-control.mjs';
 import {regionButtons} from './detail-cache.mjs';
 import {registerOverview,mountOverview} from './base-overview.mjs';
 import {registerArchives} from './tile-endpoint.mjs';
@@ -70,7 +71,7 @@ function replaceBase(map,previous,style){
   map.fire('basemapchange');
 }
 
-function bindSources(map,initial,base,restore,settings,zoom,lib,store){
+function bindSources(map,initial,base,restore,settings,zoom,lib,store,manage){
   const choices=providers();
   if(settings){
     choices.set('none',{name:'无底图'});
@@ -78,13 +79,22 @@ function bindSources(map,initial,base,restore,settings,zoom,lib,store){
   }
   let overview,localReady=false,remoteReady=false,complete=false;
   let current=initial,active,timer,request,failed=false;
-  let resetRegion,offline;
+  let resetRegion,offline,atlas,coarse=false;
+  const belowRange=()=>active===onlineId&&!!atlas?.()&&map.getZoom()<atlas().minzoom;
+  map.on('zoomend',()=>{if(loaded&&coarse!==belowRange())change(desired)});
   const setup=(root,button)=>{
     if(zoom==null||!lib)return;
-    resetRegion=regionButtons(map,lib,root,button,source=>{
+    let local;
+    const advanced=store?.scope&&atlasControl(map,lib,root,button,store,source=>{
+      local=source;
+      if(loaded)change(desired);
+    },manage);
+    const controls=manage?advanced||button:()=>document.createElement('button');
+    resetRegion=regionButtons(map,lib,root,controls,source=>{
       offline=source;
       if(loaded)change(desired);
-    },store,()=>active===onlineId);
+    },store,()=>!local&&active===onlineId);
+    atlas=()=>local;
   };
   function select(id){
     resetRegion?.();offline=null;
@@ -119,14 +129,19 @@ function bindSources(map,initial,base,restore,settings,zoom,lib,store){
     timer=setTimeout(failure,timeoutMs);
     try{
       if(!choices.has(id))throw Error('底图未登记');
-      const next=offline?{...base,sources:{planet:offline}}:id==='none'?initial:id===onlineId?base:await customStyle(choices.get(id),base,signal);
+      const selected=id===onlineId?atlas?.()??offline:null;
+      const next=selected?{...base,sources:{planet:selected}}:id==='none'?initial:id===onlineId?base:await customStyle(choices.get(id),base,signal);
       if(signal.aborted)return;
       const previous=current;
       current=next;
       overview?.remove();overview=null;localReady=false;remoteReady=false;complete=false;
       replaceBase(map,previous,next);
-      if(!offline&&id===onlineId&&zoom!=null&&next.sources.planet&&map.getLayer('park')){
-        try{overview=mountOverview(map,zoom)}
+      coarse=belowRange();
+      if((!selected||coarse)&&id===onlineId&&zoom!=null&&next.sources.planet&&map.getLayer('park')){
+        try{
+          overview=mountOverview(map,zoom);
+          if(coarse){clearTimeout(timer);update(id,t('概览 · 放大查看区域细节','Zoom in for local detail'))}
+        }
         catch{update(id,t('概览不可用，正在加载详细底图…','Loading detailed map without overview…'))}
       }
       if(!Object.keys(next.sources).length){clearTimeout(timer);update(id)}
@@ -145,13 +160,13 @@ function bindSources(map,initial,base,restore,settings,zoom,lib,store){
       localReady=true;
       const layer=overview;
       map.once('render',()=>{
-        if(layer!==overview||complete&&!failed)return;
+        if(layer!==overview||coarse||complete&&!failed)return;
         layer.painted();
         if(failed)failure();
         else update(active,t('概览 · 正在加载详细底图…','Overview · Loading detail…'));
       });
     }
-    if(failed||!Object.hasOwn(current.sources,event.sourceId))return;
+    if(coarse||failed||!Object.hasOwn(current.sources,event.sourceId))return;
     if(event.tile?.state==='loaded')remoteReady=true;
     if(!remoteReady||overview&&!map.isSourceLoaded(event.sourceId))return;
     complete=true;clearTimeout(timer);overview?.show(true);update(active);
@@ -160,7 +175,7 @@ function bindSources(map,initial,base,restore,settings,zoom,lib,store){
   map.once('load',()=>{loaded=true;change(desired)});
 }
 
-export function createMap(lib,{style,regions,...options},restore,settings){
+export function createMap(lib,{style,regions,manageRegions=true,...options},restore,settings){
   // The first frame and business layers must never wait for a network service.
   registerAmap(lib);
   if(settings?.items?.some(i=>i.kind==='pmtiles'))registerArchives(lib);
@@ -168,6 +183,6 @@ export function createMap(lib,{style,regions,...options},restore,settings){
   const map=new lib.Map({center:[0,0],zoom:0,minZoom:0,maxZoom:18,renderWorldCopies:false,...options,
     style:initial,transformRequest:url=>({url,referrerPolicy:'no-referrer'})});
   if(!options.center)map.fitBounds(worldView,{duration:0,padding:10});
-  if(Object.keys(style.sources).length)bindSources(map,initial,style,restore,settings,registerOverview(lib),options.interactive===false?null:lib,regions?.());
+  if(Object.keys(style.sources).length)bindSources(map,initial,style,restore,settings,registerOverview(lib),options.interactive===false?null:lib,regions?.(),manageRegions);
   return map;
 }

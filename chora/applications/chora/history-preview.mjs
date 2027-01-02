@@ -57,7 +57,7 @@ export function historyPreview(instance,files,life,start){
    const delegate=()=>props.viewer&&((!props.historyOnly&&!requested.value&&!clicked.value)||handoff.value);
 
    const recheckMs=15000;
-   let observer,expiry,opening,take,refresh,host;
+   let observer,expiry,opening,take,refresh,host,memberHint;
    function recheck(){
      clearTimeout(expiry);
      expiry=setTimeout(()=>{
@@ -120,6 +120,11 @@ export function historyPreview(instance,files,life,start){
      clearTimeout(expiry);
      if(!host||!host.dispatchEvent(new Event('chora-open-explore',{cancelable:true}))){recheck();return}
      clicked.value=true;
+     // Clicks can precede bitmap generation. Recheck the receipt and
+     // read fresh rows in earlyOpening, never use the thumbnail as a grant.
+     if(!hit.value&&memberHint&&!props.viewer){
+       update(memberHint);memberHint=null;warm();return;
+     }
      if(hit.value?.member){
        const {member,owner,ref,artifact}=hit.value;
        hit.value=null;
@@ -158,7 +163,7 @@ export function historyPreview(instance,files,life,start){
    }
    async function check(resuming=false){
      if(document.hidden||signal.aborted)return;
-     checking?.abort();
+     memberHint=null;checking?.abort();
      const job=checking=new AbortController();
      try{
        // Resolve only the workspace code while this visible card checks its
@@ -182,6 +187,8 @@ export function historyPreview(instance,files,life,start){
            recheck();return false;
          };
          if(!visible())return;
+         if(result.ref&&result.owner&&result.result?.f?.id&&!result.result.continuationOf)
+           memberHint={member:true,owner:result.owner,ref:result.ref,artifact:result.result.f.id};
          let cover;
          try{
            const trace=openingTrace();

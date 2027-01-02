@@ -1,5 +1,6 @@
 import {autoDisplay} from './conversation-opening.mjs';
-import {openingVersion} from './session-draft.mjs';
+import {identity} from '../../portable/current-user.mjs';
+import {openingVersion,startDirectory} from './session-draft.mjs';
 import {existingImage,currentCover,openingCover} from './opening-cover.mjs';
 import {liveInputs} from './live-inputs.mjs';
 import {openingTrace} from './opening-trace.mjs';
@@ -25,13 +26,16 @@ import {authorizedPreview} from './preview-access.mjs';
 import {sameConfig} from '../../src/spatial-assets.mjs';
 import {receipt,previousReceipt,presentationChange,groupingChange} from './design-context.mjs';
 async function openReceipt(api,{sessionId,runId},signal,storage,continued=false,artifact,watch,verified){
- const [result,prior]=await Promise.all([verified?.receipt??receipt(api,{sessionId,runId},false,artifact),
-   continued?previousReceipt(api,sessionId,runId,continued):undefined]);
- const build=reader=>renderReceipt(reader,{sessionId,runId},signal,storage,result,prior,verified?.readVersion,verified?.early);
+ const immediate=storage&&!watch&&!verified?.receipt;
+ const readVersion=verified?.readVersion??(immediate&&storage.listFiles?startDirectory(storage):undefined);
+ const [result,prior,actor]=await Promise.all([verified?.receipt??receipt(api,{sessionId,runId},false,artifact),
+   continued?previousReceipt(api,sessionId,runId,continued):undefined,immediate?identity(api):undefined]);
+ verified={...verified,readVersion,actor};
+ const build=reader=>renderReceipt(reader,{sessionId,runId},signal,storage,result,prior,verified?.readVersion,verified?.early,verified?.actor);
  if(!watch||result.version!==3||!result.facts?.live||result.continuationOf&&!prior)return build(api);
  return liveInputs(api,signal,watch,[result,prior],build);
 }
-async function renderReceipt(api,{sessionId,runId},signal,storage,result,prior,readVersion,early){
+async function renderReceipt(api,{sessionId,runId},signal,storage,result,prior,readVersion,early,actor){
  const {version,config,facts,question,f,continuationOf,grouping}=result;
  const batch=version===3&&continuationOf?receiptPages(api,signal):null;
  try{
@@ -45,7 +49,7 @@ async function renderReceipt(api,{sessionId,runId},signal,storage,result,prior,r
  if(continuationOf&&(!inherited||inherited.continuationOf!==continuationOf||!patch&&version!==3))throw Error('无法核对前一轮来源');
  if(version===2||version===3){
    const ref=[sessionId,runId,f.path.slice('outputs/chora-explore-'.length).slice(0,12),f.sha256].join('.');
-   return {...await replayDesign(api,config,inherited?.question??question,facts,signal,version,{files:storage,ref,parent,readVersion,early}),ref};
+   return {...await replayDesign(api,config,inherited?.question??question,facts,signal,version,{files:storage,ref,parent,readVersion,early,actor}),ref};
  }
  const plan=planFor(question,config);
  const data=await analysis(api,plan);

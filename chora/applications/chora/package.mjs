@@ -25,7 +25,7 @@ const member={...editor,module:name,componentId:name+':ChoraMapEditor',
     {name:'hideComparisonShare',type:'boolean',required:false,description:'仅独立对比页面隐藏顶部分享栏'},
     {name:'conversationPreview',type:'boolean',required:false,description:'在会话浮窗中只读查看原轮次快照'}],
   inputs:{...editor.inputs,analysisFocus:selectionPort},outputs:{...editor.outputs,selectionSummary:selectionPort}};
-const manifest={name,version:'1.46.269',author:'Chora',type:'module',
+const manifest={name,version:'1.46.273',author:'Chora',type:'module',
   ontomato:{components:'components.json',entries:{[name]:'dist/editor.mjs'}}};
 const sdk={name:'workspace-sdk',setup(b){
   b.onResolve({filter:/^@ontomato\/sdk\/panel$/},a=>[join(root,'portable/entry.mjs'),join(root,'applications/chora/component.mjs')].includes(a.importer)?

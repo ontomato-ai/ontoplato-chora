@@ -197,6 +197,48 @@
       "editor": "2.18.14",
       "workspace": "1.46.269",
       "spatial": "1.2.25"
+    },
+    {
+      "version": "1.2.26",
+      "history": "1.0.25",
+      "editor": "2.18.9",
+      "workspace": "1.46.264",
+      "spatial": "1.2.13"
+    },
+    {
+      "version": "1.2.27",
+      "history": "1.0.29",
+      "editor": "2.18.15",
+      "workspace": "1.46.270",
+      "spatial": "1.2.27"
+    },
+    {
+      "version": "1.2.28",
+      "history": "1.0.25",
+      "editor": "2.18.9",
+      "workspace": "1.46.271",
+      "spatial": "1.2.13"
+    },
+    {
+      "version": "1.2.29",
+      "history": "1.0.29",
+      "editor": "2.18.15",
+      "workspace": "1.46.270",
+      "spatial": "1.2.27"
+    },
+    {
+      "version": "1.2.30",
+      "history": "1.0.30",
+      "editor": "2.18.16",
+      "workspace": "1.46.272",
+      "spatial": "1.2.30"
+    },
+    {
+      "version": "1.2.31",
+      "history": "1.0.31",
+      "editor": "2.18.17",
+      "workspace": "1.46.273",
+      "spatial": "1.2.31"
     }
   ],
   "publisher": "ontomato-ai"

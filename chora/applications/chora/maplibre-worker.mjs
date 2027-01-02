@@ -19,7 +19,7 @@ function yieldToPaint(){
 
 // Let the preview paint before registering the worker. The workspace can
 // mount as soon as its worker URL is registered.
-await yieldToPaint();
+if(!document.querySelector('.chora-history-shot [aria-expanded="true"]'))await yieldToPaint();
 maplibre.setWorkerUrl(URL.createObjectURL(new Blob([unpackAsset(workerScript)],{type:'text/javascript'})));
 
 export * from '../../node_modules/maplibre-gl/dist/maplibre-gl.mjs';

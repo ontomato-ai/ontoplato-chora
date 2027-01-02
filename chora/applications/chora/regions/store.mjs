@@ -76,5 +76,5 @@ export function regionStore(files,transport,actor){
    if(!row.path.startsWith(root))throw Error('账号已变化');
    await files.remove(row.path,{ifMatch:row.revision});
  }
- return {list,open,prepare,remove,dispose:()=>controller.abort()};
+ return {list,open,prepare,remove,scope:async()=>{await check();return root},dispose:()=>controller.abort()};
 }

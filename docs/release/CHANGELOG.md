@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [Installation and compatibility](README.md)
 
+## 1.2.31-rc.1 · Unreleased
+
+- Add browser-local imagery, vector and elevation regions, camera lookahead and concurrent history checks. Published viewers use eligible local tiles without download controls.
+
 ## 1.2.25-rc.1 · Unreleased
 
 - Ignore queued card updates once the dialogue has been removed during a session reset.

@@ -36,7 +36,7 @@ async function validatedDesign(api,config,question,facts,signal,version,options,
  return item;
 }
 export async function replayDesign(api,config,question,facts,signal,version=2,options){
- const owner=await identity(api);
+ const owner=options?.actor??await identity(api);
  const [item,context]=await Promise.all([validatedDesign(api,config,question,facts,signal,version,options,owner),
    options?.files&&draftContext(api,options.files,options.ref,owner,options.readVersion)]);
  const tileStore=await sessionTiles(item.plan,item.data,item.config,signal);

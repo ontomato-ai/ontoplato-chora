@@ -445,7 +445,7 @@ export const MapCanvas=directoryMap({props:['spec','overlay','toolbar'],setup(pr
       // MapLibre's Shift-drag box zoom suppresses even a stationary Shift click.
       // Selection uses the explicit box and polygon tools instead.
       installSatellite(maplibregl);
-      map=createMap(maplibregl,{container:host.value,style,regions:captureMap?undefined:state.adapters.regions,boxZoom:false,attributionControl:{compact:true},...view,
+      map=createMap(maplibregl,{manageRegions:!state.adapters.readOnly&&!state.adapters.regionViewer,container:host.value,style,regions:captureMap?undefined:state.adapters.regions,boxZoom:false,attributionControl:{compact:true},...view,
         ...(state.adapters.boardPreview?{canvasContextAttributes:{preserveDrawingBuffer:true}}:{}),
         ...(captureMap?{interactive:false,fadeDuration:0,canvasContextAttributes:{preserveDrawingBuffer:true}}:{})},fit,state.adapters.baseRegistry?{
           items:state.adapters.baseRegistry.items.filter(i=>spec.provider===i.id||!state.adapters.baseRegistry.paused?.includes(i.id)),id:spec.provider,edit:()=>state.edit.value,select:id=>spec.provider=id
