@@ -36,3 +36,16 @@ test('历史入口复用预览授权和图片协议，不能引入完整地图�
    assert(files.some(path=>path.endsWith('/'+file)));
  assert.deepEqual(files.filter(path=>/maplibre-gl\/|@deck.gl\/|\/(explore-card|conversation-preview|component)\.mjs$/.test(path)),[]);
 });
+
+test('版本化工作区须与会话投影及平台解析包名完全一致',async()=>{
+ const name='chora-workspace-v1-2-13';
+ const versioned={...valid,componentId:'domain-package:'+name+':ChoraMapEditor'};
+ const resolve=async(path,{body})=>{
+   assert.deepEqual(body.componentIds,[versioned.componentId]);
+   return {packages:[{name,digest:'verified'}]};
+ };
+ await previewMember(instance(versioned),resolve);
+ await assert.rejects(previewMember(instance(versioned),async()=>({packages:[{name:'chora-workspace',digest:'other'}]})),/无法核对/);
+ for(const bad of ['v1-2-13-extra','other','v1-2','v1-2-3:other'])
+   await assert.rejects(previewMember(instance({...valid,componentId:'domain-package:chora-workspace-'+bad+':ChoraMapEditor'}),resolve),/成员不可用/);
+});

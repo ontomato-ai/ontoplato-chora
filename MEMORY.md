@@ -9,6 +9,7 @@ M1.11 三组件卸载预检 403，Skill 为 OBJECT_IN_USE。独立通用补丁�
 ## 进行中
 本地测试服务保留，未操作线上环境。本轮按用户要求不调用模型。
 ## 已完成／变化
+- ADR-049、051、052。1.2.20 汇合 1.2.13–18 的历史预览与工作区改动。官方原版 lumen 经 1.2.19 升级，三账号资产复核、admin 历史重开、场景播放及跨账号授权撤回通过。复打包摘要与验收安装包一致，详见 docs/verification/conversation-globe/README.md。
 
 - 1.2.12 lumen 已按授权迁入 DeepSeek Flash。lumenAnalyst 和 admin 在同一业务问句下实际各 1 次选中 tour，856 条 AIS 记录复算、历史刷新、会话隔离、场景授权回放与撤权通过。见 docs/verification/conversation-globe。
 

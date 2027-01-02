@@ -805,7 +805,7 @@
 .chora-history-shot .xp-open:focus-visible{outline:2px solid var(--action);outline-offset:2px}
 .chora-history-shot .chora-map-card-caption strong{color:var(--ink);font-weight:600}
 .chora-history-shot .xp-thumb:empty{height:clamp(200px,30vh,310px)}
-.chora-history-shot .xp-thumb .xp-shot{display:block;width:100%;height:auto;max-height:54vh;object-fit:contain}
+.chora-history-shot .xp-thumb :is(.xp-shot,.xp-layout-cover){display:block;width:100%;height:auto;max-height:54vh;object-fit:contain}
 .chora-history-shot .xp-thumb .xp-skeleton{display:grid;place-items:center;min-height:180px;color:var(--mute);font-size:13px}
 .chora-content:has(>.chora-opening-cover)>.chora-dialogue{flex:0 0 min(var(--chat-size,380px),37%)}
 .chora-content>.chora-opening-cover{flex:1;min-width:0;background:var(--paper);border-inline-start:1px solid var(--rule);display:flex;flex-direction:column}

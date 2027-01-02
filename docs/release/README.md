@@ -1,4 +1,4 @@
-# Chora Geography 1.2.12-rc.1
+# Chora Geography 1.2.20-rc.1
 
 **English** · [简体中文](README.zh-CN.md) · [Changes](CHANGELOG.md)
 
@@ -9,8 +9,8 @@ Use this candidate for offline evaluation. **Do not upload the outer ZIP to the 
 Keep the checksum file beside the ZIP and extract into a new directory. Compare the digest with the build log from the same commit.
 
 ```sh
-shasum -a 256 -c chora-1.2.12-offline-rc.1.zip.sha256
-unzip chora-1.2.12-offline-rc.1.zip -d chora-offline
+shasum -a 256 -c chora-1.2.20-offline-rc.1.zip.sha256
+unzip chora-1.2.20-offline-rc.1.zip -d chora-offline
 cd chora-offline
 shasum -a 256 -c SHA256SUMS
 ```
@@ -27,7 +27,7 @@ Install the individual native products from the private archive. Install the dom
 
 | Scenario | Evidence |
 | --- | --- |
-| 1.2.12-rc.1 | Offline candidate. Live lifecycle certification is pending. |
+| 1.2.20-rc.1 | Offline candidate. Live lifecycle certification is pending. |
 | 1.2.1 on unmodified OntoPlato 5.1.0 development build dffdf34b9849, ARM64 | Fresh install, two maps, browser edits and two controlled application reinstalls passed. The recovery runner remapped one viewer’s grants. |
 | 1.2.0 → 1.2.1 | Workspace and editor upgrade preflights returned 403. No upgrade was applied. |
 | Full removal of 1.2.1 | Three component preflights returned 403. The Skill remained in use. |

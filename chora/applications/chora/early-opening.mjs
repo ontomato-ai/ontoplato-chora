@@ -69,6 +69,9 @@ export function earlyOpening(api,message,files,appId,hit,signal,show,present,ver
    signal.throwIfAborted();
    return value.item;
  };
+ // Schedule the full workspace's metadata requests only for the same
+ // in-flight click. The consumer still verifies the receipt after rows.
+ take.hint=()=>pending&&!signal.aborted&&!hit.draft&&!hit.personal&&!hit.continued?hit:null;
  if(present)take.ready=pending.then(({error})=>{if(error)throw error});
  return take;
 }

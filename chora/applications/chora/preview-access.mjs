@@ -80,11 +80,17 @@ export async function authorizedPreview(api,message,files,appId,images,opening){
  }),entriesRead]);
  opening?.trace?.mark('元数据完成');
  if(!metadata)return null;
- if(!allowed)return {deferred:true};
+
  const {owner,result,ref,version}=metadata;
  const {config,question}=result;
  const types=sourceTypes(config,version.restored);
  const valid=sameConfig(types,base.types)?base.ok:readable(api,types,entries);
+ if(!allowed){
+   if(!opening?.allowLayout||version.restored||!await valid)return {deferred:true};
+   if(opening.visible&&!await opening.visible)return {deferred:true};
+   if(!sameConfig(await identity(opening.fresh??api),owner))throw Error('预览身份已变化');
+   return {deferred:true,layout:config,owner,ref,result};
+ }
  const ready=opening?.permit&&Promise.all([opening.permit,valid]).then(([allow,ok])=>allow&&ok);
  const [hit,ok,current]=await Promise.all([savedPreview({ref,owner,...version},images,ready??opening?.visible,opening),
    valid,opening?.visible?opening.visible.then(show=>show&&identity(opening.fresh??api)):identity(opening?.fresh??api)]);

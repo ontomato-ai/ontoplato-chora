@@ -130,7 +130,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
   const choices=computed(()=>[...fleet.value].sort((a,b)=>(b.row.sog??0)-(a.row.sog??0)));
   const current=computed(()=>fleet.value.find(d=>String(d.key)===String(selected.value)));
   const phase=ref('');
-  const auto=director({getMap,loaded:()=>imagery.loaded(),player:clock,selected,current,fleet,settings,phase,follow,
+  const auto=director({getMap,aim:position=>imagery?.aim(position),loaded:()=>imagery.loaded(),player:clock,selected,current,fleet,settings,phase,follow,
     center:camera,orbit:toggleOrbit,stopOrbit,motion});
   watch([clock,globe],()=>auto.stop());
   const mapView=new MapView({id:'maplibre'}),sphere=new GlobeView({id:'maplibre'});
@@ -356,7 +356,7 @@ export function editorGlobe(state,spec,active,getMap,manual,refresh,motion){
   }
   function panel(){
     if(!ready.value)return null;
-    return [h('style',css),h('nav',{class:'ge-mode',onClick:e=>{
+    return [h('style',css),h('nav',{class:'ge-mode','data-globe':String(globe.value),onClick:e=>{
       if(!e.target.closest('[data-director]'))auto.stop();
     },'aria-label':'地图视图'},[
       button('二维',()=>switchMode(false),!globe.value),button('三维地球',()=>switchMode(true),globe.value),

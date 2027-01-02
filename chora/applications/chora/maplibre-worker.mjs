@@ -1,3 +1,4 @@
+import {unpackAsset} from './unpack-asset.mjs';
 import * as maplibre from '../../node_modules/maplibre-gl/dist/maplibre-gl.mjs';
 import workerScript from 'chora-maplibre-worker-source';
 
@@ -16,11 +17,10 @@ function yieldToPaint(){
   });
 }
 
-// Separate the browser's same-origin URL registration from both module
-// evaluation and the workbench's component mount. The URL lives with the page.
+// Let the preview paint before registering the worker. The workspace can
+// mount as soon as its worker URL is registered.
 await yieldToPaint();
-maplibre.setWorkerUrl(URL.createObjectURL(new Blob([workerScript],{type:'text/javascript'})));
-await yieldToPaint();
+maplibre.setWorkerUrl(URL.createObjectURL(new Blob([unpackAsset(workerScript)],{type:'text/javascript'})));
 
 export * from '../../node_modules/maplibre-gl/dist/maplibre-gl.mjs';
 export default maplibre;

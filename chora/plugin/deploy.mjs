@@ -135,8 +135,9 @@ export async function deploy(api,root,config,mode='install'){
    save(record,{binding,network,platform,port:service.port});
    await checkService(origin,url,service.pin);
    if(legacy&&!existsSync(takeover))save(takeover,legacy);
+   const previous=existing?rows.at(-2):rows.at(-1);
    const {row,archive}=materialize(template,readFileSync(join(root,template.file)),domain,binding,
-     existing?existing.previous:rows.at(-1)?.version??null,(!rows.length||existing&&rows.length===1)?legacy?.row:null);
+     previous?.version??null,previous??legacy?.row);
    ensure(!existing||existing.sha256===row.sha256,'同版本内容发生变化');
    if(!existing){
      rows.push(row);

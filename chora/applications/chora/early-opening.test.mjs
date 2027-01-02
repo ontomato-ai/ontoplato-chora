@@ -32,9 +32,11 @@ test('提前展开拒绝跨账号、跨轮次、重复消费和取消，权限�
  await assert.rejects(consume(start(),owner,'other'),/来源/);
  const take=start();
  await assert.rejects(consume(take),{status:403});
+ assert.equal(take.hint(),null);
  assert.equal(await consume(take),undefined);
  const pending=start();
  active.abort();
+ assert.equal(pending.hint(),null);
  assert.equal(await consume(pending),undefined);
  assert.equal(calls.some(p=>p.includes('getWholeClassDataByPage')),false);
 });

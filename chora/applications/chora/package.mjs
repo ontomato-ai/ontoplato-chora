@@ -1,3 +1,4 @@
+import {compactAssets} from './compact-assets.mjs';
 import {fleetPlugin} from '../../fleet-build.mjs';
 import {maplibreBundle} from '../../maplibre-build.mjs';
 import {build} from 'esbuild';
@@ -24,12 +25,12 @@ const member={...editor,module:name,componentId:name+':ChoraMapEditor',
     {name:'hideComparisonShare',type:'boolean',required:false,description:'仅独立对比页面隐藏顶部分享栏'},
     {name:'conversationPreview',type:'boolean',required:false,description:'在会话浮窗中只读查看原轮次快照'}],
   inputs:{...editor.inputs,analysisFocus:selectionPort},outputs:{...editor.outputs,selectionSummary:selectionPort}};
-const manifest={name,version:'1.46.259',author:'Chora',type:'module',
+const manifest={name,version:'1.46.266',author:'Chora',type:'module',
   ontomato:{components:'components.json',entries:{[name]:'dist/editor.mjs'}}};
 const sdk={name:'workspace-sdk',setup(b){
   b.onResolve({filter:/^@ontomato\/sdk\/panel$/},a=>[join(root,'portable/entry.mjs'),join(root,'applications/chora/component.mjs')].includes(a.importer)?
     {path:a.path,external:true}:{path:join(root,'workbench/src/ports.mjs')});
-  b.onResolve({filter:/chora-react\.mjs$/},()=>({path:'./chora-react.mjs',external:true}));
+  // Bundle the widget runtime once so the host need not embed another module URL.
 }};
 export async function bundle(folder,scenePin='CHORA_SERVICE_BINDING_V1'){
   const dest=await mkdtemp(join(folder,'workspace-'));
@@ -38,7 +39,7 @@ export async function bundle(folder,scenePin='CHORA_SERVICE_BINDING_V1'){
   const options={absWorkingDir:root,entryPoints:['applications/chora/component.mjs'],outfile:join(dist,'editor.mjs'),
     bundle:true,minify:true,charset:'utf8',format:'esm',external:['vue'],loader:{'.css':'text'},
     define:{CHORA_SCENE_PIN:JSON.stringify(scenePin),CHORA_DOMAIN_VIEWER:'true',global:'globalThis',CHORA_OVERVIEW:await readFile(join(root,'applications/chora/overview.json'),'utf8'),CHORA_PORTABLE_PREVIEW:'true',CHORA_INDEPENDENT:'true'},
-    plugins:[fleetPlugin,maplibreBundle({defer:true}),mapProtocol,torqueAnimator,sdk],legalComments:'eof'};
+    plugins:[compactAssets,fleetPlugin,maplibreBundle({defer:true}),mapProtocol,torqueAnimator,sdk],legalComments:'eof'};
   const assets=['chora-react.mjs','CARTO-react-core-LICENSE.md','CARTO-react-ui-LICENSE.md','Torque-LICENSE.txt','Deck-CARTO-LICENSE.txt','Agentic-LICENSE.txt'];
   const editorBundle=build({...options,write:false}).then(({outputFiles})=>{
     if(outputFiles.length!==1||outputFiles[0].path!==options.outfile)throw Error('编辑器组件构建产物不匹配。');

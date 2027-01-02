@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [Installation and compatibility](README.md)
 
+## 1.2.20-rc.1 · Unreleased
+
+- Preload destination imagery for automatic globe tours, defer fine detail to manual zoom, and resolve upgrade dependencies from the installed release. History previews check member access and defer heavy map resources.
+
 ## 1.2.12-rc.1 · Unreleased
 
 - The complete installer starts an isolated role reconciler and checks its health. The workspace supports linked playback in an expanded globe.

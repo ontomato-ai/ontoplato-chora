@@ -59,7 +59,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
  // Carry only a short-lived click intent, never an image, plan or grant.
  let pendingOpen;
 
- return defineComponent({name:'ExploreCard',props:['message','startExpanded','early','placeholder','historyOnly'],setup(props){
+ return defineComponent({name:'ExploreCard',props:['message','startExpanded','early','placeholder','historyOnly','resetPreview'],setup(props){
    const initialShot=shallowRef(props.placeholder);
    const turn=()=>JSON.stringify([props.message.sessionId,props.message.runId]);
    let activeTrace,deadline,leaveTimer,resumed=false;
@@ -237,6 +237,7 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      loading.value=false;state.running=false;
    }
    function close(){
+     if(props.resetPreview&&!document.hidden){clear();props.resetPreview();return}
      if(loading.value){clear();preview();return}
      visible.value=false;clearInterval(tick);state.running=false;
      if(document.hidden)clear();
@@ -274,7 +275,8 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
      if(expand&&!host.value){issue.value='地图区域未就绪，请重新打开会话。';return}
      if(expand&&!host.value.dispatchEvent(new Event('chora-open-explore',{cancelable:true})))return;
      if(expand){opened.add(turn());initialShot.value=null;pendingOpen=undefined}
-     const cached=expand&&!guard.local&&!request?cover.value:null;
+     const hint=early?.hint?.();
+     const cached=expand&&!guard.local&&!request?cover.value??hint:null;
      const layout=openingPlan(cached);
      const readyCamera=layout&&warmed?.digest===cached.key.digest?warmed.open:null;
      const firstCover=!expand&&images&&files&&!guard.local;
@@ -345,10 +347,10 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
        const editorApi=foreground??requestEditor;
        const fresh=cached?.image&&!cached.deferred&&!cached.draft&&cached.key?.digest&&cached.ref&&cached.owner;
        const scope=layout||fresh?openingReads(editorApi,cached,signal,appId):null;
-       const verified=scope&&{receipt:receipt(scope.request,props.message,false,cached.artifact),
+       const verified=scope&&{early,receipt:receipt(scope.request,props.message,false,cached.artifact),
          readVersion:openingVersion(files,cached),fresh:editorApi};
        // Never block the live path on an optional image or carry it across opens.
-       if(scope)void authorizedPreview(scope.request,props.message,files,appId,existingImage(cached),verified).then(hit=>{
+       if(scope&&!hint)void authorizedPreview(scope.request,props.message,files,appId,existingImage(cached),verified).then(hit=>{
            if(!signal.aborted&&loading.value&&visible.value&&!document.hidden){
              transition.value=currentCover(cached,hit,signal);
            }
@@ -393,7 +395,10 @@ export function exploreCard(transport,lifecycle,style,files,appId,images){
            const start=performance.now();
            trace?.mark('组装');
            if(trace&&item.context)item.context.foreground=foreground;
-           await prepare(item,signal,!!cached,cached?.missing?readCover:null);
+           // History opens without a verified cover must not pull an old
+           // screenshot by owner key alone, including after a role change.
+           const verifyMissing=cached?.missing||(!cached&&!early&&props.historyOnly&&!props.resetPreview);
+           await prepare(item,signal,!!cached||!!props.historyOnly||!!props.resetPreview,verifyMissing?readCover:null);
            delete item.context;
            if(signal.aborted)return;
            performance.measure('chora:draft',{start});

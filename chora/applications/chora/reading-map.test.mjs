@@ -43,3 +43,23 @@ test('目录可与身份并行发起，拒绝身份时绝不返回目录结果',
  assert(started);deny(Error('身份失效'));
  await assert.rejects(task,/身份失效/);
 });
+
+import {pointOverview} from './reading-map.mjs';
+import {verifyMember} from './member-preview.mjs';
+
+test('点位概览只投影当前返回的点，复杂控件仍走完整工作区',()=>{
+ const item=park();
+ item.plan.controls=[{id:'filter'}];
+ item.data.locations.shift();
+ assert.equal(pointScene(item),undefined);
+ assert.deepEqual(pointOverview(item).layers[0].points.map(p=>p.key),['south']);
+ item.data.locations=[];
+ assert.equal(pointOverview(item),undefined);
+});
+test('受限预览复核须绑定当前身份、回执与配置，不能以旧图或缺失结果替代',()=>{
+ const entry={owner:{domain:'one',id:'member'},ref:'run.hash',layout:[{type:'parks'}]};
+ verifyMember(entry,structuredClone(entry));
+ for(const change of [{owner:{domain:'other',id:'member'}},{owner:{domain:'one',id:'other'}},{layout:[]},{ref:'new'}])
+   assert.throws(()=>verifyMember(entry,{...entry,...change}),/已变化/);
+ for(const denied of [undefined,{deferred:true},{image:'old'}])assert.throws(()=>verifyMember(entry,denied),/已变化/);
+});

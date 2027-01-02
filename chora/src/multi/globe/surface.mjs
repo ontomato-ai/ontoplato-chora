@@ -1,8 +1,33 @@
+import {destination} from './approach.mjs';
 import {harbor} from './harbor.mjs';
 // Online overlays leave the editor's selected vector basemap in place underneath.
 const image='chora-orbit-image',dem='chora-orbit-height';
+const imageryURL='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+const detail='chora-orbit-detail';
+const paint={'raster-brightness-max':0.83,'raster-saturation':-0.14,'raster-fade-duration':180};
+const raster={type:'raster',tileSize:256,tiles:[imageryURL+'{z}/{y}/{x}'],
+  attribution:'<a href="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer">Imagery © Esri, Maxar, Earthstar Geographics & GIS User Community</a>'};
 export function surface(map,notice,motion){
   const port=harbor(map,motion);
+  const landing=destination(map,imageryURL,image,paint);
+  let touring=false;
+  function aim(position){
+    if(!map.getSource(image))return;
+    landing.update(position);
+    if(touring===!!position)return;
+    touring=!!position;
+    highResolution();
+  }
+  function highResolution(){
+    const want=!touring&&map.getSource(image)&&map.getZoom()>=15.6;
+    if(want&&!map.getSource(detail)){
+      map.addSource(detail,{...raster,maxzoom:18});
+      map.addLayer({id:detail,type:'raster',source:detail,minzoom:15.6,paint},tint?'water':undefined);
+    }else if(!want&&map.getSource(detail)){
+      map.removeLayer(detail);
+      map.removeSource(detail);
+    }
+  }
   let timer,tint,warning=false;
   // Reuse the base layer so a provider change never leaves an orphaned source.
   function ocean(){
@@ -23,7 +48,7 @@ export function surface(map,notice,motion){
     tint=null;
   }
   function failed(e){
-    if(e.sourceId===image||e.sourceId===dem){
+    if(e.sourceId===image||e.sourceId===detail||e.sourceId===dem){
       clearTimeout(timer);
       warning=true;
       notice('部分影像或地形未加载，重新开关卫星可重试');
@@ -36,6 +61,7 @@ export function surface(map,notice,motion){
     }
   }
   function terrain(){
+    highResolution();
     const enabled=!!map.getSource(image)&&map.getZoom()>=7;
     if(enabled&&!map.getSource(dem)){
       map.addSource(dem,{type:'raster-dem',tiles:['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],
@@ -52,15 +78,15 @@ export function surface(map,notice,motion){
       warning=false;
       notice('正在加载卫星影像…');
       timer=setTimeout(()=>notice('影像加载较慢，可切回底图或重试'),15000);
-      map.addSource(image,{type:'raster',tileSize:256,maxzoom:18,
-        tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-        attribution:'<a href="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer">Imagery © Esri, Maxar, Earthstar Geographics & GIS User Community</a>'});
-      map.addLayer({id:image,type:'raster',source:image,paint:{'raster-brightness-max':0.83,'raster-saturation':-0.14,'raster-fade-duration':220}});
+      map.addSource(image,{...raster,maxzoom:16});
+      map.addLayer({id:image,type:'raster',source:image,paint});
       ocean();
     }else{
       clearTimeout(timer);
       notice('');
       reset();
+      landing.update(null);
+      touring=false;
       map.removeLayer(image);
       map.removeSource(image);
     }
@@ -71,9 +97,10 @@ export function surface(map,notice,motion){
   map.on('error',failed);map.on('sourcedata',loaded);map.on('zoomend',terrain);
   function readyForShot(){
     const waiting=id=>map.getSource(id)&&!map.isSourceLoaded(id);
-    return !waiting(image)&&(map.getZoom()<9||!waiting('planet'));
+    return !waiting(image)&&(map.getZoom()<9||!waiting('planet')||landing.ready());
   }
-  return {set,loaded:readyForShot,dispose(){
+  return {set,aim,loaded:readyForShot,dispose(){
+    landing.update(null);
     clearTimeout(timer);
     if(tint)port.remove();
     map.off('beforebasemapchange',reset);

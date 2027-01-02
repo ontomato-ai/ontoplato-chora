@@ -141,7 +141,7 @@ const SessionMap=defineComponent({props:['item','styleText','services'],setup(pr
    ];
    if(services.capture&&!observing&&!services.hasImage?.()){
      observing=true;
-     observeBoard(root,state,monitor.signal,image=>services.capture(state.edit.value||state.filters.size||state.sessions.size?null:image,interactiveGlobe()));
+     observeBoard(root,state,monitor.signal,image=>services.capture(state.edit.value||state.filters.size||state.sessions.size?null:image,interactiveGlobe()&&!!root.value?.querySelector('.ge-mode[data-globe="true"]')));
    }
    return toolsFor(root,state,tools,reset,item,show,services,basic);
  }

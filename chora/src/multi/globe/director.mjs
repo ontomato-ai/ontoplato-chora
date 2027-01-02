@@ -20,13 +20,14 @@ export function nextShip(data,current,seen,player,settings){
 }
 
 // Every scheduled action is cancelled on manual input or a clock replacement.
-export function director({getMap,loaded,player,selected,current,fleet,settings,phase,follow,center,orbit,stopOrbit,motion}){
+export function director({getMap,loaded,aim,player,selected,current,fleet,settings,phase,follow,center,orbit,stopOrbit,motion}){
   const seen=new Set();
   let timer,clock;
   function stop(){
     if(!phase.value)return;
     clearTimeout(timer);
     phase.value='';
+    aim(null);
     stopOrbit();
     getMap()?.stop();
     clock=null;
@@ -76,6 +77,7 @@ export function director({getMap,loaded,player,selected,current,fleet,settings,p
     if(!target){stop();return}
     seen.add(target.key);
     selected.value=target.key;
+    aim(center(target));
     phase.value='切换目标';
     getMap().flyTo({center:center(target),zoom:settings.value?.model==="aircraft"?8:12.8,pitch:40,bearing:getMap().getBearing()+35,duration:2500});
     after(2650,approach);
@@ -91,14 +93,15 @@ export function director({getMap,loaded,player,selected,current,fleet,settings,p
     if(!current.value){stop();return}
     seen.clear();seen.add(current.value.key);
     const port=center(current.value);
+    aim(port);
     phase.value='加载地球';
     getMap().jumpTo({center:[port[0],Math.min(port[1],55)],zoom:1.15,bearing:0,pitch:0});
     after(450,()=>settle(()=>{
       phase.value='全球';
-      after(2300,()=>{
+      after(1650,()=>{
         phase.value=mobileModels[settings.value?.model]?'进入区域':'进入海域';
         getMap().flyTo({center:port,zoom:settings.value?.model==="aircraft"?8:12.3,pitch:44,bearing:18,duration:4800});
-        after(5150,()=>settle(approach,24));
+        after(4900,()=>settle(approach,12));
       });
     }));
   }

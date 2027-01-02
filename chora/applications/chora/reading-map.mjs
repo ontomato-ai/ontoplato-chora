@@ -10,10 +10,16 @@ export function pointScene({plan,data}){
  const map=plan.maps[0];
  if(plan.maps.length!==1||map.globe||map.provider!=='planet'||map.center||map.pitch||!readableNodes(plan)||
    plan.links.length||plan.relations.length||!plan.layers.length)return;
+ return pointOverview({plan,data},true);
+}
+
+export function pointOverview({plan,data},strict=false){
+ const map=plan.maps[0];
+ if(plan.maps.length!==1||map.globe||map.provider!=='planet'||map.center||map.pitch||!plan.layers.length)return;
  const layers=[];
  for(const layer of plan.layers){
    if(layer.type!=='Point'||layer.map!==map.id||((layer.adaptive||layer.bearing)&&!layer.nameField)||
-     Object.keys(layer).some(k=>!['id','source','map','name','color','type','live','liveNote','category','nameField','bearing','adaptive','velocity','infoFields','infoTitle'].includes(k)))return;
+     strict&&Object.keys(layer).some(k=>!['id','source','map','name','color','type','live','liveNote','category','nameField','bearing','adaptive','velocity','infoFields','infoTitle'].includes(k)))return;
    const source=plan.sources.find(s=>s.id===layer.source);
    if(source?.kind!=='ontology')return;
    const points=[],color=colors(layer,data[source.id]);
@@ -43,7 +49,7 @@ let localAtlas;
 // Only immutable, built-in land/lake paths. No private tiles or scene state.
 // The finite embedded atlas bounds the cache for this module instance.
 const overviewPaths=new Map();
-function atlas(redraw){
+export function atlas(redraw){
  const tiles=new Map(),controller=new AbortController();
  const source=typeof CHORA_READER_ATLAS==='undefined'?null:(localAtlas??=JSON.parse(CHORA_READER_ATLAS));
  async function load(key){

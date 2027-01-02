@@ -1,10 +1,11 @@
-import {launchReads} from './preview-runtime.mjs';
+import {memberPreview} from './member-preview.mjs';
+import {launchReads,singleFlight} from './preview-runtime.mjs';
 import {openingTrace} from './opening-trace.mjs';
 import {receipt} from './design-context.mjs';
 import {ReadingMap} from './reading-map.mjs';
 import {earlyOpening} from './early-opening.mjs';
 import {startDirectory} from './session-draft.mjs';
-import {archiveComponent} from './archive-identity.mjs';
+import {layoutCover} from './layout-cover.mjs';
 import {defineComponent,h,ref,nextTick,shallowRef,Teleport,onMounted,onBeforeUnmount,watch} from 'vue';
 import {authorizedPreview} from './preview-access.mjs';
 import {workspaceLocation} from './maps.mjs';
@@ -14,11 +15,12 @@ import {request} from '../../src/spatial-assets.mjs';
 // The history projection alone never grants access to the conversation viewer.
 export async function previewMember(instance,api){
  const {projection}=await instance.memberContext('conversationMap');
- const componentId=archiveComponent;
- if(projection?.componentId!==componentId||projection.config?.conversationPreview!==true)
+ const componentId=projection?.componentId;
+ const pkg=typeof componentId==='string'&&/^domain-package:(chora-workspace(?:-v\d+-\d+-\d+)?):ChoraMapEditor$/.exec(componentId)?.[1];
+ if(!pkg||projection.config?.conversationPreview!==true)
    throw Error('会话地图成员不可用');
  const result=await api('/api/domain-component-packages/resolve',{method:'POST',body:{componentIds:[componentId]}});
- if(!result.packages?.some(p=>p.name==='chora-workspace'&&p.digest))throw Error('无法核对地图组件');
+ if(!result.packages?.some(p=>p.name===pkg&&p.digest))throw Error('无法核对地图组件');
 }
 
 export function historyPreview(instance,files,life,start){
@@ -30,26 +32,29 @@ export function historyPreview(instance,files,life,start){
    request(path,method,body,{signal,text,onHeaders:path.endsWith('/getWholeClassDataByPage')?
      ()=>trace.mark('分页响应头'):undefined}));
  async function read(message,signal,visible,permit){
-   const trace=openingTrace(),api=launchReads(transport(signal,trace),signal);
+   const trace=openingTrace(),api=singleFlight(launchReads(transport(signal,trace),signal));
    trace.mark('预览核验');
    try{
-     const result=await authorizedPreview(api,message,files,workspaceLocation().app,rounds(),{visible,permit,signal,trace,receipt:receipt(api,message,false,message.artifact),member:previewMember(instance,api),readVersion:startDirectory(files)});
+     const result=await authorizedPreview(api,message,files,workspaceLocation().app,rounds(),{visible,permit,signal,trace,receipt:receipt(api,message,false,message.artifact),allowLayout:true,member:previewMember(instance,api),readVersion:startDirectory(files)});
      trace.finish(result?.image?'保存图':'无可用图');
-     return result;
+     // The visible member card can consume this read's directory and schema
+     // only. No identity, permission, data page or later review uses it.
+     return result?.layout?{...result,metadata:api}:result;
    }catch(error){trace.finish('预览失败',error);throw error}
  }
- const entryCard=defineComponent({name:'ChoraHistoryPreview',props:['message','viewer','mobileView','warm','historyOnly'],setup(props){
+ const inputs=['message','viewer','mobileView','warm','historyOnly'];
+ const cardView=defineComponent({name:'ChoraHistoryPreview',props:[...inputs,'resetPreview'],setup(props){
    const anchor=ref(),target=shallowRef(),button=ref(),hit=shallowRef(),clicked=ref(false),slow=ref(false);
    const controller=new AbortController();
    const signal=AbortSignal.any([controller.signal,life]);
    const {sessionId,runId}=props.message;
    const enlarged=shallowRef(),scene=shallowRef(),failed=ref(false);
    const handoff=ref(false),reader=ref();
-   let suspended,restore,checking,accepted,retries=0;
+   let restricted=false,suspended,restore,checking,accepted,retries=0;
    const behind=ref(false);
    function loadMobile(){requested.value=true;props.warm('three')}
    const requested=ref(false);
-   const delegate=()=>props.viewer&&((!requested.value&&!clicked.value)||handoff.value);
+   const delegate=()=>props.viewer&&((!props.historyOnly&&!requested.value&&!clicked.value)||handoff.value);
 
    const recheckMs=15000;
    let observer,expiry,opening,take,refresh,host;
@@ -58,7 +63,7 @@ export function historyPreview(instance,files,life,start){
      expiry=setTimeout(()=>{
        if(signal.aborted||clicked.value)return;
        hit.value=null;
-       if(!document.hidden&&button.value?.checkVisibility?.())void check();
+       if(!document.hidden&&button.value?.checkVisibility?.())void check(true);
        else warm();
      },recheckMs);
    }
@@ -115,6 +120,7 @@ export function historyPreview(instance,files,life,start){
      clearTimeout(expiry);
      if(!host||!host.dispatchEvent(new Event('chora-open-explore',{cancelable:true}))){recheck();return}
      clicked.value=true;
+     if(hit.value?.layout||hit.value?.member){hit.value=null;warm();return}
      if(hit.value){
        update();
        // Start the authorized projection in parallel with the fresh checks.
@@ -142,20 +148,51 @@ export function historyPreview(instance,files,life,start){
      }
    }
    function painted(){
-     performance.mark('chora:history-preview');
+     performance.mark(hit.value?.member?'chora:member-preview':hit.value?.layout?'chora:layout-cover':'chora:history-preview');
    }
    async function check(resuming=false){
      if(document.hidden||signal.aborted)return;
      checking?.abort();
      const job=checking=new AbortController();
      try{
-       props.warm('reader');
+       // Resolve only the workspace code while this visible card checks its
+       // cover. Restricted covers query only after receipt and source checks.
+       if(!resuming&&!navigator.connection?.saveData){
+         requested.value=true;
+         props.warm('workspace');
+       }else props.warm('reader');
        const active=AbortSignal.any([signal,job.signal,AbortSignal.timeout(12000)]);
        const message={sessionId,runId};
        const pending=!resuming?start.take(message,active):undefined;
        if(pending)performance.mark('chora:parallel-preview');
        const result=await (pending??read(message,active));
        if(signal.aborted||job.signal.aborted||document.hidden)return;
+       restricted=!!result?.deferred;
+       if(result?.layout){
+         const visible=()=>{
+           if(signal.aborted||job.signal.aborted||clicked.value||delegate()||document.hidden)return false;
+           const bounds=button.value?.getBoundingClientRect();
+           if(!active.aborted&&bounds?.bottom>0&&bounds.top<innerHeight&&button.value.checkVisibility?.())return true;
+           recheck();return false;
+         };
+         if(!visible())return;
+         let cover;
+         try{
+           const trace=openingTrace();
+           try{
+             const fresh=transport(active,trace);
+             const api=(path,options)=>/\/ontology\/query\/(overview|schema)$/.test(path)?
+               result.metadata(path,options):fresh(path,options);
+             cover=await memberPreview(result,api,active,()=>read(message,active));
+             trace.finish(cover?'权限概览':'布局');
+           }catch(error){trace.finish('权限概览失败',error);throw error}
+         }catch(error){
+           if(!active.aborted)console.warn('当前权限预览不可用',error.status??error.name);
+         }
+         if(!visible())return;
+         hit.value=cover??{layout:true,image:layoutCover(result.layout),title:'应用布局'};
+         recheck();return;
+       }
        if(!result?.image){warm();return}
        hit.value=result;recheck();
      }catch(error){
@@ -164,7 +201,7 @@ export function historyPreview(instance,files,life,start){
    }
    function other(){if(clicked.value&&!delegate())collapse()}
    onMounted(async()=>{
-     if(props.viewer)return;
+     if(delegate())return;
      host=anchor.value.closest('.chora-content');
      host?.addEventListener('chora-open-explore',other);
      target.value=anchor.value.closest('.response')?.querySelector('.response-text');
@@ -188,16 +225,16 @@ export function historyPreview(instance,files,life,start){
    life.addEventListener('abort',cancel,{once:true});
    onBeforeUnmount(()=>{host?.removeEventListener('chora-open-explore',other);document.removeEventListener('visibilitychange',hide);life.removeEventListener('abort',cancel);cancel()});
    return ()=>{
-     if(delegate())return h(props.viewer,{message:props.message,startExpanded:clicked.value,early:clicked.value?take:undefined,placeholder:hit.value&&{image:hit.value.image,title:hit.value.title},historyOnly:props.historyOnly});
+     if(delegate())return h(props.viewer,{message:props.message,startExpanded:clicked.value,early:clicked.value?take:undefined,resetPreview:restricted?props.resetPreview:undefined,placeholder:hit.value&&{image:hit.value.image,title:hit.value.title},historyOnly:props.historyOnly});
      const shot=hit.value;
      const card=h('div',{class:'xp-card chora-history-shot'},[
        h('button',{ref:button,type:'button',class:'xp-open chora-map-card','aria-expanded':clicked.value,onClick:open},[
          h('span',{class:'xp-thumb','aria-hidden':true},shot?
-           h('img',{class:'xp-shot',fetchpriority:'high',decoding:'sync',src:shot.image,alt:'',onLoad:painted,onError:warm}):
+           h('img',{class:shot.member?'xp-shot xp-member-cover':shot.layout?'xp-layout-cover':'xp-shot',fetchpriority:'high',decoding:'sync',src:shot.image,alt:'',onLoad:painted,onError:warm}):
            h('span',{class:'xp-skeleton'},failed.value?'权限或数据已变化，点击重新核验':slow.value?'地图加载较慢，请重新打开会话':'正在核对来源和草稿权限')),
          h('span',{class:'chora-map-card-caption'},[shot&&h('strong',shot.title),
            h('span',{role:'status'},scene.value?'收起地图':clicked.value?'正在打开地图 · 点击取消':'展开地图')])
-       ]),shot&&h('small','保存时的预览 · 展开查看当前数据')
+       ]),shot&&h('small',shot.member?'当前权限下的点位概览 · 展开查看完整应用':shot.layout?'仅显示布局 · 展开后按权限加载数据':'保存时的预览 · 展开查看当前数据')
      ]);
      return [h('span',{hidden:true,ref:anchor}),target.value?h(Teleport,{to:target.value},[card]):card,
        clicked.value&&h(Teleport,{to:anchor.value.closest('.chora-content')},[
@@ -209,6 +246,11 @@ export function historyPreview(instance,files,life,start){
          ])
        ])];
    };
+ }});
+ // Closing the full viewer starts a new card lifetime, with no retained grant or bitmap.
+ const entryCard=defineComponent({props:inputs,setup(props){
+   const generation=ref(0);
+   return ()=>h(cardView,{...props,key:generation.value,resetPreview:()=>generation.value++});
  }});
  return {entryCard,read};
 }
